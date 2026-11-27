@@ -30,6 +30,7 @@
  *     desarrollo sale un aviso en consola para enterarse.
  *   · La clave de `BLOG_SEO` es el slug SIN sufijo de año (`normalizaSlugBlog`).
  */
+import { CARGO_SERVICIO_POR_BOLETO, RUTA_JARDIN } from "./jardin/config";
 import {
   TOURS_DB,
   cargoVallesDe,
@@ -459,8 +460,12 @@ const POZAS_HORARIO =
 const POZAS_PUNTUAL = `Llega ${PA.llegarAntesMin} minutos antes: si llegas tarde, pierdes el turno.`;
 /** Para quien compara con otra página que todavía enseña el esquema viejo. */
 const POZAS_170 = "Si ves $170 en otras páginas: era el precio en línea de principios de 2026.";
+/** Nuestra venta como distribuidor oficial (27 nov 2026): la opción de llegar con el boleto pagado. */
+const POZAS_CON_NOSOTROS =
+  `¿Prefieres llegar con el boleto pagado? Somos distribuidor oficial: <a href="${RUTA_JARDIN}">compra tus boletos en línea</a> ` +
+  `al precio oficial más $${CARGO_SERVICIO_POR_BOLETO} de servicio por boleto y los recoges en la taquilla de pre-reservas.`;
 /** El párrafo entero, donde el artículo tenía su bloque de precio y boletos. */
-const POZAS_PARRAFO = [POZAS_RESERVA, POZAS_PRECIOS, POZAS_GUIA, POZAS_HORARIO, POZAS_PUNTUAL, POZAS_170].join(" ");
+const POZAS_PARRAFO = [POZAS_RESERVA, POZAS_PRECIOS, POZAS_GUIA, POZAS_HORARIO, POZAS_PUNTUAL, POZAS_170, POZAS_CON_NOSOTROS].join(" ");
 /** Dónde se paga, para las menciones de paso. */
 const POZAS_SE_PAGA = "se paga en la taquilla del jardín el día de la visita, después de reservar el turno sin costo en el sistema oficial";
 const POZAS_NO_NADAR = "Las pozas del jardín son para verse: el reglamento prohíbe nadar y entrar con traje de baño.";

@@ -13,7 +13,7 @@ describe("menú por áreas (rediseño, 3 nov 2026)", () => {
   });
   it("las secciones nuevas llevan la marca «Nuevo»; las de siempre no", () => {
     const nuevas = PESTANAS.filter(p => p.nueva).map(p => p.seccion);
-    expect(nuevas).toEqual(["metas", "demanda", "bandeja", "leads", "seguimientos", "score", "embudo", "salidas-dia", "rutas", "proveedores", "ocupacion", "portafolio", "precios", "experiencia", "rentabilidad", "agente"]);
+    expect(nuevas).toEqual(["metas", "demanda", "bandeja", "leads", "seguimientos", "score", "embudo", "salidas-dia", "rutas", "proveedores", "ocupacion", "portafolio", "precios", "experiencia", "rentabilidad", "boletos-jardin", "agente"]);
   });
   it("las pestañas de indicadores: el socio ve todas; operación solo Experiencia; el guía ninguna", () => {
     const kpis = ["metas", "demanda", "embudo", "ocupacion", "portafolio", "precios", "experiencia"] as const;
