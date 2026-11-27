@@ -3,8 +3,8 @@ import { stripe } from "@/lib/stripe";
 import { prisma } from "@/lib/prisma";
 import { rateLimit } from "@/lib/rateLimit";
 import { logger, actividad, mxn } from "@/lib/logger";
-import { horariosJardin } from "@/lib/jardin/disponibilidad";
-import { calcularTotal, leerCantidades, nuevoFolio, validarPedido, type PedidoJardin } from "@/lib/jardin/reglas";
+import { fechasJardin, horariosJardin } from "@/lib/jardin/disponibilidad";
+import { calcularTotal, esMartes, leerCantidades, nuevoFolio, validarPedido, type PedidoJardin } from "@/lib/jardin/reglas";
 import {
   CARGO_SERVICIO_POR_BOLETO, MINUTOS_SESION_PAGO, PRECIOS_BOLETO, PRODUCTO_STRIPE, RUTA_JARDIN, RUTA_JARDIN_EN, VERSION_POLITICAS,
 } from "@/lib/jardin/config";
@@ -46,7 +46,13 @@ export async function POST(req: NextRequest) {
     whatsapp: String(body.whatsapp ?? "").trim().slice(0, 30),
     aceptaPoliticas: body.aceptaPoliticas === true,
   };
-  const motivo = validarPedido(pedido);
+  // Un martes solo se vende si el sistema OFICIAL lo abrió (temporada alta).
+  let martesAbierto = false;
+  if (esMartes(pedido.fecha)) {
+    const f = await fechasJardin().catch(() => null);
+    martesAbierto = !!f && f.fuente === "las-pozas" && f.valor.includes(pedido.fecha);
+  }
+  const motivo = validarPedido(pedido, new Date(), martesAbierto);
   if (motivo) return NextResponse.json({ error: motivo }, { status: 400 });
 
   const d = calcularTotal(pedido.cantidades);

@@ -1,12 +1,19 @@
 import { NextRequest, NextResponse } from "next/server";
 import { rateLimit } from "@/lib/rateLimit";
 import { fechasJardin, horariosJardin } from "@/lib/jardin/disponibilidad";
-import { esFechaValida, fechaVendible, horarioPasado } from "@/lib/jardin/reglas";
+import { esFechaValida, esMartes, fechaVendible, horarioPasado } from "@/lib/jardin/reglas";
 import { MAX_BOLETOS } from "@/lib/jardin/config";
 import { logger } from "@/lib/logger";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
+
+/** ¿Se vende esa fecha? Un martes, solo si el sistema oficial lo abrió. */
+async function vendible(fecha: string): Promise<boolean> {
+  if (!esMartes(fecha)) return fechaVendible(fecha);
+  const r = await fechasJardin();
+  return r.fuente === "las-pozas" && r.valor.includes(fecha) && fechaVendible(fecha, new Date(), true);
+}
 
 /**
  * GET /api/jardin/disponibilidad            → { fechas: ["AAAA-MM-DD", …] }
@@ -25,9 +32,11 @@ export async function GET(req: NextRequest) {
   try {
     if (!fecha) {
       const r = await fechasJardin();
-      return NextResponse.json({ fechas: r.valor.filter((f) => fechaVendible(f)) }, { headers: { "Cache-Control": "no-store" } });
+      // Un martes solo se vende si lo abrió el sistema OFICIAL (temporada alta).
+      const oficial = r.fuente === "las-pozas";
+      return NextResponse.json({ fechas: r.valor.filter((f) => fechaVendible(f, new Date(), oficial)) }, { headers: { "Cache-Control": "no-store" } });
     }
-    if (!esFechaValida(fecha) || !fechaVendible(fecha)) return NextResponse.json({ horarios: [] });
+    if (!esFechaValida(fecha) || !(await vendible(fecha))) return NextResponse.json({ horarios: [] });
     const r = await horariosJardin(fecha);
     const horarios = r.valor
       .filter((h) => !horarioPasado(fecha, h.hora))

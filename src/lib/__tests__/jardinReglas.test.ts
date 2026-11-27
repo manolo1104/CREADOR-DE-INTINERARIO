@@ -81,6 +81,11 @@ describe("martes cerrado", () => {
     expect(fechaVendible("2026-12-01", AHORA)).toBe(false);
     expect(validarPedido(pedido({ fecha: "2026-12-01" }), AHORA)).toMatch(/martes/);
   });
+  it("salvo que el sistema oficial abra ese martes (22 dic 2026 venía abierto)", () => {
+    expect(fechaVendible("2026-12-22", AHORA, true)).toBe(true);
+    expect(validarPedido(pedido({ fecha: "2026-12-22" }), AHORA, true)).toBeNull();
+    expect(validarPedido(pedido({ fecha: "2026-12-22" }), AHORA)).toMatch(/martes/);
+  });
 });
 
 describe("ventana de fechas y horarios", () => {

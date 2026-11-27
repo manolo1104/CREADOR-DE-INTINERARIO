@@ -95,9 +95,14 @@ function diasEntre(desde: string, hasta: string): number {
   return Math.round((Date.UTC(b[0], b[1] - 1, b[2]) - Date.UTC(a[0], a[1] - 1, a[2])) / 86_400_000);
 }
 
-/** ¿La fecha cae dentro de lo que vende el jardín (hoy … hoy + 60) y no es martes? */
-export function fechaVendible(ymd: string, ahora: Date = new Date()): boolean {
-  if (!esFechaValida(ymd) || esMartes(ymd)) return false;
+/**
+ * ¿La fecha cae dentro de lo que vende el jardín (hoy … hoy + 60) y no es
+ * martes? `martesAbierto`: el sistema OFICIAL abrió ese martes (temporada
+ * alta: el 22 y 29 de dic 2026 vienen abiertos). Sin esa confirmación, martes
+ * cerrado siempre.
+ */
+export function fechaVendible(ymd: string, ahora: Date = new Date(), martesAbierto = false): boolean {
+  if (!esFechaValida(ymd) || (esMartes(ymd) && !martesAbierto)) return false;
   const dias = diasEntre(ahoraEnMexico(ahora).fecha, ymd);
   return dias >= 0 && dias <= DIAS_VENTANA;
 }
@@ -131,14 +136,14 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
  * cual al cliente) o null si se puede vender. La disponibilidad del horario
  * se revisa aparte, contra el jardín.
  */
-export function validarPedido(p: PedidoJardin, ahora: Date = new Date()): string | null {
+export function validarPedido(p: PedidoJardin, ahora: Date = new Date(), martesAbierto = false): string | null {
   const { adultos, reducidos, menores } = p.cantidades;
   if ([adultos, reducidos, menores].some((n) => !Number.isInteger(n) || n < 0)) return "Revisa la cantidad de boletos.";
   if (adultos + reducidos < 1) return "Elige al menos un boleto de adulto, niño (6 a 12) o adulto mayor.";
   if (adultos + reducidos + menores > MAX_BOLETOS) return `El máximo son ${MAX_BOLETOS} boletos por compra, contando a los menores de 6.`;
   if (!esFechaValida(p.fecha)) return "Elige una fecha.";
-  if (esMartes(p.fecha)) return "El jardín cierra los martes.";
-  if (!fechaVendible(p.fecha, ahora)) return `Solo se venden boletos de hoy a ${DIAS_VENTANA} días.`;
+  if (esMartes(p.fecha) && !martesAbierto) return "El jardín cierra los martes.";
+  if (!fechaVendible(p.fecha, ahora, martesAbierto)) return `Solo se venden boletos de hoy a ${DIAS_VENTANA} días.`;
   if (!esHoraValida(p.hora)) return "Elige un horario.";
   if (horarioPasado(p.fecha, p.hora, ahora)) return "Ese horario ya pasó. Elige otro.";
   if (p.nombre.trim().length < 3) return "Escribe el nombre de quien recoge los boletos.";
