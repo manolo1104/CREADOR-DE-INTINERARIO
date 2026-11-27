@@ -1398,3 +1398,65 @@ model HallazgoAgente {
 
   @@index([semana, estado])
 }
+
+// ─── Boletos del Jardín Edward James (Las Pozas), 27 nov 2026 ────────────────
+// Somos distribuidor oficial por convenio. El cliente paga aquí (boletos +
+// cargo por servicio); Manolo aparta/compra en el sistema oficial y le manda
+// el voucher. Tabla aparte de TourBooking a propósito: no es un tour, no lleva
+// guía nuestro, no entra al corte con el socio ni a las salidas del día.
+// 🔴 `db push` corre al arrancar en Railway: todo opcional o con default.
+// Montos en pesos enteros (MXN), congelados al momento de la compra.
+model BoletoJardinOrden {
+  id                     String    @id @default(cuid())
+  folio                  String    @unique
+  /// pendiente_pago | pagado | comprado_en_las_pozas | voucher_enviado | reembolsado | cancelado
+  estado                 String    @default("pendiente_pago")
+  /// YYYY-MM-DD y HH:MM (hora de México)
+  fechaVisita            String
+  horario                String
+  /// El id del horario en el sistema de Las Pozas, si vino de la sincronización.
+  horarioIdLasPozas      Int?
+  /// las-pozas | manual — de dónde salió el cupo cuando se vendió.
+  fuenteDisponibilidad   String    @default("manual")
+  adultos                Int       @default(0)
+  /// Niños de 6 a 12 y adultos de 65 o más.
+  reducidos              Int       @default(0)
+  /// Menores de 6: entran gratis pero se registran.
+  menores                Int       @default(0)
+  precioAdulto           Int       @default(0)
+  precioReducido         Int       @default(0)
+  cargoPorBoleto         Int       @default(0)
+  /// Lo que se le paga al jardín.
+  subtotalBoletos        Int       @default(0)
+  /// Nuestro margen bruto (antes de Stripe).
+  cargoServicio          Int       @default(0)
+  total                  Int       @default(0)
+  nombre                 String
+  email                  String
+  whatsapp               String
+  locale                 String    @default("es")
+  politicasAceptadasEn   DateTime?
+  politicasVersion       String?
+  stripeSessionId        String?   @unique
+  stripePaymentIntentId  String?   @unique
+  pagadoEn               DateTime?
+  /// El folio o confirmación que da el sistema de Las Pozas.
+  folioLasPozas          String?
+  compradoEn             DateTime?
+  voucherNombre          String?
+  voucherTipo            String?
+  voucherBytes           Int?
+  voucherDatos           Bytes?
+  enviadoEn              DateTime?
+  reembolsadoEn          DateTime?
+  stripeRefundId         String?
+  canceladoEn            DateTime?
+  notas                  String?
+  /// Si Manolo ya recibió la alerta de «compra en Las Pozas» (para no mandarla dos veces).
+  alertaEnviadaEn        DateTime?
+  createdAt              DateTime  @default(now())
+  updatedAt              DateTime  @updatedAt
+
+  @@index([fechaVisita, estado])
+  @@index([estado, createdAt])
+}
