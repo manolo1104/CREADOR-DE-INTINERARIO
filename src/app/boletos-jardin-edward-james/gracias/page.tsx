@@ -59,7 +59,7 @@ export default async function GraciasJardin({ searchParams }: { searchParams: { 
         ) : pagado ? (
           <>
             <p className="font-dm text-[12px] uppercase tracking-[0.18em] text-dorado">{en ? "Payment received" : "Pago recibido"} · {orden.folio}</p>
-            <h1 className="mt-2 font-cormorant text-[42px] font-light leading-tight">{en ? "Thank you! We're booking your tickets." : "¡Gracias! Ya estamos comprando tus boletos."}</h1>
+            <h1 className="mt-2 font-cormorant text-[42px] font-light leading-tight">{en ? "Thank you! We're confirming your tickets." : "¡Gracias! Estamos confirmando tus boletos."}</h1>
             <p className="mt-4 font-dm text-[15px] leading-relaxed text-crema/75">
               {en
                 ? <>We'll email your <strong>voucher</strong> to {orden.email}. Show it with an ID at the pre-booking ticket office.</>

@@ -17,7 +17,7 @@ export const POLITICAS_ES: string[] = [
   `La guía es obligatoria y se paga en la taquilla de Las Pozas: $${GUIA_EN_TAQUILLA} por persona en español ($${GUIA_EN_TAQUILLA_OTRO_IDIOMA} en otro idioma).`,
   "El reglamento del jardín aplica durante la visita; quien no lo respete sale sin reembolso.",
   "No emitimos facturas.",
-  "Única excepción: si Las Pozas se queda sin cupo entre tu pago y nuestra compra, te devolvemos el 100 % a tu tarjeta.",
+  "Única excepción: si no podemos confirmar tu horario, te devolvemos el 100 % a tu tarjeta.",
 ];
 
 export const POLITICAS_EN: string[] = [
@@ -27,7 +27,7 @@ export const POLITICAS_EN: string[] = [
   `A guide is mandatory and is paid at the Las Pozas ticket office: MXN $${GUIA_EN_TAQUILLA} per person in Spanish ($${GUIA_EN_TAQUILLA_OTRO_IDIOMA} in another language).`,
   "The garden's rules apply during your visit; anyone who breaks them is asked to leave without a refund.",
   "We do not issue invoices (no facturas).",
-  "Only exception: if Las Pozas sells out between your payment and our purchase, we refund 100% to your card.",
+  "Only exception: if we can't confirm your time slot, we refund 100% to your card.",
 ];
 
 export const politicas = (locale: string) => (locale === "en" ? POLITICAS_EN : POLITICAS_ES);

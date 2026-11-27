@@ -1,15 +1,20 @@
 "use client";
 
 /**
- * La compra de boletos del Jardín Edward James, de punta a punta, sobre fondo
- * oscuro: fecha → horario → boletos → responsable → resumen → extras →
- * políticas (casilla obligatoria) → pagar con Stripe.
+ * La compra de boletos del Jardín Edward James (rediseño 27 nov 2026, con
+ * /taste-skill): a la izquierda las cuatro preguntas (día, hora, cuántos, a
+ * nombre de quién) y los extras; a la derecha «Tu compra», que se queda a la
+ * vista en escritorio y lleva el total, las políticas y el pago.
  *
- * El navegador solo habla con NUESTRO servidor (`/api/jardin/*`); el servidor
- * es quien lee Las Pozas. Los precios se muestran con las mismas reglas que
- * cobra el servidor (`calcularTotal`), pero el monto final lo decide él.
+ * Manolo: al cliente solo se le dice lo que le importa (cómo recibe sus
+ * boletos), nada de cómo los conseguimos.
+ *
+ * El navegador solo habla con NUESTRO servidor (`/api/jardin/*`). Los precios
+ * se muestran con las mismas reglas que cobra el servidor (`calcularTotal`),
+ * pero el monto final lo decide él.
  */
 import { useEffect, useMemo, useState } from "react";
+import { ArrowUpRight, CalendarDays, Clock, Languages, Lock, Minus, Plus, Ticket, UserRound } from "lucide-react";
 import { TourCalendar } from "@/components/booking/TourCalendar";
 import { calcularTotal, type Cantidades } from "@/lib/jardin/reglas";
 import { CARGO_SERVICIO_POR_BOLETO, GUIA_EN_TAQUILLA, MAX_BOLETOS, PRECIOS_BOLETO } from "@/lib/jardin/config";
@@ -20,25 +25,26 @@ export interface ExtraJardin { slug: string; nombre: string; tagline: string; pr
 interface Horario { hora: string; quedan: number; guiaIngles: boolean }
 
 const MAX_DIAS_CAL = 120;
-
 const sumarDias = (ymd: string, n: number) => {
   const [y, m, d] = ymd.split("-").map(Number);
   return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10);
 };
 const hoyMX = () => new Date().toLocaleDateString("en-CA", { timeZone: "America/Mexico_City" });
-
-function horaBonita(hhmm: string) {
+const horaBonita = (hhmm: string) => {
   const [h, m] = hhmm.split(":").map(Number);
   return `${h % 12 === 0 ? 12 : h % 12}:${String(m).padStart(2, "0")} ${h < 12 ? "am" : "pm"}`;
-}
+};
+const fechaBonita = (ymd: string, en: boolean) =>
+  new Date(`${ymd}T12:00:00`).toLocaleDateString(en ? "en-US" : "es-MX", { weekday: "long", day: "numeric", month: "long" });
 
-const CAJA = "rounded-2xl border border-crema/10 bg-white/[0.035] p-5 sm:p-6";
-const PASO = "font-dm text-[12px] font-medium uppercase tracking-[0.18em] text-dorado";
-const TITULO = "mt-1 font-cormorant text-[26px] font-light leading-tight text-crema sm:text-[30px]";
+// Una sola regla de formas: secciones rounded-2xl, campos rounded-xl, botones redondos.
+const BLOQUE = "rounded-2xl border border-crema/10 bg-white/[0.03] p-5 sm:p-7";
+const H2 = "flex items-center gap-2.5 font-cormorant text-[26px] font-light leading-tight text-crema sm:text-[30px]";
+const ICONO_H2 = "h-5 w-5 shrink-0 text-dorado";
 const CAMPO =
-  "mt-1.5 w-full rounded-xl border border-crema/15 bg-negro/40 px-4 py-3 font-dm text-[15px] text-crema placeholder:text-crema/35 focus:border-dorado focus:outline-none focus:ring-2 focus:ring-dorado/30";
+  "mt-2 w-full rounded-xl border border-crema/20 bg-negro/50 px-4 py-3 font-dm text-[16px] text-crema placeholder:text-crema/40 transition-colors focus:border-dorado focus:outline-none focus:ring-2 focus:ring-dorado/30";
 const CONTADOR =
-  "flex h-10 w-10 items-center justify-center rounded-full border border-crema/25 font-dm text-xl text-crema transition-colors hover:border-dorado hover:bg-dorado/10 disabled:cursor-not-allowed disabled:opacity-30";
+  "flex h-11 w-11 items-center justify-center rounded-full border border-crema/25 text-crema transition-[background-color,border-color,transform] duration-150 hover:border-dorado hover:bg-dorado/10 active:scale-95 disabled:cursor-not-allowed disabled:opacity-25";
 
 export default function CompraBoletosJardin({ locale, extras }: { locale: "es" | "en"; extras: ExtraJardin[] }) {
   const en = locale === "en";
@@ -65,7 +71,7 @@ export default function CompraBoletosJardin({ locale, extras }: { locale: "es" |
     fetch("/api/jardin/disponibilidad")
       .then((r) => r.json())
       .then((j) => (Array.isArray(j.fechas) ? setFechas(j.fechas) : setErrorFechas(j.error ?? "Error")))
-      .catch(() => setErrorFechas(en ? "We couldn't load the calendar." : "No pudimos cargar el calendario."));
+      .catch(() => setErrorFechas(en ? "We couldn't load the calendar. Please reload the page." : "No pudimos cargar el calendario. Recarga la página."));
   }, [en]);
 
   const bloqueadas = useMemo(() => {
@@ -104,12 +110,11 @@ export default function CompraBoletosJardin({ locale, extras }: { locale: "es" |
 
   const cambiar = (k: keyof Cantidades, delta: number) =>
     setC((x) => {
-      const n = Math.max(0, x[k] + delta);
-      const nuevo = { ...x, [k]: n };
+      const nuevo = { ...x, [k]: Math.max(0, x[k] + delta) };
       return nuevo.adultos + nuevo.reducidos + nuevo.menores > tope ? x : nuevo;
     });
 
-  // Si cambia el horario y ya no caben, se recorta lo que sobra (primero bebés, luego reducidos).
+  // Si el horario nuevo tiene menos lugares, se recorta lo que sobra (primero bebés, luego reducidos).
   useEffect(() => {
     setC((x) => {
       let { adultos, reducidos, menores } = x;
@@ -122,6 +127,17 @@ export default function CompraBoletosJardin({ locale, extras }: { locale: "es" |
 
   const datosOk = nombre.trim().length >= 3 && /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.trim()) && whatsapp.replace(/\D/g, "").length >= 10;
   const listo = !!fecha && !!elegido && d.boletosPagados >= 1 && total <= tope && datosOk;
+  const falta = !fecha
+    ? (en ? "Pick a date" : "Elige un día")
+    : !elegido
+      ? (en ? "Pick a time slot" : "Elige un horario")
+      : d.boletosPagados < 1
+        ? (en ? "Add at least one paid ticket" : "Agrega al menos un boleto pagado")
+        : !datosOk
+          ? (en ? "Fill in the contact details" : "Completa los datos de contacto")
+          : !acepta
+            ? (en ? "Accept the policies to pay" : "Acepta las políticas para pagar")
+            : null;
 
   async function pagar() {
     if (!listo || !acepta || enviando) return;
@@ -147,204 +163,220 @@ export default function CompraBoletosJardin({ locale, extras }: { locale: "es" |
   }
 
   const tipos: { k: keyof Cantidades; titulo: string; detalle: string; precio: number }[] = [
-    { k: "adultos", titulo: en ? "Adult" : "Adulto", detalle: en ? "13 to 64 years" : "13 a 64 años", precio: PRECIOS_BOLETO.adulto },
+    { k: "adultos", titulo: en ? "Adult" : "Adulto", detalle: en ? "13 to 64" : "13 a 64 años", precio: PRECIOS_BOLETO.adulto },
     { k: "reducidos", titulo: en ? "Child or senior" : "Niño o adulto mayor", detalle: en ? "6 to 12, or 65+" : "6 a 12 años, o 65 y más", precio: PRECIOS_BOLETO.reducido },
-    { k: "menores", titulo: en ? "Under 6" : "Menor de 6", detalle: en ? "Free, but registered" : "Gratis, pero se registra", precio: 0 },
+    { k: "menores", titulo: en ? "Under 6" : "Menor de 6", detalle: en ? "Free, needs a ticket" : "Gratis, lleva boleto", precio: 0 },
   ];
 
   return (
-    <div className="space-y-4">
-      {/* 1 · Fecha */}
-      <section className={CAJA} aria-labelledby="paso-fecha">
-        <p className={PASO}>{en ? "Step 1" : "Paso 1"}</p>
-        <h2 id="paso-fecha" className={TITULO}>{en ? "Pick your date" : "Elige tu fecha"}</h2>
-        <p className="mt-1 font-dm text-[13px] text-crema/60">
-          {en ? "Dates and availability come straight from the garden's official system. Closed on Tuesdays." : "Las fechas y el cupo salen del sistema oficial del jardín. Cierra los martes."}
-        </p>
-        <div className="mt-4">
-          {errorFechas ? (
-            <p className="font-dm text-sm text-terracota">{errorFechas}</p>
-          ) : fechas === null ? (
-            <p className="font-dm text-sm text-crema/60" aria-live="polite">{en ? "Loading the calendar…" : "Cargando el calendario…"}</p>
-          ) : (
-            <TourCalendar
-              value={fecha}
-              onChange={elegirFecha}
-              modo="abierto"
-              tema="oscuro"
-              hojaTema="oscura"
-              proximosDias={false}
-              fechasBloqueadas={bloqueadas}
-              motivoBloqueo={() => (en ? "Closed or sold out" : "Cerrado o sin cupo")}
-            />
-          )}
-        </div>
-      </section>
-
-      {/* 2 · Horario */}
-      {fecha && (
-        <section className={CAJA} aria-labelledby="paso-hora">
-          <p className={PASO}>{en ? "Step 2" : "Paso 2"}</p>
-          <h2 id="paso-hora" className={TITULO}>{en ? "Pick your time slot" : "Elige tu horario"}</h2>
-          {cargandoHorarios ? (
-            <p className="mt-3 font-dm text-sm text-crema/60" aria-live="polite">
-              {en ? "Checking live availability with the garden… (it can take a few seconds)" : "Consultando el cupo oficial del jardín… (puede tardar unos segundos)"}
-            </p>
-          ) : horarios && horarios.length === 0 ? (
-            <p className="mt-3 font-dm text-sm text-crema/70">{en ? "No time slots left that day. Try another date." : "Ya no quedan horarios ese día. Prueba con otra fecha."}</p>
-          ) : (
-            <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3">
-              {horarios?.map((h) => {
-                const agotado = h.quedan === 0;
-                const activo = h.hora === hora;
-                return (
-                  <button
-                    key={h.hora}
-                    type="button"
-                    disabled={agotado}
-                    onClick={() => setHora(h.hora)}
-                    aria-pressed={activo}
-                    className={`min-h-[64px] rounded-xl border px-3 py-2 text-left transition-colors ${
-                      activo ? "border-dorado bg-dorado/15" : "border-crema/15 hover:border-crema/40"
-                    } disabled:cursor-not-allowed disabled:opacity-35`}
-                  >
-                    <span className="block font-dm text-[16px] font-medium text-crema">{horaBonita(h.hora)}</span>
-                    <span className="block font-dm text-[12px] text-crema/60">
-                      {agotado ? (en ? "Sold out" : "Agotado") : h.quedan < MAX_BOLETOS ? (en ? `${h.quedan} left` : `Quedan ${h.quedan}`) : en ? "Available" : "Disponible"}
-                      {h.guiaIngles ? (en ? " · English guide" : " · guía en inglés") : ""}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-          )}
-        </section>
-      )}
-
-      {/* 3 · Boletos */}
-      {elegido && (
-        <section className={CAJA} aria-labelledby="paso-boletos">
-          <p className={PASO}>{en ? "Step 3" : "Paso 3"}</p>
-          <h2 id="paso-boletos" className={TITULO}>{en ? "How many tickets?" : "¿Cuántos boletos?"}</h2>
-          <ul className="mt-4 divide-y divide-crema/10">
-            {tipos.map((t) => (
-              <li key={t.k} className="flex items-center justify-between gap-3 py-3">
-                <div className="min-w-0">
-                  <p className="font-dm text-[15px] font-medium text-crema">{t.titulo} · <span className="text-dorado">{t.precio ? $(t.precio) : en ? "Free" : "Gratis"}</span></p>
-                  <p className="font-dm text-[12.5px] text-crema/55">{t.detalle}</p>
-                </div>
-                <div className="flex shrink-0 items-center gap-3">
-                  <button type="button" className={CONTADOR} onClick={() => cambiar(t.k, -1)} disabled={c[t.k] === 0} aria-label={`${en ? "Fewer" : "Menos"} ${t.titulo}`}>−</button>
-                  <span className="w-6 text-center font-dm text-lg text-crema" aria-live="polite">{c[t.k]}</span>
-                  <button type="button" className={CONTADOR} onClick={() => cambiar(t.k, 1)} disabled={total >= tope} aria-label={`${en ? "More" : "Más"} ${t.titulo}`}>+</button>
-                </div>
-              </li>
-            ))}
-          </ul>
-          <p className="mt-2 font-dm text-[12.5px] text-crema/55">
-            {en ? `Up to ${tope} tickets per purchase, including children under 6.` : `Hasta ${tope} boletos por compra, contando a los menores de 6.`}
-          </p>
-        </section>
-      )}
-
-      {/* 4 · Responsable */}
-      {elegido && d.boletosPagados > 0 && (
-        <section className={CAJA} aria-labelledby="paso-datos">
-          <p className={PASO}>{en ? "Step 4" : "Paso 4"}</p>
-          <h2 id="paso-datos" className={TITULO}>{en ? "Who picks up the tickets?" : "¿Quién recoge los boletos?"}</h2>
-          <div className="mt-4 grid gap-3 sm:grid-cols-2">
-            <label className="font-dm text-[13px] text-crema/70 sm:col-span-2">
-              {en ? "Full name (as on the ID)" : "Nombre completo (como en la identificación)"}
-              <input className={CAMPO} value={nombre} onChange={(e) => setNombre(e.target.value)} autoComplete="name" maxLength={120} />
-            </label>
-            <label className="font-dm text-[13px] text-crema/70">
-              {en ? "Email (we send the voucher here)" : "Correo (aquí llega el comprobante)"}
-              <input className={CAMPO} type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" inputMode="email" maxLength={200} />
-            </label>
-            <label className="font-dm text-[13px] text-crema/70">
-              WhatsApp
-              <input className={CAMPO} type="tel" value={whatsapp} onChange={(e) => setWhatsapp(e.target.value)} autoComplete="tel" inputMode="tel" maxLength={30} placeholder={en ? "+52 …" : "10 dígitos"} />
-            </label>
+    <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start lg:gap-8">
+      {/* ── Las preguntas ─────────────────────────────────────────────── */}
+      <div className="space-y-5">
+        <section className={BLOQUE} aria-labelledby="q-dia">
+          <h2 id="q-dia" className={H2}><CalendarDays className={ICONO_H2} aria-hidden="true" />{en ? "Which day are you going?" : "¿Qué día vas?"}</h2>
+          <p className="mt-1.5 font-dm text-[14px] text-crema/65">{en ? "Open every day except Tuesday." : "Abre todos los días menos los martes."}</p>
+          <div className="mt-5">
+            {errorFechas ? (
+              <p role="alert" className="font-dm text-[14px] text-terracota">{errorFechas}</p>
+            ) : fechas === null ? (
+              <div className="h-[320px] animate-pulse rounded-xl bg-white/[0.04]" aria-label={en ? "Loading calendar" : "Cargando calendario"} />
+            ) : (
+              <TourCalendar
+                value={fecha}
+                onChange={elegirFecha}
+                modo="abierto"
+                tema="oscuro"
+                hojaTema="oscura"
+                proximosDias={false}
+                fechasBloqueadas={bloqueadas}
+                motivoBloqueo={() => (en ? "Closed or sold out" : "Cerrado o agotado")}
+              />
+            )}
           </div>
         </section>
-      )}
 
-      {/* 5 · Resumen, extras, políticas y pago */}
-      {listo && (
-        <section className={CAJA} aria-labelledby="paso-resumen">
-          <p className={PASO}>{en ? "Step 5" : "Paso 5"}</p>
-          <h2 id="paso-resumen" className={TITULO}>{en ? "Summary" : "Resumen"}</h2>
-          <dl className="mt-4 space-y-2 font-dm text-[14.5px] text-crema/80">
-            {c.adultos > 0 && <Fila k={`${c.adultos} × ${en ? "adult" : "adulto"} (${$(PRECIOS_BOLETO.adulto)})`} v={$(d.subtotalAdultos)} />}
-            {c.reducidos > 0 && <Fila k={`${c.reducidos} × ${en ? "child / senior" : "niño / adulto mayor"} (${$(PRECIOS_BOLETO.reducido)})`} v={$(d.subtotalReducidos)} />}
-            {c.menores > 0 && <Fila k={`${c.menores} × ${en ? "under 6" : "menor de 6"}`} v={en ? "Free" : "Gratis"} />}
-            <Fila k={en ? `Service fee (${d.boletosPagados} × ${$(CARGO_SERVICIO_POR_BOLETO)})` : `Cargo por servicio (${d.boletosPagados} × ${$(CARGO_SERVICIO_POR_BOLETO)})`} v={$(d.cargoServicio)} />
-            <div className="flex items-baseline justify-between border-t border-crema/15 pt-3">
-              <dt className="font-medium text-crema">{en ? "Total today" : "Total a pagar hoy"}</dt>
-              <dd className="font-cormorant text-[30px] text-dorado">{$(d.total)} <span className="font-dm text-[13px] text-crema/60">MXN</span></dd>
+        {fecha && (
+          <section className={BLOQUE} aria-labelledby="q-hora">
+            <h2 id="q-hora" className={H2}><Clock className={ICONO_H2} aria-hidden="true" />{en ? "What time?" : "¿A qué hora?"}</h2>
+            <p className="mt-1.5 font-dm text-[14px] first-letter:uppercase text-crema/65">{fechaBonita(fecha, en)}</p>
+            {cargandoHorarios ? (
+              <div className="mt-5 grid grid-cols-2 gap-2.5 sm:grid-cols-3" aria-busy="true" aria-label={en ? "Loading time slots" : "Cargando horarios"}>
+                {Array.from({ length: 6 }).map((_, i) => <div key={i} className="h-[68px] animate-pulse rounded-xl bg-white/[0.05]" />)}
+              </div>
+            ) : horarios && horarios.length === 0 ? (
+              <p className="mt-5 font-dm text-[15px] text-crema/75">{en ? "No time slots left that day. Try another date." : "Ya no quedan horarios ese día. Prueba con otra fecha."}</p>
+            ) : (
+              <div className="mt-5 grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+                {horarios?.map((h) => {
+                  const agotado = h.quedan === 0;
+                  const activo = h.hora === hora;
+                  return (
+                    <button
+                      key={h.hora}
+                      type="button"
+                      disabled={agotado}
+                      onClick={() => setHora(h.hora)}
+                      aria-pressed={activo}
+                      className={`group min-h-[68px] rounded-xl border px-4 py-2.5 text-left transition-[border-color,background-color,transform] duration-150 active:scale-[0.98] ${
+                        activo ? "border-dorado bg-dorado/[0.14]" : "border-crema/15 hover:border-crema/40 hover:bg-white/[0.03]"
+                      } disabled:cursor-not-allowed disabled:opacity-35`}
+                    >
+                      <span className="block font-dm text-[17px] font-medium text-crema">{horaBonita(h.hora)}</span>
+                      <span className={`mt-0.5 flex items-center gap-1.5 font-dm text-[12.5px] ${agotado ? "text-crema/50" : h.quedan < MAX_BOLETOS ? "text-dorado" : "text-crema/60"}`}>
+                        {agotado ? (en ? "Sold out" : "Agotado") : h.quedan < MAX_BOLETOS ? (en ? `${h.quedan} left` : `Quedan ${h.quedan}`) : en ? "Available" : "Disponible"}
+                        {h.guiaIngles && !agotado && <Languages className="h-3.5 w-3.5 text-crema/60" aria-label={en ? "English guide" : "Guía en inglés"} />}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+            {horarios?.some((h) => h.guiaIngles) && (
+              <p className="mt-3 flex items-center gap-1.5 font-dm text-[12.5px] text-crema/55">
+                <Languages className="h-3.5 w-3.5" aria-hidden="true" />{en ? "English-speaking guide at this time slot" : "Horario con guía en inglés"}
+              </p>
+            )}
+          </section>
+        )}
+
+        {elegido && (
+          <section className={BLOQUE} aria-labelledby="q-cuantos">
+            <h2 id="q-cuantos" className={H2}><Ticket className={ICONO_H2} aria-hidden="true" />{en ? "How many are going?" : "¿Cuántos van?"}</h2>
+            <ul className="mt-4">
+              {tipos.map((t, i) => (
+                <li key={t.k} className={`flex items-center justify-between gap-4 py-3.5 ${i ? "border-t border-crema/10" : ""}`}>
+                  <div className="min-w-0">
+                    <p className="font-dm text-[16px] font-medium text-crema">{t.titulo}</p>
+                    <p className="font-dm text-[13px] text-crema/60">{t.detalle} · <span className="text-dorado">{t.precio ? $(t.precio) : en ? "free" : "gratis"}</span></p>
+                  </div>
+                  <div className="flex shrink-0 items-center gap-3">
+                    <button type="button" className={CONTADOR} onClick={() => cambiar(t.k, -1)} disabled={c[t.k] === 0} aria-label={`${en ? "Fewer" : "Menos"}: ${t.titulo}`}><Minus className="h-4 w-4" /></button>
+                    <span className="w-6 text-center font-dm text-[18px] tabular-nums text-crema" aria-live="polite">{c[t.k]}</span>
+                    <button type="button" className={CONTADOR} onClick={() => cambiar(t.k, 1)} disabled={total >= tope} aria-label={`${en ? "More" : "Más"}: ${t.titulo}`}><Plus className="h-4 w-4" /></button>
+                  </div>
+                </li>
+              ))}
+            </ul>
+            <p className="mt-2 font-dm text-[13px] text-crema/55">
+              {en ? `Up to ${tope} tickets per purchase, children under 6 included.` : `Hasta ${tope} boletos por compra, contando a los menores de 6.`}
+            </p>
+          </section>
+        )}
+
+        {elegido && d.boletosPagados > 0 && (
+          <section className={BLOQUE} aria-labelledby="q-quien">
+            <h2 id="q-quien" className={H2}><UserRound className={ICONO_H2} aria-hidden="true" />{en ? "Who picks up the tickets?" : "¿A nombre de quién?"}</h2>
+            <p className="mt-1.5 font-dm text-[14px] text-crema/65">{en ? "Your voucher arrives at this email." : "A este correo te llega tu comprobante."}</p>
+            <div className="mt-5 grid gap-4 sm:grid-cols-2">
+              <label className="font-dm text-[13.5px] text-crema/80 sm:col-span-2">
+                {en ? "Full name, as on your ID" : "Nombre completo, como en tu identificación"}
+                <input className={CAMPO} value={nombre} onChange={(e) => setNombre(e.target.value)} autoComplete="name" maxLength={120} />
+              </label>
+              <label className="font-dm text-[13.5px] text-crema/80">
+                {en ? "Email" : "Correo"}
+                <input className={CAMPO} type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" inputMode="email" maxLength={200} />
+              </label>
+              <label className="font-dm text-[13.5px] text-crema/80">
+                WhatsApp
+                <input className={CAMPO} type="tel" value={whatsapp} onChange={(e) => setWhatsapp(e.target.value)} autoComplete="tel" inputMode="tel" maxLength={30} />
+              </label>
+            </div>
+          </section>
+        )}
+
+        {listo && extras.length > 0 && (
+          <section aria-labelledby="q-extras" className="pt-2">
+            <h2 id="q-extras" className="font-cormorant text-[24px] font-light text-crema">{en ? "Make the most of Xilitla" : "Aprovecha tu viaje a Xilitla"}</h2>
+            <p className="mt-1 font-dm text-[13.5px] text-crema/60">{en ? "Optional. Opens in a new tab, your tickets stay here." : "Opcional. Se abre en otra pestaña, tus boletos se quedan aquí."}</p>
+            <ul className="mt-4 grid gap-3 sm:grid-cols-3">
+              {extras.map((x) => (
+                <li key={x.slug}>
+                  <a href={x.href} target="_blank" rel="noopener" className="group block overflow-hidden rounded-2xl border border-crema/10 bg-white/[0.03] transition-colors hover:border-dorado/50">
+                    <div className="relative aspect-[16/10] overflow-hidden">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={x.imagen} alt="" loading="lazy" className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.04]" />
+                    </div>
+                    <div className="p-4">
+                      <p className="flex items-start justify-between gap-2 font-dm text-[15px] font-medium text-crema">
+                        {x.nombre}<ArrowUpRight className="mt-0.5 h-4 w-4 shrink-0 text-crema/50 transition-colors group-hover:text-dorado" aria-hidden="true" />
+                      </p>
+                      <p className="mt-1 line-clamp-2 font-dm text-[13px] text-crema/60">{x.tagline}</p>
+                      <p className="mt-2 font-dm text-[13px] text-dorado">{x.precio}</p>
+                    </div>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+      </div>
+
+      {/* ── Tu compra ─────────────────────────────────────────────────── */}
+      <aside className="lg:sticky lg:top-24" aria-labelledby="tu-compra">
+        <div className="rounded-2xl border border-dorado/25 bg-verde-profundo/60 p-5 sm:p-6">
+          <h2 id="tu-compra" className="font-cormorant text-[28px] font-light leading-none text-crema">{en ? "Your tickets" : "Tu compra"}</h2>
+
+          <dl className="mt-5 space-y-3 font-dm text-[14px]">
+            <div className="flex justify-between gap-4">
+              <dt className="text-crema/60">{en ? "Day" : "Día"}</dt>
+              <dd className="text-right first-letter:uppercase text-crema">{fecha ? fechaBonita(fecha, en) : <span className="text-crema/40">{en ? "Not chosen" : "Sin elegir"}</span>}</dd>
+            </div>
+            <div className="flex justify-between gap-4">
+              <dt className="text-crema/60">{en ? "Time" : "Hora"}</dt>
+              <dd className="text-crema">{elegido ? horaBonita(elegido.hora) : <span className="text-crema/40">{en ? "Not chosen" : "Sin elegir"}</span>}</dd>
             </div>
           </dl>
-          <p className="mt-3 rounded-xl bg-negro/40 px-4 py-3 font-dm text-[13px] leading-relaxed text-crema/70">
+
+          <dl className="mt-5 space-y-2.5 border-t border-crema/10 pt-5 font-dm text-[14px]">
+            {c.adultos > 0 && <Fila k={`${c.adultos} × ${en ? "adult" : "adulto"}`} v={$(d.subtotalAdultos)} />}
+            {c.reducidos > 0 && <Fila k={`${c.reducidos} × ${en ? "child / senior" : "niño / adulto mayor"}`} v={$(d.subtotalReducidos)} />}
+            {c.menores > 0 && <Fila k={`${c.menores} × ${en ? "under 6" : "menor de 6"}`} v={en ? "Free" : "Gratis"} />}
+            {d.boletosPagados > 0 && <Fila k={`${en ? "Service fee" : "Cargo por servicio"} (${d.boletosPagados} × ${$(CARGO_SERVICIO_POR_BOLETO)})`} v={$(d.cargoServicio)} />}
+          </dl>
+          <div className="mt-4 flex items-baseline justify-between border-t border-crema/10 pt-4">
+            <span className="font-dm text-[14px] text-crema/80">Total</span>
+            <span className="font-cormorant text-[36px] leading-none text-crema">{$(d.total)} <span className="font-dm text-[13px] text-crema/60">MXN</span></span>
+          </div>
+          <p className="mt-3 font-dm text-[12.5px] leading-relaxed text-crema/60">
             {en
-              ? `At the garden you also pay the mandatory guide: ${$(GUIA_EN_TAQUILLA)} per person (about ${$(GUIA_EN_TAQUILLA * d.boletosTotales)} for your group). We do not issue invoices (facturas).`
-              : `En el jardín pagas además la guía obligatoria: ${$(GUIA_EN_TAQUILLA)} por persona (unos ${$(GUIA_EN_TAQUILLA * d.boletosTotales)} para tu grupo). No emitimos facturas.`}
+              ? `Plus the mandatory guide, paid at the garden: ${$(GUIA_EN_TAQUILLA)} per person.`
+              : `Más la guía obligatoria, que se paga en el jardín: ${$(GUIA_EN_TAQUILLA)} por persona.`}
           </p>
 
-          {extras.length > 0 && (
-            <div className="mt-6">
-              <p className="font-dm text-[14px] font-medium text-crema">{en ? "Optional: make the most of your trip" : "Opcional: aprovecha el viaje"}</p>
-              <p className="font-dm text-[12.5px] text-crema/55">{en ? "Opens in a new tab; your tickets stay here." : "Se abre en otra pestaña; tus boletos se quedan aquí."}</p>
-              <ul className="mt-3 grid gap-2 sm:grid-cols-3">
-                {extras.map((x) => (
-                  <li key={x.slug}>
-                    <a href={x.href} target="_blank" rel="noopener" className="group flex h-full flex-col overflow-hidden rounded-xl border border-crema/10 transition-colors hover:border-dorado/60">
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={x.imagen} alt="" loading="lazy" width={320} height={140} className="h-24 w-full object-cover opacity-90 transition-opacity group-hover:opacity-100" />
-                      <span className="flex flex-1 flex-col p-3">
-                        <span className="font-dm text-[14px] font-medium text-crema">{x.nombre}</span>
-                        <span className="mt-0.5 line-clamp-2 font-dm text-[12px] text-crema/55">{x.tagline}</span>
-                        <span className="mt-auto pt-2 font-dm text-[12.5px] text-dorado">{x.precio} →</span>
-                      </span>
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-
-          <div className="mt-6 rounded-xl border border-crema/15 p-4">
-            <p className="font-dm text-[14px] font-medium text-crema">{en ? "Policies" : "Políticas"}</p>
-            <ul className="mt-2 list-disc space-y-1.5 pl-5 font-dm text-[13px] leading-relaxed text-crema/70">
+          <details className="group mt-5 rounded-xl border border-crema/10 px-4 py-3">
+            <summary className="cursor-pointer list-none font-dm text-[13.5px] font-medium text-crema marker:hidden">
+              {en ? "Policies" : "Políticas"} <span className="text-crema/50 group-open:hidden">{en ? "· read" : "· ver"}</span>
+            </summary>
+            <ul className="mt-3 list-disc space-y-1.5 pl-4 font-dm text-[12.5px] leading-relaxed text-crema/70">
               {politicas(locale).map((p) => <li key={p}>{p}</li>)}
             </ul>
-            <label className="mt-4 flex cursor-pointer items-start gap-3 font-dm text-[14px] text-crema">
-              <input type="checkbox" checked={acepta} onChange={(e) => setAcepta(e.target.checked)} className="mt-0.5 h-5 w-5 shrink-0 accent-[#c4882a]" required />
-              <span>
-                {en
-                  ? "I accept that there are no cancellations, refunds or date/time changes, and that I pick up my tickets at the ticket office by showing the voucher."
-                  : "Acepto que no hay cancelaciones, reembolsos ni cambios de fecha u horario, y que recojo mis boletos en la taquilla presentando el comprobante."}
-              </span>
-            </label>
-          </div>
+          </details>
 
-          {error && <p role="alert" className="mt-4 font-dm text-[14px] text-terracota">{error}</p>}
+          <label className="mt-4 flex cursor-pointer items-start gap-3 font-dm text-[13px] leading-relaxed text-crema/85">
+            <input type="checkbox" checked={acepta} onChange={(e) => setAcepta(e.target.checked)} className="mt-0.5 h-5 w-5 shrink-0 accent-[#c4882a]" required />
+            <span>
+              {en
+                ? "I accept: no cancellations, refunds or date/time changes. I pick up my tickets at the ticket office with my voucher."
+                : "Acepto: no hay cancelaciones, reembolsos ni cambios de fecha u horario. Recojo mis boletos en taquilla con mi comprobante."}
+            </span>
+          </label>
+
+          {error && <p role="alert" className="mt-4 rounded-xl bg-terracota/15 px-4 py-3 font-dm text-[13.5px] text-crema">{error}</p>}
 
           <button
             type="button"
             onClick={pagar}
-            disabled={!acepta || enviando}
-            className="mt-5 inline-flex min-h-[54px] w-full items-center justify-center rounded-full bg-dorado px-6 font-dm text-[16px] font-medium text-negro transition-[background-color,transform] duration-200 ease-out hover:bg-lima active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40"
+            disabled={!listo || !acepta || enviando}
+            className="mt-5 inline-flex min-h-[54px] w-full items-center justify-center gap-2 rounded-full bg-dorado px-6 font-dm text-[16px] font-medium text-negro transition-[background-color,transform] duration-200 ease-out hover:bg-lima active:scale-[0.98] disabled:cursor-not-allowed disabled:bg-dorado/35 disabled:text-negro/70"
           >
-            {enviando ? (en ? "Opening secure payment…" : "Abriendo el pago seguro…") : en ? `Pay ${$(d.total)} MXN` : `Pagar ${$(d.total)} MXN`}
+            <Lock className="h-4 w-4" aria-hidden="true" />
+            {enviando ? (en ? "Opening payment…" : "Abriendo el pago…") : en ? `Pay ${$(d.total)}` : `Pagar ${$(d.total)}`}
           </button>
-          <p className="mt-2 text-center font-dm text-[12px] text-crema/50">
-            {en ? "Secure card payment with Stripe · No invoices issued" : "Pago seguro con tarjeta vía Stripe · No emitimos facturas"}
+          <p className="mt-2.5 text-center font-dm text-[12px] text-crema/55">
+            {falta ?? (en ? "Secure card payment · No invoices issued" : "Pago seguro con tarjeta · No emitimos facturas")}
           </p>
-        </section>
-      )}
-
-      {/* Antes de llegar al paso 5, el error (p. ej. «pago cancelado») también se ve. */}
-      {!listo && error && <p role="alert" className="font-dm text-[14px] text-terracota">{error}</p>}
+        </div>
+      </aside>
     </div>
   );
 }
@@ -352,8 +384,8 @@ export default function CompraBoletosJardin({ locale, extras }: { locale: "es" |
 function Fila({ k, v }: { k: string; v: string }) {
   return (
     <div className="flex items-baseline justify-between gap-4">
-      <dt>{k}</dt>
-      <dd className="shrink-0 text-crema">{v}</dd>
+      <dt className="text-crema/70">{k}</dt>
+      <dd className="shrink-0 tabular-nums text-crema">{v}</dd>
     </div>
   );
 }

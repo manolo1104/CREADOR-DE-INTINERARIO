@@ -41,7 +41,7 @@ const pesos = (n: number) => `$${n.toLocaleString("es-MX")} MXN`;
 function boletosTexto(o: Orden, en: boolean): string {
   const partes: string[] = [];
   if (o.adultos) partes.push(en ? `${o.adultos} adult${o.adultos > 1 ? "s" : ""}` : `${o.adultos} adulto${o.adultos > 1 ? "s" : ""}`);
-  if (o.reducidos) partes.push(en ? `${o.reducidos} child 6–12 / senior` : `${o.reducidos} niño(s) 6–12 / adulto(s) mayor(es)`);
+  if (o.reducidos) partes.push(en ? `${o.reducidos} child (6 to 12) / senior` : `${o.reducidos} niño(s) de 6 a 12 / adulto(s) mayor(es)`);
   if (o.menores) partes.push(en ? `${o.menores} under 6 (free)` : `${o.menores} menor(es) de 6 (gratis)`);
   return partes.join(" · ");
 }
@@ -77,7 +77,7 @@ export function armarAlertaCompra(o: Orden): { subject: string; html: string } {
     ["Fecha", fechaLarga(o.fechaVisita)],
     ["Horario", horaBonita(o.horario)],
     ["Adultos", String(o.adultos)],
-    ["Niños 6–12 / adultos mayores 65+", String(o.reducidos)],
+    ["Niños de 6 a 12 / adultos mayores 65+", String(o.reducidos)],
     ["Menores de 6 (gratis, se registran)", String(o.menores)],
     ["A nombre de", o.nombre],
     ["Correo", o.email],
@@ -113,7 +113,7 @@ function instrucciones(en: boolean): string[] {
       "Show this voucher and a photo ID at the <strong>pre-booking ticket office</strong> at the garden entrance to pick up your printed tickets.",
       `Arrive at least <strong>${POZAS_ACCESO.llegarAntesMin} minutes early</strong>: late arrivals lose their slot.`,
       `The guide is <strong>mandatory</strong> and is paid there: MXN $${GUIA_EN_TAQUILLA} per person in Spanish ($${GUIA_EN_TAQUILLA_OTRO_IDIOMA} in another language).`,
-      `Open ${POZAS_ACCESO.abre}–${POZAS_ACCESO.cierra} (last entry ${POZAS_ACCESO.ultimoAcceso}); closed on Tuesdays.`,
+      `Open ${POZAS_ACCESO.abre} to ${POZAS_ACCESO.cierra} (last entry ${POZAS_ACCESO.ultimoAcceso}); closed on Tuesdays.`,
     ]
     : [
       "Presenta este comprobante y una identificación en la <strong>taquilla de pre-reservas</strong> a la entrada del jardín para recoger tus boletos impresos.",
@@ -128,8 +128,8 @@ export function armarPagoRecibido(o: Orden): { subject: string; html: string } {
   const cuerpo = [
     titulo(en ? `Payment received, ${nombrePila(o.nombre)}.` : `Recibimos tu pago, ${nombrePila(o.nombre)}.`),
     parrafo(en
-      ? "We are now booking your tickets with the Edward James Sculpture Garden. You will get a second email with your <strong>voucher</strong> to pick them up at the ticket office."
-      : "Ya estamos comprando tus boletos con el Jardín Escultórico Edward James. Te llegará un segundo correo con tu <strong>comprobante</strong> para recogerlos en la taquilla."),
+      ? "We are confirming your tickets. You will get a second email with your <strong>voucher</strong>: show it at the pre-booking ticket office to pick up your printed tickets."
+      : "Estamos confirmando tus boletos. Te llegará un segundo correo con tu <strong>comprobante</strong>: preséntalo en la taquilla de pre-reservas y recoge tus boletos impresos."),
     tablaOrden(o, en),
     barra(en ? "Your payment" : "Tu pago"),
     tablaPago(o, en),
@@ -142,7 +142,7 @@ export function armarPagoRecibido(o: Orden): { subject: string; html: string } {
     subject: en ? `Payment received · Las Pozas tickets ${o.folio}` : `Pago recibido · Boletos Las Pozas ${o.folio}`,
     html: shellCorreo({
       locale: en ? "en" : "es",
-      preheader: en ? "We are booking your tickets" : "Estamos comprando tus boletos",
+      preheader: en ? "We are confirming your tickets" : "Estamos confirmando tus boletos",
       eyebrow: en ? "Official distributor · Edward James Garden" : "Distribuidor oficial · Jardín Edward James",
       h1a: en ? "Your tickets" : "Tus boletos",
       h1b: en ? "are on their way" : "van en camino",
@@ -199,8 +199,8 @@ export function armarReembolso(o: Orden): { subject: string; html: string } {
   const cuerpo = [
     titulo(en ? `We refunded your payment, ${nombrePila(o.nombre)}.` : `Te devolvimos tu pago, ${nombrePila(o.nombre)}.`),
     parrafo(en
-      ? `Las Pozas ran out of room for your time slot before we could book it, so we refunded <strong>100% (${pesos(o.total)})</strong> to your card. It usually shows up in 5 to 10 business days.`
-      : `Las Pozas se quedó sin cupo en tu horario antes de que pudiéramos comprarlo, así que te devolvimos el <strong>100 % (${pesos(o.total)})</strong> a tu tarjeta. Suele verse en 5 a 10 días hábiles.`),
+      ? `We couldn't confirm your time slot, so we refunded <strong>100% (${pesos(o.total)})</strong> to your card. It usually shows up in 5 to 10 business days.`
+      : `No pudimos confirmar tu horario, así que te devolvimos el <strong>100 % (${pesos(o.total)})</strong> a tu tarjeta. Suele verse en 5 a 10 días hábiles.`),
     tablaOrden(o, en),
     boton(`${BASE}${en ? "/en/las-pozas-tickets" : RUTA_JARDIN}`, en ? "Pick another date" : "Elegir otra fecha"),
   ].join("");

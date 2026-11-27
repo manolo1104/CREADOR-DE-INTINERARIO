@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { headers } from "next/headers";
+import { BadgeCheck, CalendarX2, Clock3, CreditCard, IdCard, Mail, MessageCircle, ReceiptText, Star, Ticket, Users } from "lucide-react";
 
 import { asLocale, localePath, SITE, type Locale } from "@/lib/i18n/config";
 import { localizeTour } from "@/lib/i18n/localize";
@@ -9,24 +10,30 @@ import { TOURS_DB, etiquetaUnidad } from "@/lib/tours";
 import { DESTINOS_DB } from "@/lib/destinos";
 import { POZAS_ACCESO } from "@/lib/lasPozasAcceso";
 import { buildBreadcrumbNode, ORG_REF } from "@/lib/jsonld";
+import { GOOGLE_PERFIL_URL, GOOGLE_RATING, GOOGLE_RESENAS } from "@/lib/resenas";
+import { waLink } from "@/lib/whatsapp";
 import { CARGO_SERVICIO_POR_BOLETO, GUIA_EN_TAQUILLA, MAX_BOLETOS, PRECIOS_BOLETO, RUTA_JARDIN, RUTA_JARDIN_EN } from "@/lib/jardin/config";
 import CompraBoletosJardin, { type ExtraJardin } from "@/components/jardin/CompraBoletosJardin";
 
 /**
  * /boletos-jardin-edward-james y /en/las-pozas-tickets (27 nov 2026).
  * Venta de boletos del Jardín Escultórico Edward James como DISTRIBUIDOR
- * OFICIAL (convenio con Las Pozas). Nuestra marca vendiendo sus boletos: sin su
- * logo y sin imitar su sitio.
+ * OFICIAL. Rediseño del mismo día con /taste-skill y /ui-styling:
+ *  · Manolo: «no quiero que menciones procesos del jardín y nosotros, solo lo
+ *    que le interesa al cliente de cómo va a recibir sus boletos».
+ *  · Manolo: logos de Las Pozas y de la Fundación Pedro y Elena Hernández (el
+ *    convenio lo permite, confirmado en el chat) y más sellos de confianza.
+ *    Los logos salen de su portada oficial (PNG blancos de 200 px).
  *
  * Una plantilla, dos idiomas (`x-locale`), slug distinto por idioma y hreflang
- * a mano, como /cascadas-de-la-huasteca-potosina. La compra es una isla
- * cliente (`CompraBoletosJardin`); todo lo demás es servidor.
+ * a mano. La compra es una isla cliente; todo lo demás es servidor.
  */
 
 const URL_ES = `${SITE}${RUTA_JARDIN}`;
 const URL_EN = `${SITE}${RUTA_JARDIN_EN}`;
-const FOTO = "/imagenes/las-pozas-jardin-surrealista/hero.webp";
-const FOTO_OG = "/imagenes/las-pozas-jardin-surrealista/hero.jpg";
+const DIR = "/imagenes/las-pozas-jardin-surrealista";
+const FOTO_HERO = `${DIR}/hero.jpg`;
+const FOTO_ENTREGA = `${DIR}/gallery-8.jpg`;
 
 /** Los extras que se ofrecen antes de pagar (Manolo: guía, RZR y Tamul). */
 const EXTRAS = ["eden-en-el-jardin", "rzr-xilitla", "expedicion-tamul"];
@@ -36,11 +43,11 @@ const idioma = (): Locale => asLocale(headers().get("x-locale"));
 export function generateMetadata(): Metadata {
   const en = idioma() === "en";
   const title = en
-    ? "Las Pozas tickets (Edward James Garden), official distributor | Huasteca Potosina Tours"
-    : "Boletos Las Pozas (Jardín Edward James), distribuidor oficial | Tours Huasteca Potosina";
+    ? "Las Pozas tickets, Edward James Garden | Official distributor"
+    : "Boletos Las Pozas, Jardín Edward James | Distribuidor oficial";
   const description = en
-    ? `Buy your Edward James Sculpture Garden tickets online: official price (adult $${PRECIOS_BOLETO.adulto}, child/senior $${PRECIOS_BOLETO.reducido} MXN) + $${CARGO_SERVICIO_POR_BOLETO} service fee. Live availability, pick up at the ticket office.`
-    : `Compra tus boletos del Jardín Escultórico Edward James en línea: precio oficial (adulto $${PRECIOS_BOLETO.adulto}, niño/adulto mayor $${PRECIOS_BOLETO.reducido}) + $${CARGO_SERVICIO_POR_BOLETO} de servicio. Cupo real por horario y recoges en taquilla.`;
+    ? `Book your Las Pozas tickets online: pick day and time, pay by card and pick up your tickets at the ticket office. Adult $${PRECIOS_BOLETO.adulto} MXN + $${CARGO_SERVICIO_POR_BOLETO} service fee.`
+    : `Compra tus boletos de Las Pozas en línea: elige día y horario, paga con tarjeta y recógelos en taquilla. Adulto $${PRECIOS_BOLETO.adulto} + $${CARGO_SERVICIO_POR_BOLETO} de servicio.`;
   const url = en ? URL_EN : URL_ES;
   return {
     title,
@@ -53,7 +60,7 @@ export function generateMetadata(): Metadata {
       siteName: en ? "Huasteca Potosina Tours" : "Tours Huasteca Potosina",
       locale: en ? "en_US" : "es_MX",
       type: "website",
-      images: [{ url: `${SITE}${FOTO_OG}`, alt: en ? "Las Pozas, Edward James Sculpture Garden in Xilitla" : "Las Pozas, Jardín Escultórico Edward James en Xilitla" }],
+      images: [{ url: `${SITE}${FOTO_HERO}`, alt: en ? "Las Pozas, Edward James Sculpture Garden in Xilitla" : "Las Pozas, Jardín Escultórico Edward James en Xilitla" }],
     },
     twitter: { card: "summary_large_image", title, description },
   };
@@ -64,6 +71,7 @@ export default function BoletosJardinPage() {
   const en = locale === "en";
   const lp = (p: string) => localePath(p, locale);
   const url = en ? URL_EN : URL_ES;
+  const $ = (n: number) => `$${n.toLocaleString(en ? "en-US" : "es-MX")}`;
   const pozas = DESTINOS_DB.find((d) => d.slug === "las-pozas-jardin-surrealista");
 
   const extras: ExtraJardin[] = EXTRAS.map((slug) => TOURS_DB.find((t) => t.slug === slug))
@@ -87,9 +95,9 @@ export default function BoletosJardinPage() {
       {
         "@type": "TouristAttraction",
         "@id": `${url}#jardin`,
-        name: en ? "Las Pozas – Edward James Sculpture Garden" : "Las Pozas – Jardín Escultórico Edward James",
+        name: en ? "Las Pozas, Edward James Sculpture Garden" : "Las Pozas, Jardín Escultórico Edward James",
         url,
-        image: `${SITE}${FOTO_OG}`,
+        image: `${SITE}${FOTO_HERO}`,
         address: { "@type": "PostalAddress", streetAddress: "Camino Paseo Las Pozas s/n", addressLocality: "Xilitla", addressRegion: "San Luis Potosí", postalCode: "79902", addressCountry: "MX" },
         ...(pozas ? { geo: { "@type": "GeoCoordinates", latitude: pozas.lat, longitude: pozas.lng } } : {}),
         openingHoursSpecification: [{
@@ -101,13 +109,13 @@ export default function BoletosJardinPage() {
         isAccessibleForFree: false,
         offers: [
           { tipo: en ? "Adult ticket" : "Boleto adulto", precio: precioCliente(PRECIOS_BOLETO.adulto) },
-          { tipo: en ? "Child (6–12) or senior (65+) ticket" : "Boleto niño (6–12) o adulto mayor (65+)", precio: precioCliente(PRECIOS_BOLETO.reducido) },
+          { tipo: en ? "Child (6 to 12) or senior (65+) ticket" : "Boleto niño (6 a 12) o adulto mayor (65+)", precio: precioCliente(PRECIOS_BOLETO.reducido) },
         ].map((o) => ({
           "@type": "Offer",
           name: o.tipo,
           price: o.precio,
           priceCurrency: "MXN",
-          description: en ? `Official price + MXN $${CARGO_SERVICIO_POR_BOLETO} service fee` : `Precio oficial + $${CARGO_SERVICIO_POR_BOLETO} de cargo por servicio`,
+          description: en ? `Ticket price + MXN $${CARGO_SERVICIO_POR_BOLETO} service fee` : `Precio del boleto + $${CARGO_SERVICIO_POR_BOLETO} de cargo por servicio`,
           availability: "https://schema.org/InStock",
           url,
           seller: ORG_REF,
@@ -117,85 +125,193 @@ export default function BoletosJardinPage() {
     ],
   };
 
-  const pasos = en
+  // Cómo recibe sus boletos: lo único del proceso que le importa al cliente.
+  const entrega = en
     ? [
-      ["Pay here", "Pick date, time slot and tickets. Live availability from the garden's system."],
-      ["We book them", "We buy your tickets with the garden and email you the voucher."],
-      ["Pick them up", "Show the voucher and an ID at the pre-booking ticket office and enjoy."],
+      { Icon: CreditCard, t: "Pay online", d: "Pick your day, time and tickets, and pay securely by card." },
+      { Icon: Mail, t: "Get your voucher by email", d: "It arrives at the email you enter. Keep it on your phone or print it." },
+      { Icon: IdCard, t: "Pick up your tickets", d: "Show the voucher and an ID at the pre-booking ticket office at the garden entrance." },
     ]
     : [
-      ["Pagas aquí", "Eliges fecha, horario y boletos. El cupo sale del sistema oficial del jardín."],
-      ["Los compramos", "Compramos tus boletos con el jardín y te mandamos el comprobante por correo."],
-      ["Los recoges", "Presentas el comprobante y una identificación en la taquilla de pre-reservas."],
+      { Icon: CreditCard, t: "Pagas en línea", d: "Eliges día, horario y boletos, y pagas seguro con tarjeta." },
+      { Icon: Mail, t: "Te llega tu comprobante", d: "Al correo que nos dejes. Guárdalo en tu celular o imprímelo." },
+      { Icon: IdCard, t: "Recoges tus boletos", d: "Presentas el comprobante y una identificación en la taquilla de pre-reservas, a la entrada del jardín." },
+    ];
+
+  const precios = [
+    { k: en ? "Adult" : "Adulto", d: en ? "13 to 64" : "13 a 64 años", v: $(PRECIOS_BOLETO.adulto) },
+    { k: en ? "Child or senior" : "Niño o adulto mayor", d: en ? "6 to 12, or 65+" : "6 a 12 años, o 65 y más", v: $(PRECIOS_BOLETO.reducido) },
+    { k: en ? "Under 6" : "Menor de 6", d: en ? "Needs a ticket" : "Lleva boleto", v: en ? "Free" : "Gratis" },
+  ];
+
+  const saber = en
+    ? [
+      { Icon: Clock3, t: `Open ${POZAS_ACCESO.abre} to ${POZAS_ACCESO.cierra}`, d: `Last entry at ${POZAS_ACCESO.ultimoAcceso}. Arrive ${POZAS_ACCESO.llegarAntesMin} minutes early: late arrivals lose their slot.` },
+      { Icon: CalendarX2, t: "Closed on Tuesdays", d: "Some holiday Tuesdays open; if a date shows up in the calendar, it's available." },
+      { Icon: Users, t: "Guided visit", d: `The guide is mandatory and is paid at the garden: ${$(GUIA_EN_TAQUILLA)} per person. Some slots have English-speaking guides.` },
+      { Icon: ReceiptText, t: "No changes or invoices", d: "No cancellations, refunds or date changes. We do not issue invoices (facturas)." },
+    ]
+    : [
+      { Icon: Clock3, t: `Abre de ${POZAS_ACCESO.abre} a ${POZAS_ACCESO.cierra}`, d: `Último acceso a las ${POZAS_ACCESO.ultimoAcceso}. Llega ${POZAS_ACCESO.llegarAntesMin} minutos antes: si llegas tarde, pierdes tu turno.` },
+      { Icon: CalendarX2, t: "Cierra los martes", d: "Algunos martes de temporada abre; si la fecha aparece en el calendario, está disponible." },
+      { Icon: Users, t: "Visita con guía", d: `La guía es obligatoria y se paga en el jardín: ${$(GUIA_EN_TAQUILLA)} por persona. Algunos horarios tienen guía en inglés.` },
+      { Icon: ReceiptText, t: "Sin cambios ni facturas", d: "No hay cancelaciones, reembolsos ni cambios de fecha. No emitimos facturas." },
+    ];
+
+  const sellos = en
+    ? [
+      { Icon: Star, t: `${GOOGLE_RATING} on Google`, d: `${GOOGLE_RESENAS} reviews`, href: GOOGLE_PERFIL_URL },
+      { Icon: CreditCard, t: "Secure payment", d: "Card, via Stripe" },
+      { Icon: Ticket, t: "Live availability", d: "By time slot" },
+      { Icon: MessageCircle, t: "WhatsApp help", d: "From Xilitla", href: waLink("Hi! I have a question about Las Pozas tickets") },
+    ]
+    : [
+      { Icon: Star, t: `${GOOGLE_RATING} en Google`, d: `${GOOGLE_RESENAS} reseñas`, href: GOOGLE_PERFIL_URL },
+      { Icon: CreditCard, t: "Pago seguro", d: "Tarjeta, vía Stripe" },
+      { Icon: Ticket, t: "Cupo en tiempo real", d: "Por horario" },
+      { Icon: MessageCircle, t: "Ayuda por WhatsApp", d: "Desde Xilitla", href: waLink("Hola, tengo una duda sobre los boletos de Las Pozas") },
     ];
 
   return (
     <main className="bg-negro text-crema">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
 
-      {/* Hero */}
-      <section className="relative isolate overflow-hidden">
-        <Image src={FOTO} alt="" fill priority sizes="100vw" className="-z-10 object-cover opacity-40" />
-        <div className="absolute inset-0 -z-10 bg-gradient-to-b from-negro/40 via-negro/70 to-negro" />
-        <div className="mx-auto max-w-4xl px-4 pb-10 pt-28 sm:px-6 sm:pt-36">
-          <p className="inline-flex rounded-full border border-dorado/50 px-3 py-1 font-dm text-[12px] font-medium tracking-wide text-dorado">
-            {en ? "Official distributor of the Edward James Sculpture Garden" : "Distribuidor oficial del Jardín Escultórico Edward James"}
+      {/* ── Hero: texto a la izquierda, foto a la derecha ─────────────────── */}
+      <section className="mx-auto grid max-w-6xl items-center gap-8 px-4 pb-10 pt-24 sm:px-6 md:pt-28 lg:grid-cols-[1.05fr_1fr] lg:gap-12 lg:pb-14">
+        <div>
+          <p className="inline-flex items-center gap-2 rounded-full border border-dorado/40 bg-dorado/[0.08] px-3.5 py-1.5 font-dm text-[13px] font-medium text-dorado">
+            <BadgeCheck className="h-4 w-4" aria-hidden="true" />
+            {en ? "Official distributor" : "Distribuidor oficial"}
           </p>
-          <h1 className="mt-4 font-cormorant font-light leading-[1.05]" style={{ fontSize: "clamp(38px,5.6vw,66px)" }}>
-            {en ? "Las Pozas tickets, Xilitla" : "Boletos para Las Pozas, Xilitla"}
+          <h1 className="mt-5 font-cormorant font-light leading-[1.05] text-crema" style={{ fontSize: "clamp(40px,5.4vw,68px)" }}>
+            {en ? "Tickets for Las Pozas" : "Boletos para Las Pozas"}
           </h1>
-          <p className="mt-4 max-w-2xl font-dm text-[16px] leading-relaxed text-crema/75">
+          <p className="mt-5 max-w-[46ch] font-dm text-[17px] leading-relaxed text-crema/75">
             {en
-              ? `Official price — adult $${PRECIOS_BOLETO.adulto}, child 6–12 or senior 65+ $${PRECIOS_BOLETO.reducido}, under 6 free — plus a $${CARGO_SERVICIO_POR_BOLETO} MXN service fee per paid ticket. Up to ${MAX_BOLETOS} tickets per purchase.`
-              : `Precio oficial —adulto $${PRECIOS_BOLETO.adulto}, niño de 6 a 12 o adulto mayor $${PRECIOS_BOLETO.reducido}, menores de 6 gratis— más $${CARGO_SERVICIO_POR_BOLETO} de cargo por servicio por boleto pagado. Hasta ${MAX_BOLETOS} boletos por compra.`}
+              ? "Edward James Sculpture Garden, Xilitla. Pick your day and time, pay online and pick up your tickets with your voucher."
+              : "Jardín Escultórico Edward James, Xilitla. Elige día y horario, paga en línea y recoge tus boletos con tu comprobante."}
           </p>
-          <ul className="mt-5 flex flex-wrap gap-x-5 gap-y-2 font-dm text-[13.5px] text-crema/70">
-            <li>✓ {en ? "Live availability by time slot" : "Cupo real por horario"}</li>
-            <li>✓ {en ? "Pick up at the ticket office" : "Recoges en taquilla"}</li>
-            <li>✓ {en ? `Mandatory guide paid there ($${GUIA_EN_TAQUILLA}/person)` : `Guía obligatoria se paga allá ($${GUIA_EN_TAQUILLA} por persona)`}</li>
-            <li>✓ {en ? "No invoices (facturas) issued" : "No emitimos facturas"}</li>
+          <div className="mt-7 flex flex-wrap items-center gap-x-6 gap-y-3">
+            <a href="#comprar" className="inline-flex min-h-[52px] items-center justify-center gap-2 rounded-full bg-dorado px-7 font-dm text-[16px] font-medium text-negro transition-[background-color,transform] duration-200 ease-out hover:bg-lima active:scale-[0.98]">
+              <Ticket className="h-4 w-4" aria-hidden="true" />
+              {en ? "Choose your date" : "Elegir fecha"}
+            </a>
+            <p className="font-dm text-[15px] text-crema/70">
+              {en ? "From" : "Desde"} <span className="font-cormorant text-[26px] text-crema">{$(PRECIOS_BOLETO.reducido)}</span> MXN
+            </p>
+          </div>
+        </div>
+        <div className="relative aspect-[4/3] overflow-hidden rounded-2xl border border-crema/10 lg:aspect-[5/4]">
+          <Image src={FOTO_HERO} alt={en ? "Concrete sculptures among the jungle at Las Pozas, Xilitla" : "Esculturas de concreto entre la selva en Las Pozas, Xilitla"} fill priority sizes="(min-width:1024px) 540px, 100vw" className="object-cover" />
+        </div>
+      </section>
+
+      {/* ── Sellos de confianza: logos oficiales + reseñas, pago, cupo, WhatsApp ── */}
+      <section aria-label={en ? "Why book here" : "Por qué comprar aquí"} className="border-y border-crema/10 bg-verde-profundo/30">
+        <div className="mx-auto grid max-w-6xl gap-6 px-4 py-6 sm:px-6 lg:grid-cols-[auto_1fr] lg:items-center lg:gap-10">
+          <div className="flex items-center gap-5">
+            <Image src={`${DIR}/logo-las-pozas-edward-james-blanco.png`} alt="Jardín Escultórico Edward James, Las Pozas" width={150} height={33} className="h-auto w-[130px] opacity-90 sm:w-[150px]" />
+            <span className="h-10 w-px bg-crema/15" aria-hidden="true" />
+            <Image src={`${DIR}/logo-fundacion-pedro-y-elena-blanco.png`} alt="Fundación Pedro y Elena Hernández" width={100} height={45} className="h-auto w-[86px] opacity-90 sm:w-[100px]" />
+            <p className="hidden font-dm text-[12.5px] leading-snug text-crema/60 sm:block lg:max-w-[16ch]">
+              {en ? "Official ticket distributor" : "Distribuidor oficial de boletos"}
+            </p>
+          </div>
+          <ul className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+            {sellos.map(({ Icon, t, d, href }) => {
+              const cuerpo = (
+                <>
+                  <Icon className="h-5 w-5 shrink-0 text-dorado" aria-hidden="true" />
+                  <span>
+                    <span className="block font-dm text-[14px] font-medium text-crema">{t}</span>
+                    <span className="block font-dm text-[12.5px] text-crema/60">{d}</span>
+                  </span>
+                </>
+              );
+              return (
+                <li key={t}>
+                  {href ? (
+                    <a href={href} target="_blank" rel="noopener noreferrer" className="flex items-start gap-2.5 transition-opacity hover:opacity-80">{cuerpo}</a>
+                  ) : (
+                    <span className="flex items-start gap-2.5">{cuerpo}</span>
+                  )}
+                </li>
+              );
+            })}
           </ul>
         </div>
       </section>
 
-      {/* Compra */}
-      <section className="mx-auto max-w-4xl px-4 pb-16 sm:px-6" id="comprar">
+      {/* ── La compra ─────────────────────────────────────────────────────── */}
+      <section id="comprar" className="mx-auto max-w-6xl scroll-mt-20 px-4 py-12 sm:px-6 lg:py-16">
         <CompraBoletosJardin locale={locale} extras={extras} />
       </section>
 
-      {/* Cómo funciona */}
-      <section className="border-t border-crema/10 bg-verde-profundo/40">
-        <div className="mx-auto max-w-4xl px-4 py-14 sm:px-6">
-          <h2 className="font-cormorant font-light leading-tight" style={{ fontSize: "clamp(28px,3.4vw,42px)" }}>
-            {en ? "How it works" : "Cómo funciona"}
-          </h2>
-          <ol className="mt-6 grid gap-4 sm:grid-cols-3">
-            {pasos.map(([t, d], i) => (
-              <li key={t} className="rounded-2xl border border-crema/10 p-5">
-                <span className="font-cormorant text-[34px] leading-none text-dorado">{i + 1}</span>
-                <p className="mt-2 font-dm text-[15px] font-medium">{t}</p>
-                <p className="mt-1 font-dm text-[13.5px] leading-relaxed text-crema/65">{d}</p>
-              </li>
-            ))}
-          </ol>
-          <div className="mt-8 space-y-3 font-dm text-[14px] leading-relaxed text-crema/70">
-            <p>
+      {/* ── Cómo recibes tus boletos: foto + línea de tiempo ─────────────── */}
+      <section className="border-t border-crema/10">
+        <div className="mx-auto grid max-w-6xl gap-10 px-4 py-14 sm:px-6 lg:grid-cols-[0.9fr_1.1fr] lg:items-center lg:gap-16 lg:py-20">
+          <div className="relative order-2 aspect-[4/5] max-h-[520px] overflow-hidden rounded-2xl border border-crema/10 lg:order-1">
+            <Image src={FOTO_ENTREGA} alt={en ? "Visitor climbing the stairs among the arches of Las Pozas" : "Visitante subiendo las escaleras entre los arcos de Las Pozas"} fill sizes="(min-width:1024px) 460px, 100vw" className="object-cover" />
+          </div>
+          <div className="order-1 lg:order-2">
+            <h2 className="font-cormorant font-light leading-[1.1]" style={{ fontSize: "clamp(32px,3.8vw,46px)" }}>
+              {en ? "How you get your tickets" : "Así recibes tus boletos"}
+            </h2>
+            <ol className="relative mt-8 space-y-8 before:absolute before:bottom-3 before:left-[19px] before:top-3 before:w-px before:bg-crema/15">
+              {entrega.map(({ Icon, t, d }) => (
+                <li key={t} className="relative flex gap-5">
+                  <span className="relative z-[1] flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-dorado/40 bg-negro text-dorado">
+                    <Icon className="h-[18px] w-[18px]" aria-hidden="true" />
+                  </span>
+                  <div className="pt-1.5">
+                    <p className="font-dm text-[17px] font-medium text-crema">{t}</p>
+                    <p className="mt-1 max-w-[48ch] font-dm text-[15px] leading-relaxed text-crema/65">{d}</p>
+                  </div>
+                </li>
+              ))}
+            </ol>
+          </div>
+        </div>
+      </section>
+
+      {/* ── Precios y lo que debes saber ─────────────────────────────────── */}
+      <section className="border-t border-crema/10 bg-verde-profundo/25">
+        <div className="mx-auto grid max-w-6xl gap-10 px-4 py-14 sm:px-6 lg:grid-cols-[1fr_1.4fr] lg:gap-14 lg:py-20">
+          <div>
+            <h2 className="font-cormorant font-light leading-[1.1]" style={{ fontSize: "clamp(32px,3.8vw,46px)" }}>{en ? "Prices" : "Precios"}</h2>
+            <dl className="mt-6 rounded-2xl border border-crema/10 bg-negro/40 px-5">
+              {precios.map((p, i) => (
+                <div key={p.k} className={`flex items-baseline justify-between gap-4 py-4 ${i ? "border-t border-crema/10" : ""}`}>
+                  <dt>
+                    <span className="block font-dm text-[16px] text-crema">{p.k}</span>
+                    <span className="block font-dm text-[13px] text-crema/55">{p.d}</span>
+                  </dt>
+                  <dd className="font-cormorant text-[28px] text-crema">{p.v}</dd>
+                </div>
+              ))}
+            </dl>
+            <p className="mt-4 font-dm text-[13.5px] leading-relaxed text-crema/60">
               {en
-                ? `The garden opens ${POZAS_ACCESO.abre}–${POZAS_ACCESO.cierra} (last entry ${POZAS_ACCESO.ultimoAcceso}) and is closed on Tuesdays. Arrive ${POZAS_ACCESO.llegarAntesMin} minutes before your slot. English-speaking guides are available at some time slots (marked in the calendar).`
-                : `El jardín abre de ${POZAS_ACCESO.abre} a ${POZAS_ACCESO.cierra} (último acceso ${POZAS_ACCESO.ultimoAcceso}) y cierra los martes. Llega ${POZAS_ACCESO.llegarAntesMin} minutos antes de tu horario. Algunos horarios tienen guía en inglés (vienen marcados).`}
+                ? `MXN. Plus a $${CARGO_SERVICIO_POR_BOLETO} service fee per paid ticket. Up to ${MAX_BOLETOS} tickets per purchase.`
+                : `Pesos mexicanos. Más $${CARGO_SERVICIO_POR_BOLETO} de cargo por servicio por boleto pagado. Hasta ${MAX_BOLETOS} boletos por compra.`}
             </p>
-            <p>
-              {en
-                ? "We are an official distributor under agreement with the garden. You can also book directly with the garden; buying here, we handle the booking and send you the voucher."
-                : "Somos distribuidor oficial por convenio con el jardín. También puedes apartar directo con el jardín; comprando aquí, nosotros hacemos el trámite y te mandamos el comprobante."}
-            </p>
-            <p>
-              <Link href={lp("/destinos/las-pozas-jardin-surrealista")} className="text-dorado underline underline-offset-4 hover:text-lima">
-                {en ? "Visitor guide to Las Pozas" : "Guía para visitar Las Pozas"}
-              </Link>
-              {" · "}
-              <Link href={lp("/tours-en-xilitla")} className="text-dorado underline underline-offset-4 hover:text-lima">
-                {en ? "Tours in Xilitla" : "Tours en Xilitla"}
+          </div>
+          <div>
+            <h2 className="font-cormorant font-light leading-[1.1]" style={{ fontSize: "clamp(32px,3.8vw,46px)" }}>{en ? "Before you go" : "Antes de ir"}</h2>
+            <ul className="mt-6 grid gap-x-8 gap-y-7 sm:grid-cols-2">
+              {saber.map(({ Icon, t, d }) => (
+                <li key={t} className="flex gap-3.5">
+                  <Icon className="mt-0.5 h-5 w-5 shrink-0 text-dorado" aria-hidden="true" />
+                  <div>
+                    <p className="font-dm text-[16px] font-medium text-crema">{t}</p>
+                    <p className="mt-1 font-dm text-[14px] leading-relaxed text-crema/65">{d}</p>
+                  </div>
+                </li>
+              ))}
+            </ul>
+            <p className="mt-8 font-dm text-[14px] text-crema/70">
+              <Link href={lp("/destinos/las-pozas-jardin-surrealista")} className="text-dorado underline decoration-dorado/40 underline-offset-4 hover:text-lima">
+                {en ? "Full guide to visiting Las Pozas" : "Guía completa para visitar Las Pozas"}
               </Link>
             </p>
           </div>
