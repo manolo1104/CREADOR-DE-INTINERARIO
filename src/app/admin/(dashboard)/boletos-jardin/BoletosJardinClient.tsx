@@ -15,7 +15,7 @@ import { botonPrimario, botonSecundario, etiquetaCls, fechaCortaM, fmx, inputCls
 
 export interface OrdenFila {
   id: string; folio: string; estado: string; fechaVisita: string; horario: string; horarioIdLasPozas: number | null; fuenteDisponibilidad: string;
-  adultos: number; reducidos: number; menores: number; subtotalBoletos: number; cargoServicio: number; total: number;
+  adultos: number; reducidos: number; menores: number; guiaIngles: boolean; subtotalBoletos: number; cargoServicio: number; total: number;
   nombre: string; email: string; whatsapp: string; locale: string; politicasAceptadasEn: string | null; politicasVersion: string | null;
   pagadoEn: string | null; compradoEn: string | null; enviadoEn: string | null; reembolsadoEn: string | null;
   folioLasPozas: string | null; voucherNombre: string | null; voucherBytes: number | null; notas: string | null; createdAt: string;
@@ -34,6 +34,7 @@ function datosParaCopiar(o: OrdenFila): string {
   return [
     `Fecha: ${o.fechaVisita}  Horario: ${o.horario}`,
     `Adultos: ${o.adultos}  Niños 6-12 / 65+: ${o.reducidos}  Menores de 6: ${o.menores}`,
+    `Guía: ${o.guiaIngles ? "EN INGLÉS" : "español"}`,
     `Nombre: ${o.nombre}`,
     `Correo: ${o.email}`,
     `WhatsApp: ${o.whatsapp}`,
@@ -158,7 +159,8 @@ function Orden({ o }: { o: OrdenFila }) {
         <div className="min-w-0">
           <p className="text-[15px] font-dm font-semibold text-[var(--panel-tinta)]">
             {fechaCortaM(o.fechaVisita)} · {hora(o.horario)} · {total} boleto{total === 1 ? "" : "s"}
-            <span className="ml-2 text-[12px] font-normal text-[var(--panel-tinta-media)]">{o.folio}{o.locale === "en" ? " · inglés" : ""}</span>
+            <span className="ml-2 text-[12px] font-normal text-[var(--panel-tinta-media)]">{o.folio}</span>
+            {o.guiaIngles && <ChipEstado tono="atencion" className="ml-2">Guía en inglés</ChipEstado>}
           </p>
           <p className="text-[12.5px] font-dm text-[var(--panel-tinta-media)]">
             {o.adultos} adulto{o.adultos === 1 ? "" : "s"} · {o.reducidos} niño/65+ · {o.menores} menor{o.menores === 1 ? "" : "es"} de 6

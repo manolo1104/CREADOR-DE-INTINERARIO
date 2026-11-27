@@ -17,7 +17,10 @@ import { politicas } from "./politicas";
 
 type Orden = Pick<BoletoJardinOrden,
   "id" | "folio" | "fechaVisita" | "horario" | "adultos" | "reducidos" | "menores" | "subtotalBoletos" | "cargoServicio" |
-  "total" | "nombre" | "email" | "whatsapp" | "locale" | "politicasAceptadasEn" | "fuenteDisponibilidad">;
+  "total" | "nombre" | "email" | "whatsapp" | "locale" | "politicasAceptadasEn" | "fuenteDisponibilidad"> & { guiaIngles?: boolean };
+
+/** Lo que paga de guía por persona en la taquilla, según el idioma que pidió. */
+const precioGuia = (o: { guiaIngles?: boolean }) => (o.guiaIngles ? GUIA_EN_TAQUILLA_OTRO_IDIOMA : GUIA_EN_TAQUILLA);
 
 const MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
@@ -54,6 +57,7 @@ function tablaOrden(o: Orden, en: boolean): string {
     filaDato(en ? "Date" : "Fecha", fechaLarga(o.fechaVisita, en)),
     filaDato(en ? "Time slot" : "Horario", horaBonita(o.horario)),
     filaDato(en ? "Tickets" : "Boletos", boletosTexto(o, en)),
+    filaDato(en ? "Guide" : "Guía", o.guiaIngles ? (en ? "English" : "En inglés") : (en ? "Spanish" : "En español")),
     filaDato(en ? "Name on booking" : "A nombre de", escapeHtml(o.nombre)),
   ].join(""));
 }
@@ -82,7 +86,8 @@ export function armarAlertaCompra(o: Orden): { subject: string; html: string } {
     ["A nombre de", o.nombre],
     ["Correo", o.email],
     ["WhatsApp", o.whatsapp],
-    ["Idioma", o.locale === "en" ? "Inglés (guía en inglés: 10:00 o 15:00)" : "Español"],
+    ["Guía", o.guiaIngles ? "⚠️ EN INGLÉS (elige el turno con guía en inglés)" : "Español"],
+    ["Idioma de la página", o.locale === "en" ? "Inglés" : "Español"],
     ["Pagó", `${pesos(o.total)} (boletos ${pesos(o.subtotalBoletos)} + cargo ${pesos(o.cargoServicio)})`],
     ["Cupo leído de", o.fuenteDisponibilidad === "las-pozas" ? "sitio oficial de Las Pozas" : "⚠️ calendario MANUAL (revisa que haya lugar)"],
   ];
@@ -107,18 +112,22 @@ export async function enviarAlertaCompra(o: Orden): Promise<void> {
 
 // ── Al cliente ──────────────────────────────────────────────────────────────
 
-function instrucciones(en: boolean): string[] {
+function instrucciones(en: boolean, o: { guiaIngles?: boolean }): string[] {
   return en
     ? [
       "Show this voucher and a photo ID at the <strong>pre-booking ticket office</strong> at the garden entrance to pick up your printed tickets.",
       `Arrive at least <strong>${POZAS_ACCESO.llegarAntesMin} minutes early</strong>: late arrivals lose their slot.`,
-      `The guide is <strong>mandatory</strong> and is paid there: MXN $${GUIA_EN_TAQUILLA} per person in Spanish ($${GUIA_EN_TAQUILLA_OTRO_IDIOMA} in another language).`,
+      o.guiaIngles
+        ? `Your <strong>English-speaking guide</strong> is paid there: MXN $${GUIA_EN_TAQUILLA_OTRO_IDIOMA} per person.`
+        : `The guide is <strong>mandatory</strong> and is paid there: MXN $${GUIA_EN_TAQUILLA} per person.`,
       `Open ${POZAS_ACCESO.abre} to ${POZAS_ACCESO.cierra} (last entry ${POZAS_ACCESO.ultimoAcceso}); closed on Tuesdays.`,
     ]
     : [
       "Presenta este comprobante y una identificación en la <strong>taquilla de pre-reservas</strong> a la entrada del jardín para recoger tus boletos impresos.",
       `Llega al menos <strong>${POZAS_ACCESO.llegarAntesMin} minutos antes</strong>: si llegas tarde, pierdes el turno.`,
-      `La guía es <strong>obligatoria</strong> y se paga ahí: $${GUIA_EN_TAQUILLA} por persona en español ($${GUIA_EN_TAQUILLA_OTRO_IDIOMA} en otro idioma).`,
+      o.guiaIngles
+        ? `Tu <strong>guía en inglés</strong> se paga ahí: $${GUIA_EN_TAQUILLA_OTRO_IDIOMA} por persona.`
+        : `La guía es <strong>obligatoria</strong> y se paga ahí: $${GUIA_EN_TAQUILLA} por persona.`,
       `Abre de ${POZAS_ACCESO.abre} a ${POZAS_ACCESO.cierra} (último acceso ${POZAS_ACCESO.ultimoAcceso}); cierra los martes.`,
     ];
 }
@@ -134,8 +143,8 @@ export function armarPagoRecibido(o: Orden): { subject: string; html: string } {
     barra(en ? "Your payment" : "Tu pago"),
     tablaPago(o, en),
     nota(en
-      ? `Mandatory guide paid at the garden: MXN $${GUIA_EN_TAQUILLA} per person. We do not issue invoices (facturas). No cancellations, refunds or date changes.`
-      : `Guía obligatoria que se paga en el jardín: $${GUIA_EN_TAQUILLA} por persona. No emitimos facturas. Sin cancelaciones, reembolsos ni cambios de fecha.`),
+      ? `Mandatory ${o.guiaIngles ? "English-speaking " : ""}guide paid at the garden: MXN $${precioGuia(o)} per person. We do not issue invoices (facturas). No cancellations, refunds or date changes.`
+      : `Guía obligatoria${o.guiaIngles ? " en inglés" : ""} que se paga en el jardín: $${precioGuia(o)} por persona. No emitimos facturas. Sin cancelaciones, reembolsos ni cambios de fecha.`),
     boton(wa(en ? `Hi! Question about my Las Pozas tickets ${o.folio}` : `Hola, tengo una duda de mis boletos de Las Pozas ${o.folio}`), en ? "Questions? WhatsApp" : "¿Dudas? WhatsApp", "whatsapp"),
   ].join("");
   return {
@@ -164,7 +173,7 @@ export function armarVoucher(o: Orden): { subject: string; html: string } {
     parrafo(en ? "It is attached to this email. Keep it on your phone or print it." : "Va adjunto a este correo. Guárdalo en tu celular o imprímelo."),
     tablaOrden(o, en),
     barra(en ? "At the garden" : "En el jardín"),
-    ...instrucciones(en).map((t, i) => nota(t, undefined, i === 0 ? "22px 0 0 0" : "12px 0 0 0")),
+    ...instrucciones(en, o).map((t, i) => nota(t, undefined, i === 0 ? "22px 0 0 0" : "12px 0 0 0")),
     barra(en ? "Policies you accepted" : "Políticas que aceptaste"),
     ...politicas(o.locale).map((t, i) => nota(escapeHtml(t), undefined, i === 0 ? "22px 0 0 0" : "10px 0 0 0")),
     boton(`${BASE}/tours-en-xilitla`, en ? "Make the most of Xilitla" : "Aprovecha tu viaje a Xilitla", "dorado"),

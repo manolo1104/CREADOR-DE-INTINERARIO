@@ -4,7 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { rateLimit } from "@/lib/rateLimit";
 import { logger, actividad, mxn } from "@/lib/logger";
 import { fechasJardin, horariosJardin } from "@/lib/jardin/disponibilidad";
-import { calcularTotal, esMartes, leerCantidades, nuevoFolio, validarPedido, type PedidoJardin } from "@/lib/jardin/reglas";
+import { calcularTotal, esMartes, horarioSirve, leerCantidades, nuevoFolio, validarPedido, type PedidoJardin } from "@/lib/jardin/reglas";
 import {
   CARGO_SERVICIO_POR_BOLETO, MINUTOS_SESION_PAGO, PRECIOS_BOLETO, PRODUCTO_STRIPE, RUTA_JARDIN, RUTA_JARDIN_EN, VERSION_POLITICAS,
 } from "@/lib/jardin/config";
@@ -46,6 +46,7 @@ export async function POST(req: NextRequest) {
     whatsapp: String(body.whatsapp ?? "").trim().slice(0, 30),
     aceptaPoliticas: body.aceptaPoliticas === true,
   };
+  const guiaIngles = body.guiaIngles === true;
   // Un martes solo se vende si el sistema OFICIAL lo abrió (temporada alta).
   let martesAbierto = false;
   if (esMartes(pedido.fecha)) {
@@ -63,6 +64,14 @@ export async function POST(req: NextRequest) {
   try {
     const r = await horariosJardin(pedido.fecha, { fresco: true });
     const h = r.valor.find((x) => x.hora === pedido.hora);
+    if (h && !horarioSirve(h, guiaIngles)) {
+      return NextResponse.json({
+        error: en
+          ? "That time slot has no English-speaking guide. Please choose one marked with an English guide."
+          : "Ese horario no tiene guía en inglés. Elige uno marcado con guía en inglés.",
+        sinCupo: true,
+      }, { status: 409 });
+    }
     if (!h || h.cupo < d.boletosTotales) {
       return NextResponse.json({
         error: en
@@ -88,6 +97,7 @@ export async function POST(req: NextRequest) {
       adultos: pedido.cantidades.adultos,
       reducidos: pedido.cantidades.reducidos,
       menores: pedido.cantidades.menores,
+      guiaIngles,
       precioAdulto: PRECIOS_BOLETO.adulto,
       precioReducido: PRECIOS_BOLETO.reducido,
       cargoPorBoleto: CARGO_SERVICIO_POR_BOLETO,
@@ -113,6 +123,7 @@ export async function POST(req: NextRequest) {
     folio: orden.folio,
     fechaVisita: pedido.fecha,
     horario: pedido.hora,
+    guiaIngles: guiaIngles ? "1" : "0",
     ...metadataDelEquipo(peticionDelEquipo()),
   };
   const fechaTxt = `${pedido.fecha} ${pedido.hora}`;

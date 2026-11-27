@@ -12,7 +12,7 @@ import { POZAS_ACCESO } from "@/lib/lasPozasAcceso";
 import { buildBreadcrumbNode, ORG_REF } from "@/lib/jsonld";
 import { GOOGLE_PERFIL_URL, GOOGLE_RATING, GOOGLE_RESENAS } from "@/lib/resenas";
 import { waLink } from "@/lib/whatsapp";
-import { CARGO_SERVICIO_POR_BOLETO, GUIA_EN_TAQUILLA, MAX_BOLETOS, PRECIOS_BOLETO, RUTA_JARDIN, RUTA_JARDIN_EN } from "@/lib/jardin/config";
+import { CARGO_SERVICIO_POR_BOLETO, GUIA_EN_TAQUILLA, GUIA_EN_TAQUILLA_OTRO_IDIOMA, MAX_BOLETOS, PRECIOS_BOLETO, RUTA_JARDIN, RUTA_JARDIN_EN } from "@/lib/jardin/config";
 import CompraBoletosJardin, { type ExtraJardin } from "@/components/jardin/CompraBoletosJardin";
 
 /**
@@ -148,13 +148,13 @@ export default function BoletosJardinPage() {
     ? [
       { Icon: Clock3, t: `Open ${POZAS_ACCESO.abre} to ${POZAS_ACCESO.cierra}`, d: `Last entry at ${POZAS_ACCESO.ultimoAcceso}. Arrive ${POZAS_ACCESO.llegarAntesMin} minutes early: late arrivals lose their slot.` },
       { Icon: CalendarX2, t: "Closed on Tuesdays", d: "Some holiday Tuesdays open; if a date shows up in the calendar, it's available." },
-      { Icon: Users, t: "Guided visit", d: `The guide is mandatory and is paid at the garden: ${$(GUIA_EN_TAQUILLA)} per person. Some slots have English-speaking guides.` },
+      { Icon: Users, t: "Guided visit", d: `The guide is mandatory and is paid at the garden: ${$(GUIA_EN_TAQUILLA)} per person in Spanish, ${$(GUIA_EN_TAQUILLA_OTRO_IDIOMA)} in English (only at some time slots).` },
       { Icon: ReceiptText, t: "No changes or invoices", d: "No cancellations, refunds or date changes. We do not issue invoices (facturas)." },
     ]
     : [
       { Icon: Clock3, t: `Abre de ${POZAS_ACCESO.abre} a ${POZAS_ACCESO.cierra}`, d: `Último acceso a las ${POZAS_ACCESO.ultimoAcceso}. Llega ${POZAS_ACCESO.llegarAntesMin} minutos antes: si llegas tarde, pierdes tu turno.` },
       { Icon: CalendarX2, t: "Cierra los martes", d: "Algunos martes de temporada abre; si la fecha aparece en el calendario, está disponible." },
-      { Icon: Users, t: "Visita con guía", d: `La guía es obligatoria y se paga en el jardín: ${$(GUIA_EN_TAQUILLA)} por persona. Algunos horarios tienen guía en inglés.` },
+      { Icon: Users, t: "Visita con guía", d: `La guía es obligatoria y se paga en el jardín: ${$(GUIA_EN_TAQUILLA)} por persona en español, ${$(GUIA_EN_TAQUILLA_OTRO_IDIOMA)} en inglés (solo en algunos horarios).` },
       { Icon: ReceiptText, t: "Sin cambios ni facturas", d: "No hay cancelaciones, reembolsos ni cambios de fecha. No emitimos facturas." },
     ];
 

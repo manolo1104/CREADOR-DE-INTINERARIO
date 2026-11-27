@@ -16,8 +16,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { ArrowUpRight, CalendarDays, Clock, Languages, Lock, Minus, Plus, Ticket, UserRound } from "lucide-react";
 import { TourCalendar } from "@/components/booking/TourCalendar";
-import { calcularTotal, type Cantidades } from "@/lib/jardin/reglas";
-import { CARGO_SERVICIO_POR_BOLETO, GUIA_EN_TAQUILLA, MAX_BOLETOS, PRECIOS_BOLETO } from "@/lib/jardin/config";
+import { calcularTotal, guiaEnTaquilla, horarioSirve, type Cantidades } from "@/lib/jardin/reglas";
+import { CARGO_SERVICIO_POR_BOLETO, GUIA_EN_TAQUILLA, GUIA_EN_TAQUILLA_OTRO_IDIOMA, MAX_BOLETOS, PRECIOS_BOLETO } from "@/lib/jardin/config";
 import { politicas } from "@/lib/jardin/politicas";
 
 export interface ExtraJardin { slug: string; nombre: string; tagline: string; precio: string; href: string; imagen: string }
@@ -56,6 +56,8 @@ export default function CompraBoletosJardin({ locale, extras }: { locale: "es" |
   const [horarios, setHorarios] = useState<Horario[] | null>(null);
   const [cargandoHorarios, setCargandoHorarios] = useState(false);
   const [hora, setHora] = useState("");
+  // En la página en inglés se ofrece de entrada la guía en inglés.
+  const [guiaIngles, setGuiaIngles] = useState(en);
   const [c, setC] = useState<Cantidades>({ adultos: 2, reducidos: 0, menores: 0 });
   const [nombre, setNombre] = useState("");
   const [email, setEmail] = useState("");
@@ -103,7 +105,15 @@ export default function CompraBoletosJardin({ locale, extras }: { locale: "es" |
     cargarHorarios(f);
   }
 
-  const elegido = horarios?.find((h) => h.hora === hora);
+  const elegido = horarios?.find((h) => h.hora === hora && horarioSirve(h, guiaIngles));
+  const precioGuia = guiaIngles ? GUIA_EN_TAQUILLA_OTRO_IDIOMA : GUIA_EN_TAQUILLA;
+  const conIngles = horarios?.filter((h) => h.guiaIngles && h.quedan > 0).length ?? 0;
+
+  function elegirIdioma(ingles: boolean) {
+    setGuiaIngles(ingles);
+    const h = horarios?.find((x) => x.hora === hora);
+    if (h && !horarioSirve(h, ingles)) setHora("");
+  }
   const total = c.adultos + c.reducidos + c.menores;
   const tope = Math.min(MAX_BOLETOS, elegido?.quedan ?? MAX_BOLETOS);
   const d = calcularTotal(c);
@@ -147,7 +157,7 @@ export default function CompraBoletosJardin({ locale, extras }: { locale: "es" |
       const r = await fetch("/api/jardin/checkout", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ fecha, hora, cantidades: c, nombre, email, whatsapp, aceptaPoliticas: acepta, locale }),
+        body: JSON.stringify({ fecha, hora, cantidades: c, nombre, email, whatsapp, aceptaPoliticas: acepta, locale, guiaIngles }),
       });
       const j = await r.json().catch(() => ({}));
       if (r.ok && j.url) {
@@ -199,6 +209,44 @@ export default function CompraBoletosJardin({ locale, extras }: { locale: "es" |
           <section className={BLOQUE} aria-labelledby="q-hora">
             <h2 id="q-hora" className={H2}><Clock className={ICONO_H2} aria-hidden="true" />{en ? "What time?" : "¿A qué hora?"}</h2>
             <p className="mt-1.5 font-dm text-[14px] first-letter:uppercase text-crema/65">{fechaBonita(fecha, en)}</p>
+
+            <fieldset className="mt-5">
+              <legend className="font-dm text-[14px] font-medium text-crema">{en ? "Guide language" : "¿En qué idioma quieres la guía?"}</legend>
+              <p className="mt-1 font-dm text-[13px] text-crema/60">
+                {en ? "The guided visit is mandatory. The guide is paid at the garden, not here." : "La visita guiada es obligatoria. La guía se paga en el jardín, no aquí."}
+              </p>
+              <div className="mt-3 grid grid-cols-2 gap-2.5" role="radiogroup">
+                {([[false, en ? "Spanish" : "Español", GUIA_EN_TAQUILLA], [true, en ? "English" : "Inglés", GUIA_EN_TAQUILLA_OTRO_IDIOMA]] as const).map(([ingles, etiqueta, precio]) => {
+                  const activo = guiaIngles === ingles;
+                  return (
+                    <button
+                      key={etiqueta}
+                      type="button"
+                      role="radio"
+                      aria-checked={activo}
+                      onClick={() => elegirIdioma(ingles)}
+                      className={`rounded-xl border px-4 py-3 text-left transition-[border-color,background-color,transform] duration-150 active:scale-[0.98] ${
+                        activo ? "border-dorado bg-dorado/[0.14]" : "border-crema/15 hover:border-crema/40"
+                      }`}
+                    >
+                      <span className="flex items-center gap-2 font-dm text-[15px] font-medium text-crema">
+                        {ingles && <Languages className="h-4 w-4 text-dorado" aria-hidden="true" />}{etiqueta}
+                      </span>
+                      <span className="block font-dm text-[12.5px] text-crema/60">
+                        {$(precio)} {en ? "per person, paid at the garden" : "por persona, en el jardín"}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+              {guiaIngles && horarios && !cargandoHorarios && (
+                <p className="mt-2.5 font-dm text-[13px] text-dorado">
+                  {conIngles
+                    ? (en ? "Only some time slots have an English-speaking guide; the others are greyed out." : "Solo algunos horarios tienen guía en inglés; los demás aparecen apagados.")
+                    : (en ? "No English-guide slots left that day. Try another date." : "Ese día ya no quedan horarios con guía en inglés. Prueba otra fecha.")}
+                </p>
+              )}
+            </fieldset>
             {cargandoHorarios ? (
               <div className="mt-5 grid grid-cols-2 gap-2.5 sm:grid-cols-3" aria-busy="true" aria-label={en ? "Loading time slots" : "Cargando horarios"}>
                 {Array.from({ length: 6 }).map((_, i) => <div key={i} className="h-[68px] animate-pulse rounded-xl bg-white/[0.05]" />)}
@@ -209,12 +257,13 @@ export default function CompraBoletosJardin({ locale, extras }: { locale: "es" |
               <div className="mt-5 grid grid-cols-2 gap-2.5 sm:grid-cols-3">
                 {horarios?.map((h) => {
                   const agotado = h.quedan === 0;
-                  const activo = h.hora === hora;
+                  const sinIngles = !horarioSirve(h, guiaIngles);
+                  const activo = h.hora === hora && !sinIngles;
                   return (
                     <button
                       key={h.hora}
                       type="button"
-                      disabled={agotado}
+                      disabled={agotado || sinIngles}
                       onClick={() => setHora(h.hora)}
                       aria-pressed={activo}
                       className={`group min-h-[68px] rounded-xl border px-4 py-2.5 text-left transition-[border-color,background-color,transform] duration-150 active:scale-[0.98] ${
@@ -223,7 +272,7 @@ export default function CompraBoletosJardin({ locale, extras }: { locale: "es" |
                     >
                       <span className="block font-dm text-[17px] font-medium text-crema">{horaBonita(h.hora)}</span>
                       <span className={`mt-0.5 flex items-center gap-1.5 font-dm text-[12.5px] ${agotado ? "text-crema/50" : h.quedan < MAX_BOLETOS ? "text-dorado" : "text-crema/60"}`}>
-                        {agotado ? (en ? "Sold out" : "Agotado") : h.quedan < MAX_BOLETOS ? (en ? `${h.quedan} left` : `Quedan ${h.quedan}`) : en ? "Available" : "Disponible"}
+                        {agotado ? (en ? "Sold out" : "Agotado") : sinIngles ? (en ? "No English guide" : "Sin guía en inglés") : h.quedan < MAX_BOLETOS ? (en ? `${h.quedan} left` : `Quedan ${h.quedan}`) : en ? "Available" : "Disponible"}
                         {h.guiaIngles && !agotado && <Languages className="h-3.5 w-3.5 text-crema/60" aria-label={en ? "English guide" : "Guía en inglés"} />}
                       </span>
                     </button>
@@ -231,7 +280,7 @@ export default function CompraBoletosJardin({ locale, extras }: { locale: "es" |
                 })}
               </div>
             )}
-            {horarios?.some((h) => h.guiaIngles) && (
+            {!guiaIngles && horarios?.some((h) => h.guiaIngles) && (
               <p className="mt-3 flex items-center gap-1.5 font-dm text-[12.5px] text-crema/55">
                 <Languages className="h-3.5 w-3.5" aria-hidden="true" />{en ? "English-speaking guide at this time slot" : "Horario con guía en inglés"}
               </p>
@@ -322,6 +371,10 @@ export default function CompraBoletosJardin({ locale, extras }: { locale: "es" |
               <dd className="text-right first-letter:uppercase text-crema">{fecha ? fechaBonita(fecha, en) : <span className="text-crema/40">{en ? "Not chosen" : "Sin elegir"}</span>}</dd>
             </div>
             <div className="flex justify-between gap-4">
+              <dt className="text-crema/60">{en ? "Guide" : "Guía"}</dt>
+              <dd className="text-crema">{guiaIngles ? (en ? "English" : "En inglés") : (en ? "Spanish" : "En español")}</dd>
+            </div>
+            <div className="flex justify-between gap-4">
               <dt className="text-crema/60">{en ? "Time" : "Hora"}</dt>
               <dd className="text-crema">{elegido ? horaBonita(elegido.hora) : <span className="text-crema/40">{en ? "Not chosen" : "Sin elegir"}</span>}</dd>
             </div>
@@ -339,8 +392,8 @@ export default function CompraBoletosJardin({ locale, extras }: { locale: "es" |
           </div>
           <p className="mt-3 font-dm text-[12.5px] leading-relaxed text-crema/60">
             {en
-              ? `Plus the mandatory guide, paid at the garden: ${$(GUIA_EN_TAQUILLA)} per person.`
-              : `Más la guía obligatoria, que se paga en el jardín: ${$(GUIA_EN_TAQUILLA)} por persona.`}
+              ? `Plus the mandatory ${guiaIngles ? "English-speaking " : ""}guide, paid at the garden: ${$(precioGuia)} per person${d.boletosTotales ? ` (${$(guiaEnTaquilla(d.boletosTotales, guiaIngles, { espanol: GUIA_EN_TAQUILLA, ingles: GUIA_EN_TAQUILLA_OTRO_IDIOMA }))} for your group)` : ""}.`
+              : `Más la guía obligatoria${guiaIngles ? " en inglés" : ""}, que se paga en el jardín: ${$(precioGuia)} por persona${d.boletosTotales ? ` (${$(guiaEnTaquilla(d.boletosTotales, guiaIngles, { espanol: GUIA_EN_TAQUILLA, ingles: GUIA_EN_TAQUILLA_OTRO_IDIOMA }))} para tu grupo)` : ""}.`}
           </p>
 
           <details className="group mt-5 rounded-xl border border-crema/10 px-4 py-3">

@@ -1,6 +1,22 @@
 import { describe, expect, it } from "vitest";
-import { calcularTotal, esMartes, fechaVendible, horarioPasado, leerCantidades, nuevoFolio, validarPedido, type PedidoJardin } from "../jardin/reglas";
-import { CARGO_SERVICIO_POR_BOLETO, MAX_BOLETOS, PRECIOS_BOLETO } from "../jardin/config";
+import { calcularTotal, esMartes, fechaVendible, guiaEnTaquilla, horarioPasado, horarioSirve, leerCantidades, nuevoFolio, validarPedido, type PedidoJardin } from "../jardin/reglas";
+import { CARGO_SERVICIO_POR_BOLETO, GUIA_EN_TAQUILLA, GUIA_EN_TAQUILLA_OTRO_IDIOMA, MAX_BOLETOS, PRECIOS_BOLETO } from "../jardin/config";
+
+describe("guía en inglés", () => {
+  it("quien pide guía en inglés solo toma horarios que la tienen", () => {
+    expect(horarioSirve({ guiaIngles: true }, true)).toBe(true);
+    expect(horarioSirve({ guiaIngles: false }, true)).toBe(false);
+    expect(horarioSirve({}, true)).toBe(false);
+    expect(horarioSirve({ guiaIngles: false }, false)).toBe(true);
+  });
+  it("guía en taquilla: $30 en español, $60 en inglés, por persona", () => {
+    expect(GUIA_EN_TAQUILLA).toBe(30);
+    expect(GUIA_EN_TAQUILLA_OTRO_IDIOMA).toBe(60);
+    const precios = { espanol: GUIA_EN_TAQUILLA, ingles: GUIA_EN_TAQUILLA_OTRO_IDIOMA };
+    expect(guiaEnTaquilla(4, false, precios)).toBe(120);
+    expect(guiaEnTaquilla(4, true, precios)).toBe(240);
+  });
+});
 import { POZAS_ACCESO } from "../lasPozasAcceso";
 
 // Mediodía del jueves 27 nov 2026 en México (UTC−6).

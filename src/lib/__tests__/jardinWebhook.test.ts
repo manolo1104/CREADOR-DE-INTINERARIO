@@ -170,4 +170,11 @@ describe("correos", () => {
     expect(armarVoucher(orden).html).toMatch(/taquilla de pre-reservas/);
     expect(armarVoucher({ ...orden, locale: "en" }).subject).toMatch(/voucher/);
   });
+  it("con guía en inglés, los correos dicen $60 y la alerta lo marca", () => {
+    const o = { ...orden, guiaIngles: true };
+    expect(armarVoucher(o).html).toContain("guía en inglés</strong> se paga ahí: $60");
+    expect(armarPagoRecibido(o).html).toContain("en inglés que se paga en el jardín: $60");
+    expect(armarAlertaCompra(o).html).toContain("EN INGLÉS");
+    expect(armarVoucher(orden).html).toContain("$30 por persona");
+  });
 });

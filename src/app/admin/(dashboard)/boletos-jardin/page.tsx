@@ -35,7 +35,7 @@ export default async function BoletosJardinPage({ searchParams }: { searchParams
       // Sin los bytes del voucher: la lista no los necesita.
       select: {
         id: true, folio: true, estado: true, fechaVisita: true, horario: true, horarioIdLasPozas: true, fuenteDisponibilidad: true,
-        adultos: true, reducidos: true, menores: true, subtotalBoletos: true, cargoServicio: true, total: true,
+        adultos: true, reducidos: true, menores: true, guiaIngles: true, subtotalBoletos: true, cargoServicio: true, total: true,
         nombre: true, email: true, whatsapp: true, locale: true, politicasAceptadasEn: true, politicasVersion: true,
         pagadoEn: true, compradoEn: true, enviadoEn: true, reembolsadoEn: true, folioLasPozas: true, voucherNombre: true, voucherBytes: true, notas: true, createdAt: true,
       },

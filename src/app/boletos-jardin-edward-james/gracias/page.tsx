@@ -10,7 +10,7 @@ import { logger } from "@/lib/logger";
 import { manejarEventoJardin } from "@/lib/jardin/webhook";
 import { depsWebhookJardin } from "@/lib/jardin/webhookDeps";
 import { fechaLarga, horaBonita } from "@/lib/jardin/correos";
-import { GUIA_EN_TAQUILLA, RUTA_JARDIN } from "@/lib/jardin/config";
+import { GUIA_EN_TAQUILLA, GUIA_EN_TAQUILLA_OTRO_IDIOMA, RUTA_JARDIN } from "@/lib/jardin/config";
 
 export const dynamic = "force-dynamic";
 
@@ -29,7 +29,7 @@ export default async function GraciasJardin({ searchParams }: { searchParams: { 
   let orden = folio
     ? await prisma.boletoJardinOrden.findUnique({
       where: { folio },
-      select: { id: true, folio: true, estado: true, fechaVisita: true, horario: true, adultos: true, reducidos: true, menores: true, total: true, email: true, stripeSessionId: true },
+      select: { id: true, folio: true, estado: true, fechaVisita: true, horario: true, adultos: true, reducidos: true, menores: true, guiaIngles: true, total: true, email: true, stripeSessionId: true },
     })
     : null;
 
@@ -72,7 +72,9 @@ export default async function GraciasJardin({ searchParams }: { searchParams: { 
               <div className="flex justify-between"><dt>{en ? "Paid" : "Pagado"}</dt><dd>${orden.total.toLocaleString("es-MX")} MXN</dd></div>
             </dl>
             <p className="mt-4 font-dm text-[13px] text-crema/60">
-              {en ? `Remember: the mandatory guide ($${GUIA_EN_TAQUILLA} per person) is paid at the garden.` : `Recuerda: la guía obligatoria ($${GUIA_EN_TAQUILLA} por persona) se paga en el jardín.`}
+              {orden.guiaIngles
+                ? (en ? `Remember: your English-speaking guide ($${GUIA_EN_TAQUILLA_OTRO_IDIOMA} per person) is paid at the garden.` : `Recuerda: tu guía en inglés ($${GUIA_EN_TAQUILLA_OTRO_IDIOMA} por persona) se paga en el jardín.`)
+                : (en ? `Remember: the mandatory guide ($${GUIA_EN_TAQUILLA} per person) is paid at the garden.` : `Recuerda: la guía obligatoria ($${GUIA_EN_TAQUILLA} por persona) se paga en el jardín.`)}
             </p>
             <Link href={localePath("/tours-en-xilitla", en ? "en" : "es")} className="mt-8 inline-flex min-h-[48px] items-center rounded-full bg-dorado px-6 font-dm text-[15px] font-medium text-negro hover:bg-lima">
               {en ? "Tours in Xilitla" : "Tours en Xilitla"}

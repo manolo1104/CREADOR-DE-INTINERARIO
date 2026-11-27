@@ -1423,6 +1423,8 @@ model BoletoJardinOrden {
   reducidos              Int       @default(0)
   /// Menores de 6: entran gratis pero se registran.
   menores                Int       @default(0)
+  /// Pidió guía en inglés (se paga en taquilla a otro precio; solo en ciertos horarios).
+  guiaIngles             Boolean   @default(false)
   precioAdulto           Int       @default(0)
   precioReducido         Int       @default(0)
   cargoPorBoleto         Int       @default(0)

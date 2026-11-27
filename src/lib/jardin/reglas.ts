@@ -153,6 +153,19 @@ export function validarPedido(p: PedidoJardin, ahora: Date = new Date(), martesA
   return null;
 }
 
+/**
+ * ¿Le sirve ese horario? Quien pide guía en inglés solo puede tomar un
+ * horario que la tenga (Las Pozas la marca por horario).
+ */
+export function horarioSirve(h: { guiaIngles?: boolean }, quiereGuiaIngles: boolean): boolean {
+  return !quiereGuiaIngles || !!h.guiaIngles;
+}
+
+/** Lo que el grupo paga de guía en la taquilla (no se cobra aquí). */
+export function guiaEnTaquilla(personas: number, ingles: boolean, precios: { espanol: number; ingles: number }): number {
+  return personas * (ingles ? precios.ingles : precios.espanol);
+}
+
 /** Folio corto para el cliente: «BJ» + base 36 del momento + 2 al azar. */
 export function nuevoFolio(ahora: Date = new Date(), azar: () => number = Math.random): string {
   const extra = Math.floor(azar() * 36 * 36).toString(36).padStart(2, "0");

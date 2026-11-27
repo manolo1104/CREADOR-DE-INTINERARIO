@@ -21,7 +21,7 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
   const body = await req.json().catch(() => ({}));
   const o = await prisma.boletoJardinOrden.findUnique({
     where: { id: params.id },
-    select: { id: true, folio: true, estado: true, total: true, stripePaymentIntentId: true, email: true, nombre: true, fechaVisita: true, horario: true, adultos: true, reducidos: true, menores: true, subtotalBoletos: true, cargoServicio: true, whatsapp: true, locale: true, politicasAceptadasEn: true, fuenteDisponibilidad: true },
+    select: { id: true, folio: true, estado: true, total: true, stripePaymentIntentId: true, email: true, nombre: true, fechaVisita: true, horario: true, adultos: true, reducidos: true, menores: true, guiaIngles: true, subtotalBoletos: true, cargoServicio: true, whatsapp: true, locale: true, politicasAceptadasEn: true, fuenteDisponibilidad: true },
   });
   if (!o) return NextResponse.json({ error: "La orden no existe" }, { status: 404 });
   if (String(body.confirmar ?? "").trim().toUpperCase() !== o.folio) {

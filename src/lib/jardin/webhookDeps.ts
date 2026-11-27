@@ -8,7 +8,7 @@ import { enviarAlertaCompra, enviarPagoRecibido } from "./correos";
 const SEL = { id: true, folio: true, total: true, estado: true, alertaEnviadaEn: true } as const;
 
 async function ordenCompleta(id: string) {
-  const o = await prisma.boletoJardinOrden.findUnique({ where: { id }, select: { id: true, folio: true, fechaVisita: true, horario: true, adultos: true, reducidos: true, menores: true, subtotalBoletos: true, cargoServicio: true, total: true, nombre: true, email: true, whatsapp: true, locale: true, politicasAceptadasEn: true, fuenteDisponibilidad: true } });
+  const o = await prisma.boletoJardinOrden.findUnique({ where: { id }, select: { id: true, folio: true, fechaVisita: true, horario: true, adultos: true, reducidos: true, menores: true, guiaIngles: true, subtotalBoletos: true, cargoServicio: true, total: true, nombre: true, email: true, whatsapp: true, locale: true, politicasAceptadasEn: true, fuenteDisponibilidad: true } });
   if (!o) throw new Error(`orden ${id} no existe`);
   return o;
 }
