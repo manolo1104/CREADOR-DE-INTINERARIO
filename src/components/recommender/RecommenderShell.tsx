@@ -114,6 +114,9 @@ const TOUR_PROOF: Record<string, {
   "tour-huasteca-instagrameable": {
     reviews: [],
   },
+  "tour-rappel-cepillo":     { reviews: [] },
+  "tour-rappel-huahuas":     { reviews: [] },
+  "tour-rappel-golondrinas": { reviews: [] },
 };
 
 // ── Wizard data ──────────────────────────────────────────────────────────────
