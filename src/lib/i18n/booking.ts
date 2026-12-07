@@ -576,6 +576,11 @@ export interface BookingMessages {
     masHospedaje: string;
     desde: string;
     preguntarWhatsapp: string;
+    /** Con fecha elegida (Clarity, 11 nov–6 dic 2026): el botón dice lo que se paga HOY, no el total. */
+    apartarHoy: (dia: string, anticipo: string) => string;
+    /** Y a la izquierda, para cuántos es y el total: «2 personas» / «Total $3,100». */
+    paraPersonas: (n: number) => string;
+    total: string;
   };
 
   // ── Confirmación ──────────────────────────────────────────────────────────
@@ -1182,6 +1187,9 @@ const es: BookingMessages = {
     masHospedaje: "+ hospedaje · ver total",
     desde: "Desde",
     preguntarWhatsapp: "Preguntar por WhatsApp",
+    apartarHoy: (dia, anticipo) => `Apartar ${dia} · ${anticipo} hoy`,
+    paraPersonas: (n) => `${n} persona${n !== 1 ? "s" : ""}`,
+    total: "Total",
   },
 
   confirmacion: {
@@ -1816,6 +1824,9 @@ const en: BookingMessages = {
     masHospedaje: "+ lodging · see total",
     desde: "From",
     preguntarWhatsapp: "Ask on WhatsApp",
+    apartarHoy: (dia, anticipo) => `Book ${dia} · ${anticipo} today`,
+    paraPersonas: (n) => `${n} ${n !== 1 ? "people" : "person"}`,
+    total: "Total",
   },
 
   confirmacion: {

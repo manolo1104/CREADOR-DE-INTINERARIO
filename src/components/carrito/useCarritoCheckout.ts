@@ -448,7 +448,9 @@ export function useCarritoCheckout() {
     [
       t.waRescate.intro,
       "",
-      ...items.map((i) => `• ${nombreCorto(i.tourSlug, i.tourName, locale)}${i.tourDate ? ` — ${i.tourDate}` : t.waRescate.sinFecha}`),
+      // Con cuántos van: un grupo grande que no cupo (6 dic 2026) llega al chat
+      // con el dato que más importa para cotizarle.
+      ...items.map((i) => `• ${nombreCorto(i.tourSlug, i.tourName, locale)}${i.tourDate ? ` — ${i.tourDate}` : t.waRescate.sinFecha} · ${personasDeItem(i)} ${en ? "people" : "personas"}`),
       ...(conHotel && hotelQuote?.ok
         ? [t.waRescate.hospedaje((hotelQuote.desglose ?? []).map((d) => d.habitacion).join(" + "), noches)]
         : []),

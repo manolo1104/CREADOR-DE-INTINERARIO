@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Elements } from "@stripe/react-stripe-js";
 import { ChevronLeft, AlertCircle, ArrowRight, Lock } from "lucide-react";
 import { formatMXN } from "@/lib/tourBooking";
+import { personasDeItem } from "@/lib/carrito";
 import { TOURS_DB, type Tour } from "@/lib/tours";
 import { HABITACIONES_HOTEL } from "@/lib/habitaciones";
 import { getBooking } from "@/lib/i18n/booking";
@@ -27,6 +28,8 @@ import { EncabezadoCerrado } from "./EncabezadoCerrado";
 import { BandaFoto } from "./BandaFoto";
 import { PasoAcordeon, type EstadoPaso } from "./PasoAcordeon";
 import { RespuestasRapidas } from "./RespuestasRapidas";
+import { DatosClave } from "./DatosClave";
+import { guardarPaso, leerPaso, olvidarPaso } from "@/lib/checkout/pasoGuardado";
 import { LineaExtras } from "./LineaExtras";
 import { PagoExpres } from "./PagoExpres";
 import { DatosContacto } from "./DatosContacto";
@@ -64,6 +67,30 @@ export function CheckoutCarritoV2({ c }: { c: CarritoCheckout }) {
   const [paso, setPaso] = useState<1 | 2 | 3>(1);
   const [erroresDatos, setErroresDatos] = useState<ErroresContacto>({});
   const [verCotizacion, setVerCotizacion] = useState(false);
+
+  // Una recarga (volver de la app del banco) no regresa al principio: se
+  // retoma en «Tus datos», ya llenos (`pasoGuardado.ts`). Se espera a que el
+  // carrito termine de cargar y solo si está completo; una vez por visita.
+  const retomado = useRef(false);
+  useEffect(() => {
+    if (retomado.current || c.hidratando || !items.length) return;
+    retomado.current = true;
+    const g = leerPaso();
+    if (!g) return;
+    if (!name && g.name) setName(g.name);
+    if (!email && g.email) setEmail(g.email);
+    if (!phone && g.phone) setPhone(g.phone);
+    if (!pickup && g.pickup) setPickup(g.pickup);
+    if (g.paso >= 2 && validarCarrito(items, locale).length === 0) {
+      trackTourEvent("CHECKOUT_RETOMADO", { paso: g.paso, recorridos: items.length });
+      setPaso(2);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [c.hidratando, items.length]);
+  useEffect(() => {
+    if (!retomado.current) return;
+    guardarPaso({ paso, name, email, phone, pickup });
+  }, [paso, name, email, phone, pickup]);
 
   // El menú del sitio se esconde mientras este checkout está en pantalla.
   useEffect(() => {
@@ -105,6 +132,10 @@ export function CheckoutCarritoV2({ c }: { c: CarritoCheckout }) {
   // los meses: existen pagando completo, y sobre el 30 % no los da ningún banco.
   const respuestas = useMemo(() => respuestasRapidas(recorridos, locale, total), [recorridos, locale, total]);
   const cancelacion = useMemo(() => cancelacionJuntoAlBoton(recorridos, locale), [recorridos, locale]);
+
+  // El grupo más grande del carrito: decide si el aviso de «sin lugar» ofrece
+  // cotizar por WhatsApp como grupo.
+  const personasMax = useMemo(() => Math.max(0, ...items.map((i) => personasDeItem(i))), [items]);
 
   /** ① → ②: el carrito tiene que estar completo (fechas, elecciones, mínimos). */
   function terminarExperiencia() {
@@ -173,7 +204,7 @@ export function CheckoutCarritoV2({ c }: { c: CarritoCheckout }) {
         {/* El apartado de 15 minutos, arriba de los tres pasos: en el celular se
             ve en cualquiera de ellos. En escritorio va en el resumen de la
             derecha, que no se mueve. */}
-        <ApartadoAviso a={c.apartado} locale={locale} className="lg:hidden mt-3" onCambiarFecha={cambiarFechaSinLugar} />
+        <ApartadoAviso a={c.apartado} locale={locale} className="lg:hidden mt-3" onCambiarFecha={cambiarFechaSinLugar} waHref={waRescate} personas={personasMax} />
       </div>
 
       <div className="max-w-5xl mx-auto px-4 sm:px-6 pt-4 grid lg:grid-cols-[1fr_360px] gap-6 lg:gap-8 items-start min-w-0">
@@ -207,6 +238,19 @@ export function CheckoutCarritoV2({ c }: { c: CarritoCheckout }) {
                 veía quien ya había bajado por todo, que es justo quien ya
                 decidió. Y la mayoría hace 2 o 3 recorridos: es el renglón que
                 más sube el ticket, no un pie de página. */}
+            {/* Salida, cuánto se paga hoy y cancelación: a la vista, antes de
+                cualquier otra cosa (6 dic 2026). Eran las dudas que se abrían
+                una por una antes de irse. */}
+            {conFechaItems.length > 0 && (
+              <DatosClave
+                locale={locale}
+                salidas={c.lineasSalida}
+                hoy={formatMXN(anticipo)}
+                resto={formatMXN(saldo)}
+                pct={pctHoy}
+                cancelacion={cancelacion}
+              />
+            )}
             <AgregarRecorrido c={c} />
             <RespuestasRapidas titulo={tc.respuestasTitulo} respuestas={respuestas} />
             {/* 🔴 Hotel y traslado ya NO van aquí (auditoría del 13 nov 2026:
@@ -322,7 +366,7 @@ export function CheckoutCarritoV2({ c }: { c: CarritoCheckout }) {
                     formId={FORM_PAGO}
                     cobro={cobro}
                     datos={{ name, email, phone, pickup, checkin, checkout, guiaIngles }}
-                    onListo={() => setItems([])}
+                    onListo={() => { olvidarPaso(); setItems([]); }}
                   />
                 </Elements>
                 <ConfianzaJuntoAlBoton resenas={t.resenasGoogle} cancelacion={cancelacion} pagoCifrado={tc.pagoCifrado} />
@@ -356,7 +400,7 @@ export function CheckoutCarritoV2({ c }: { c: CarritoCheckout }) {
             alrededor (tarjeta dentro de tarjeta). */}
         <aside className="hidden lg:block min-w-0 lg:sticky lg:top-6 space-y-3">
           {/* Calla: el de arriba ya habla (un lector de pantalla oiría dos). */}
-          <ApartadoAviso a={c.apartado} locale={locale} anunciar={false} onCambiarFecha={cambiarFechaSinLugar} />
+          <ApartadoAviso a={c.apartado} locale={locale} anunciar={false} onCambiarFecha={cambiarFechaSinLugar} waHref={waRescate} personas={personasMax} />
           <ResumenCarrito c={c} />
           {/* El botón del paso, fijo también en escritorio (13 nov 2026): el
               resumen no se mueve al bajar, y antes había que buscar el botón

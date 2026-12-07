@@ -6,6 +6,7 @@ import { urlBlog, destinoDeBlog } from "@/lib/blogDestinoMap";
 import { DESTINOS_DB } from "@/lib/destinos";
 import { PROSE_ARTICULO } from "@/components/blog/estilosArticulo";
 import { TOURS_DB, etiquetaUnidad, tourDurTexto, type Tour } from "@/lib/tours";
+import { hrefFichaConFechas } from "@/lib/anclas";
 import { localizeTour, localizeDestino } from "@/lib/i18n/localize";
 import { AvisoTemporadaBlog, PreguntaWhatsappBlog, CierreWhatsappBlog } from "@/components/blog/CtaWhatsappBlog";
 import { lugarEnFraseEn } from "@/lib/blogCtaWhatsapp";
@@ -325,7 +326,7 @@ function TarjetaTourEn({ tour, className = "" }: { tour: Tour; className?: strin
       </p>
       <div className="flex flex-col gap-2.5">
         <Link
-          href={`/en/reservar/carrito?agregar=${tour.slug}`}
+          href={`/en${hrefFichaConFechas(tour.slug)}`}
           className="inline-flex min-h-[48px] w-full items-center justify-center rounded-xl bg-dorado px-5 font-dm text-[15px] font-medium text-negro transition-[background-color,transform] duration-200 hover:bg-lima active:scale-[0.98]"
         >
           Book

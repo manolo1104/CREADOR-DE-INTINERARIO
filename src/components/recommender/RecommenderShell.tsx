@@ -14,6 +14,7 @@ import {
   CalendarDays, Moon, Check,
 } from "lucide-react";
 import { TOURS_DB, tourDurTexto, type Tour, precioTachado, promoDe, etiquetaUnidad, PROMO_TEMPORADA } from "@/lib/tours";
+import { hrefFichaConFechas } from "@/lib/anclas";
 import { PAQUETES_DB, precioVisible, precioVisibleTachado, type Paquete } from "@/lib/paquetes";
 // El "Ideal para" de cada tour vive en `lib/idealPara.ts` (2 oct 2026): el
 // comparador también lo pinta, en un Server Component, y una constante de este
@@ -192,7 +193,7 @@ function TourResultCard({
   // «desde» siempre que la cifra sea la MÁS BAJA de un rango: el RZR (por
   // vehículo, según ruta/unidad) y el Edén (tarifa por grupo por escalones).
   const esDesde = esVehiculo || !!tour.tarifaGrupo?.length;
-  const bookHref = `/reservar/carrito?agregar=${tour.slug}`;
+  const bookHref = hrefFichaConFechas(tour.slug);
   const fichaHref = `/tours/${tour.slug}`;
 
   return (

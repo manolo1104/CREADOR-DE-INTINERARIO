@@ -13,7 +13,7 @@ import { pctACobrar } from "@/lib/carrito";
 // El ancla del módulo vive en `lib/anclas.ts`, no aquí: la ficha del tour es un
 // Server Component y una constante importada de este archivo "use client" le
 // llegaba como objeto (`#[object Object]`). Ver la nota en ese archivo.
-import { ID_MODULO_RESERVA, abrirCalendario } from "@/lib/anclas";
+import { ID_MODULO_RESERVA, abrirCalendario, llegoPidiendoFechas } from "@/lib/anclas";
 import { publicarSeleccion, guardarSeleccionSesion, leerSeleccionSesion, textoDiaBoton } from "@/lib/seleccionFicha";
 import { marcarToqueHumano } from "@/lib/toqueHumano";
 import { BOTON_CONTADOR_OSCURO } from "@/components/checkout/estilos";
@@ -212,6 +212,21 @@ export function ReservaFichaTour({
     if (!leida.current) { leida.current = true; return; }
     guardarSeleccionSesion({ slug, fecha, adultos, ninosSmall, bebes });
   }, [slug, fecha, adultos, ninosSmall, bebes]);
+
+  // Llegó desde un «Reservar» del blog, de un destino o del recomendador
+  // (`hrefFichaConFechas`): se baja al módulo y se abre el calendario, una vez.
+  const abiertoAlLlegar = useRef(false);
+  useEffect(() => {
+    if (abiertoAlLlegar.current || !llegoPidiendoFechas()) return;
+    abiertoAlLlegar.current = true;
+    trackTourEvent("FICHA_ABRE_FECHAS", { tour: slug, de: document.referrer ? new URL(document.referrer).pathname : "" });
+    const t = window.setTimeout(() => {
+      document.getElementById(ID_MODULO_RESERVA)?.scrollIntoView({ block: "center" });
+      abrirCalendario(slug);
+    }, 700);
+    return () => window.clearTimeout(t);
+  }, [slug]);
+
 
   // «Ver fechas disponibles» (arriba de la ficha) y «Reservar» (menú) son
   // anclas a este módulo; si todavía no hay fecha, además se abre el

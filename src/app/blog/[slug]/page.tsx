@@ -8,6 +8,8 @@ import { BlogViewTracker } from "@/components/blog/BlogViewTracker";
 import { TarjetaViajeCdmx, tarjetaViajeEnBlog } from "@/components/viajeCdmx/TarjetaViajeCdmx";
 import { XantoloPlanDeViaje, XantoloDiasYNoches, esArticuloXantolo, xantoloVigente } from "@/components/blog/CtaXantolo";
 import { TOURS_DB, etiquetaUnidad, tourDurTexto } from "@/lib/tours";
+import { hrefFichaConFechas } from "@/lib/anclas";
+import { TrackedLink } from "@/components/TrackedLink";
 import { DESTINOS_DB } from "@/lib/destinos";
 import { applyBlogImageEditsPreview } from "@/lib/blogImageEdits";
 import { urlBlog, ofertasDeBlog, destinoDeBlog, normalizaSlugBlog } from "@/lib/blogDestinoMap";
@@ -837,6 +839,17 @@ export default async function BlogPostPage({ params }: { params: { slug: string 
                   cuánto falta y la demanda REAL del recorrido en esas fechas. */}
               <AvisoTemporadaBlog titulo={post.title} tour={tourDeCta} />
 
+              {/* El recorrido del artículo, ARRIBA (6 dic 2026). La tarjeta de
+                  siempre va a mitad del texto y la mitad de los lectores de
+                  celular no llega: base del sitio, 11 nov–6 dic, 3,059
+                  lecturas de blog y 64 llegaron a la ficha de un tour. */}
+              {tourDeCta && !(esArticuloXantolo(post.slug) && xantoloVigente()) && (
+                <FranjaTours
+                  articulo={post.slug}
+                  tours={toursFijados.length > 1 ? toursFijados.slice(0, 3) : [tourDeCta]}
+                />
+              )}
+
               {/* Xantolo: la página más visitada del sitio. La salida a la venta
                   va ARRIBA porque la mitad de los lectores en celular no pasa
                   del 40 % del artículo (Clarity, 1 oct 2026). */}
@@ -1070,6 +1083,47 @@ function precioTarjeta(t: (typeof TOURS_DB)[number]): string {
 }
 
 /**
+ * La franja de arriba: el recorrido (o los tres) del artículo, en un renglón
+ * cada uno, con precio y «Ver fechas». Lleva a la ficha con el calendario
+ * abierto (`hrefFichaConFechas`), no al carrito sin fecha. Cada clic se mide
+ * (`BLOG_TOUR_CLICK`) para saber si la franja mueve gente.
+ */
+function FranjaTours({ articulo, tours }: { articulo: string; tours: (typeof TOURS_DB)[number][] }) {
+  if (!tours.length) return null;
+  return (
+    <section aria-label="Recorridos con guía" className="mb-8 rounded-2xl border border-negro/10 bg-white px-4 py-3 sm:px-5">
+      <p className="font-dm text-[12px] font-medium text-verde-selva">
+        {tours.length > 1 ? "Los recorridos más reservados, con guía y transporte" : "El recorrido que te lleva, con guía y transporte"}
+      </p>
+      <ul className="divide-y divide-negro/10">
+        {tours.map((t, n) => (
+          <li key={t.slug}>
+            <TrackedLink
+              href={hrefFichaConFechas(t.slug)}
+              event="BLOG_TOUR_CLICK"
+              data={{ articulo, tourSlug: t.slug, posicion: "arriba", orden: n + 1 }}
+              className="group flex items-center gap-3 py-2.5"
+            >
+              {t.imagen_hero && (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={t.imagen_hero} alt="" width={56} height={56} loading="lazy" className="h-14 w-14 flex-shrink-0 rounded-lg object-cover" />
+              )}
+              <span className="min-w-0 flex-1">
+                <span className="block font-cormorant text-[19px] leading-tight text-verde-profundo">{t.nombreCorto || t.nombre}</span>
+                <span className="mt-0.5 block font-dm text-[13px] text-negro/60">{precioTarjeta(t)}</span>
+              </span>
+              <span className="inline-flex min-h-[40px] flex-shrink-0 items-center rounded-xl bg-dorado px-3.5 font-dm text-[13px] font-medium text-negro transition-colors group-hover:bg-lima">
+                Ver fechas
+              </span>
+            </TrackedLink>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+/**
  * La tarjeta del tour relacionado: la salida a la venta más directa del
  * artículo. Mismos dos enlaces de siempre (al carrito con el tour agregado y a
  * la ficha); lo que cambió es la piel: clara, con el botón dorado de reservar.
@@ -1103,7 +1157,7 @@ function TarjetaTour({
       </p>
       <div className="flex flex-col gap-2.5">
         <Link
-          href={`/reservar/carrito?agregar=${tour.slug}`}
+          href={hrefFichaConFechas(tour.slug)}
           className="inline-flex min-h-[48px] w-full items-center justify-center rounded-xl bg-dorado px-5 font-dm text-[15px] font-medium text-negro transition-[background-color,transform] duration-200 hover:bg-lima active:scale-[0.98]"
         >
           Reservar

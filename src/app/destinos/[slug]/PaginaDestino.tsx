@@ -13,6 +13,7 @@ import { altsGaleriaDestino } from "@/lib/altImagenes";
 import { toursQueIncluyen, toursCercaDe } from "@/lib/tourMapping";
 import { blogDeDestino } from "@/lib/blogDestinoMap";
 import { TOURS_DB, etiquetaUnidad, esPorPersona, partesRecogida, type Tour } from "@/lib/tours";
+import { hrefFichaConFechas } from "@/lib/anclas";
 import { resumenSalidas } from "@/lib/recogidaTexto";
 import { waLink, WA_MESSAGES } from "@/lib/whatsapp";
 import { DestinoIcon } from "@/components/icons/DestinoIcon";
@@ -159,7 +160,7 @@ function RejillaCercanos({ tours, locale, dd }: { tours: Tour[]; locale: Locale;
             <span className="ml-auto text-verde-vivo group-hover:translate-x-0.5 transition-transform">→</span>
           </Link>
           <Link
-            href={localePath(`/reservar/carrito?agregar=${t.slug}`, locale)}
+            href={localePath(hrefFichaConFechas(t.slug), locale)}
             className="rounded-xl flex items-center justify-center gap-2 w-full bg-verde-selva hover:bg-verde-vivo text-crema py-2.5 text-[10px] tracking-[2px] uppercase font-dm transition-colors"
           >
             {/* 🔴 El Edén no se reembolsa (ver `cancelacion` en tours.ts): a
@@ -648,7 +649,7 @@ export function Pagina({ params, locale }: Props & { locale: Locale }) {
                         </TrackedLink>
                       </div>
                       <div className="space-y-2">
-                        <Link href={localePath(`/reservar/carrito?agregar=${tour.slug}`, locale)}
+                        <Link href={localePath(hrefFichaConFechas(tour.slug), locale)}
                           className="rounded-xl flex items-center justify-center gap-2 w-full bg-verde-selva hover:bg-verde-vivo text-crema py-3 text-[10px] tracking-[2px] uppercase font-dm transition-colors">
                           <Lock className="w-3 h-3" />{dd.bookWithCard}
                         </Link>

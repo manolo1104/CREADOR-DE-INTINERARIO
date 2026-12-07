@@ -4,6 +4,10 @@ import { useEffect, useState, type ReactNode } from "react";
 import { Clock, TriangleAlert } from "lucide-react";
 import type { Locale } from "@/lib/i18n/config";
 import type { ApartadoCarrito } from "./useApartado";
+import { trackTourEvent } from "@/lib/tourTracker";
+
+/** Desde cuántas personas un «sin lugar» se trata como grupo: se cotiza por WhatsApp. */
+const GRUPO_DESDE = 9;
 
 /**
  * El aviso del apartado de 45 minutos (`useApartado`), EN LÍNEA con la página.
@@ -28,6 +32,10 @@ interface Textos {
   apartando:       string;
   sinLugarTitulo:  string;
   cambiarFecha:    string;
+  /** Grupo grande sin lugar: en vez de detenerlo, se le arma por WhatsApp. */
+  grupoTexto:      string;
+  grupoBoton:      string;
+  preguntarWa:     string;
   anuncioApartado: (minutos: number) => string;
   anuncioVencido:  string;
 }
@@ -46,6 +54,9 @@ const TEXTOS: Record<Locale, Textos> = {
     apartando:       "Apartando…",
     sinLugarTitulo:  "No pudimos apartar tus lugares",
     cambiarFecha:    "Cambiar la fecha",
+    grupoTexto:      "Para grupos grandes abrimos salidas privadas: te armamos la cotización por WhatsApp con lo que ya elegiste.",
+    grupoBoton:      "Cotizar grupo por WhatsApp",
+    preguntarWa:     "O pregúntanos por WhatsApp",
     anuncioApartado: (m) => `Te apartamos tus lugares por ${m} minutos.`,
     anuncioVencido:  "Se liberaron tus lugares.",
   },
@@ -58,6 +69,9 @@ const TEXTOS: Record<Locale, Textos> = {
     apartando:       "Holding…",
     sinLugarTitulo:  "We couldn't hold your spots",
     cambiarFecha:    "Change the date",
+    grupoTexto:      "For large groups we open private departures: we'll put the quote together on WhatsApp with what you already picked.",
+    grupoBoton:      "Get a group quote on WhatsApp",
+    preguntarWa:     "Or ask us on WhatsApp",
     anuncioApartado: (m) => `Your spots are held for ${m} minutes.`,
     anuncioVencido:  "Your spots were released.",
   },
@@ -91,7 +105,11 @@ function useCadaSegundo(vence: number | null): void {
   }, [vence]);
 }
 
-export function ApartadoAviso({ a, locale, className = "", anunciar = true, onCambiarFecha }: {
+export function ApartadoAviso({ a, locale, className = "", anunciar = true, onCambiarFecha, waHref, personas = 0 }: {
+  /** El WhatsApp con el viaje ya escrito (`waRescate`): la salida de quien no cupo. */
+  waHref?: string;
+  /** El grupo más grande del carrito. */
+  personas?: number;
   a: ApartadoCarrito;
   locale: Locale;
   /** De la caja: dónde se ve (`lg:hidden`, `hidden lg:block`) y su margen. */
@@ -105,6 +123,7 @@ export function ApartadoAviso({ a, locale, className = "", anunciar = true, onCa
   onCambiarFecha?: () => void;
 }) {
   const tx = TEXTOS[locale];
+  const esGrupo = personas >= GRUPO_DESDE;
   const conReloj = a.estado === "apartado" && a.vence !== null;
   useCadaSegundo(conReloj ? a.vence : null);
   // Se calcula al pintar con la hora de ahora; el tic solo provoca el repintado.
@@ -169,6 +188,30 @@ export function ApartadoAviso({ a, locale, className = "", anunciar = true, onCa
             >
               {tx.cambiarFecha}
             </button>
+          )}
+          {/* Base del sitio, 11 nov–6 dic 2026: los 3 avisos de «sin lugar»
+              fueron grupos de 10 y 12 personas, el pedido más grande que ve
+              el sitio. Se les da cómo seguir en vez de solo decirles que no. */}
+          {waHref && esGrupo && (
+            <>
+              <p className="mt-2 font-dm text-[12px] leading-snug text-negro/75">{tx.grupoTexto}</p>
+              <a
+                href={waHref} target="_blank" rel="noopener noreferrer" data-wa-manual="1"
+                onClick={() => trackTourEvent("WHATSAPP_CLICK", { boton: "sin_lugar_grupo", context: "carrito", personas })}
+                className="mt-2 inline-flex min-h-[44px] items-center rounded-xl bg-[#1da851] px-4 font-dm text-[11px] font-medium uppercase tracking-[1.5px] text-white transition-[filter] [@media(hover:hover)]:hover:brightness-110"
+              >
+                {tx.grupoBoton}
+              </a>
+            </>
+          )}
+          {waHref && !esGrupo && (
+            <a
+              href={waHref} target="_blank" rel="noopener noreferrer" data-wa-manual="1"
+              onClick={() => trackTourEvent("WHATSAPP_CLICK", { boton: "sin_lugar", context: "carrito", personas })}
+              className="ml-4 mt-1 inline-block py-1 font-dm text-[12px] text-verde-selva underline underline-offset-2"
+            >
+              {tx.preguntarWa}
+            </a>
           )}
         </div>
       </div>

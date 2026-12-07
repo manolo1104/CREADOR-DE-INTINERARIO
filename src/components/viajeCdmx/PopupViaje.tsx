@@ -80,6 +80,10 @@ export function PopupViaje() {
     // El catálogo de reservas (29 oct 2026): en el teléfono esta ventana tapaba
     // las tarjetas enteras de /reservar, que es la página que vende.
     ruta === "/reservar" ||
+    // La ficha de un paquete (6 dic 2026): base y Clarity vieron este aviso
+    // 215 veces sobre /paquetes, 5 de ellas con la persona ya armando su viaje
+    // en el cotizador; la única compradora de paquete lo tocó a media compra.
+    /^\/paquetes\/[^/]+/.test(ruta) ||
     ruta.startsWith("/confirmacion") ||
     ruta.startsWith("/recomendar") ||
     ruta.startsWith("/comparar") ||
@@ -109,10 +113,22 @@ export function PopupViaje() {
       if (leer(() => sessionStorage.getItem(XANTOLO_CERRADO)) !== null) return false;
       return true;
     };
+    // Ya está reservando en esta visita (eligió fecha en una ficha, empezó a
+    // armar un paquete o lleva algo en el carrito): no se le interrumpe en
+    // NINGUNA página, aunque salga un momento al blog o al inicio.
+    const reservando = () => leer(() => {
+      if (sessionStorage.getItem("hp_paquete_checkout") || sessionStorage.getItem("hp_reservando")) return "1";
+      for (let i = 0; i < sessionStorage.length; i++) {
+        const k = sessionStorage.key(i) || "";
+        if (k.startsWith("hp_sel_") && /"f":"\d{4}-/.test(sessionStorage.getItem(k) || "")) return "1";
+      }
+      const carrito = localStorage.getItem("hp_carrito");
+      return carrito && carrito !== "[]" ? "1" : null;
+    }) !== null;
     if (!forzado && (dioCorreo() || yaCerro())) return;
 
     const t = window.setTimeout(() => {
-      if (!forzado && (dioCorreo() || yaCerro() || cookiesPendientes() || xantoloEnJuego())) return;
+      if (!forzado && (dioCorreo() || yaCerro() || cookiesPendientes() || xantoloEnJuego() || reservando())) return;
       // Si hay otra ventana abierta (la de Xantolo, por ejemplo), no se encima.
       if (!forzado && document.querySelector('[role="dialog"][aria-modal="true"]')) return;
       abierto.current = true;

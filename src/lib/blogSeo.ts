@@ -1620,10 +1620,12 @@ const BLOG_SEO: Record<string, BlogSeoOverride> = {
         to: "Los precios bajan fuera de vacaciones: en junio, en septiembre y octubre (julio y agosto son vacaciones de verano) y en enero, tras las fiestas de fin de año.",
       },
     ],
-    // La Olla de la Luz primero: su ficha dice que la época seca (nov–may) es
-    // la buena para los caminos del bosque, que es justo lo que recomienda el
-    // artículo.
-    tours: ["olla-de-la-luz", "amanecer-de-nubes", TAMUL.slug],
+    // 6 dic 2026: es el artículo más leído del sitio (503 lecturas del 11 nov
+    // al 6 dic) y dejó 7 visitas a un tour y ningún carrito. Su tarjeta ofrecía
+    // la Olla de la Luz, un recorrido de nicho. Van primero los tres con más
+    // reservas en la base del sitio en esas fechas (Tamul, Ruta Surrealista y
+    // Puente de Dios); la Olla de la Luz sigue en «Recorridos relacionados».
+    tours: [TAMUL.slug, "ruta-surrealista-edward-james", "ruta-acuatica-puente-de-dios", "olla-de-la-luz"],
     relacionados: [
       "la-huasteca-potosina-en-octubre-clima-rios-y-que-esperar",
       "mejor-temporada-para-ir-el-clima-en-xilitla-cual-es-la-mejor-epoca-par",

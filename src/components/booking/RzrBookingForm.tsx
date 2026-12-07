@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { TourCalendar } from "@/components/booking/TourCalendar";
 import { BOTON_CONTADOR_OSCURO } from "@/components/checkout/estilos";
@@ -13,7 +13,7 @@ import { useLocale } from "@/lib/i18n/useLocale";
 import { getBooking } from "@/lib/i18n/booking";
 import { trackAddToCart, trackDateSelected } from "@/lib/analytics";
 import { trackTourEvent } from "@/lib/tourTracker";
-import { ID_MODULO_RESERVA, abrirCalendario } from "@/lib/anclas";
+import { ID_MODULO_RESERVA, abrirCalendario, llegoPidiendoFechas } from "@/lib/anclas";
 import { marcarToqueHumano } from "@/lib/toqueHumano";
 
 /**
@@ -90,6 +90,21 @@ export function RzrBookingForm({
       window.history.replaceState(null, "", window.location.pathname + (resto ? `?${resto}` : "") + window.location.hash);
     } catch { /* sin query, como siempre */ }
   }, []);
+
+  // Llegó desde un «Reservar» del blog, de un destino o del recomendador
+  // (`hrefFichaConFechas`): se baja al módulo y se abre el calendario, una vez.
+  const abiertoAlLlegar = useRef(false);
+  useEffect(() => {
+    if (abiertoAlLlegar.current || !llegoPidiendoFechas()) return;
+    abiertoAlLlegar.current = true;
+    trackTourEvent("FICHA_ABRE_FECHAS", { tour: slug, de: document.referrer ? new URL(document.referrer).pathname : "" });
+    const t = window.setTimeout(() => {
+      document.getElementById(ID_MODULO_RESERVA)?.scrollIntoView({ block: "center" });
+      abrirCalendario(slug);
+    }, 700);
+    return () => window.clearTimeout(t);
+  }, [slug]);
+
 
   // «Ver fechas disponibles» (arriba) y «Reservar» (menú) son anclas a este
   // módulo: sin fecha, además se abre el calendario. Igual que en

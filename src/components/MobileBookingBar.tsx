@@ -7,10 +7,11 @@ import { trackTourEvent } from "@/lib/tourTracker";
 import { useCarritoSlugs } from "@/components/carrito/useCarritoSlugs";
 import { useLocale } from "@/lib/i18n/useLocale";
 import { getBooking } from "@/lib/i18n/booking";
-import { ID_MODULO_RESERVA, abrirCalendario } from "@/lib/anclas";
+import { ID_MODULO_RESERVA, abrirCalendario, hrefFichaConFechas } from "@/lib/anclas";
 import { useSeleccionFicha, textoDiaBoton } from "@/lib/seleccionFicha";
 import { WA_MESSAGES, waLink } from "@/lib/whatsapp";
 import { marcarToqueHumano } from "@/lib/toqueHumano";
+import { ANTICIPO_PCT } from "@/lib/carrito";
 
 interface Props {
   tourSlug: string;
@@ -56,6 +57,11 @@ export function MobileBookingBar({ tourSlug, precio, tourId, tourName, precioUni
     ? lp(`/reservar/carrito?agregar=${tourSlug}&fecha=${sel.fecha}&adultos=${sel.adultos}&ninosSmall=${sel.ninosSmall}&bebes=${sel.bebes}`)
     : null;
   const dinero = (n: number) => `$${n.toLocaleString(en ? "en-US" : "es-MX")}`;
+  // Con fecha elegida la barra deja de decir «Desde $1,550» junto a un botón de
+  // «$3,100» (Clarity, 11 nov–6 dic 2026: 17 de 72 probaron 3 fechas o más
+  // buscando un día "más barato"). Dice para cuántos es, el total, y en el
+  // botón lo que se paga HOY: el mismo 30 % que cobra el carrito.
+  const anticipoHoy = sel ? Math.round((sel.total * ANTICIPO_PCT) / 100) : 0;
   // Esta barra es la ÚNICA de abajo en las fichas de tour EN EL CELULAR:
   // `BarraInferiorMovil` se aparta aquí (ver `lib/barrasFijas.ts`) porque las
   // dos vivían en `bottom-0` y se tapaban. Así que si el visitante ya lleva
@@ -63,13 +69,15 @@ export function MobileBookingBar({ tourSlug, precio, tourId, tourName, precioUni
   const enCarrito = useCarritoSlugs();
   const yaEnCarrito = enCarrito.has(tourSlug);
   const llevaAlgo = enCarrito.size > 0;
+  const conSeleccion = !!hrefConSeleccion && conModulo && !sel?.sinLugar && !yaEnCarrito;
   // «Agregar» mete el recorrido al carrito: en GA4 es `add_to_cart` (el
   // `begin_checkout` lo manda el carrito al abrirse). Aquí todavía no hay
   // personas elegidas, así que va UNA unidad al precio de la barra: la misma
   // cifra que lleva el evento interno.
+  // Ya no mete nada al carrito (lleva a la ficha): no es `add_to_cart` ni
+  // `CHECKOUT_STARTED`; es el salto del destino al tour.
   const track = () => {
-    trackAddToCart({ tourId: tourId ?? tourSlug, tourName: tourName ?? tourSlug, total: precio, cantidad: 1, source });
-    trackTourEvent("CHECKOUT_STARTED", { tour: tourId ?? tourSlug, tour_name: tourName ?? tourSlug, amount: precio, source });
+    trackTourEvent("DESTINO_TOUR_CLICK", { tourSlug, tour_name: tourName ?? tourSlug, amount: precio, source });
   };
   const trackWa = () => {
     trackTourEvent("WHATSAPP_CLICK", { tour: tourId ?? tourSlug, tour_name: tourName ?? tourSlug, amount: sel?.total ?? precio, fecha: sel?.fecha || undefined, personas: sel ? sel.adultos + sel.ninos : undefined, context: source, boton: "barra_movil" });
@@ -84,13 +92,25 @@ export function MobileBookingBar({ tourSlug, precio, tourId, tourName, precioUni
     <div className="lg:hidden fixed bottom-0 left-0 right-0 z-40 min-h-[var(--alto-barra-reservar)] border-t border-white/10 bg-negro/95 backdrop-blur-sm px-4 py-3 flex items-center gap-3">
       <div className="flex-1 min-w-0">
         {etiqueta && <p className="font-dm text-[12px] text-crema/80 leading-tight truncate mb-0.5">{etiqueta}</p>}
-        <p className="text-[9px] tracking-[2px] uppercase text-crema/40 font-dm">{t.desde}</p>
-        <p className="font-cormorant text-dorado text-xl leading-none">
-          ${precio.toLocaleString(en ? "en-US" : "es-MX")}
-          <span className="font-dm text-[10px] text-crema/40 ml-1 font-normal">
-            {esVehiculo ? t.mxnVehiculo : esGrupo ? t.mxnGrupo : t.mxnPersona}
-          </span>
-        </p>
+        {conSeleccion ? (
+          <>
+            <p className="text-[9px] tracking-[2px] uppercase text-crema/50 font-dm whitespace-nowrap">{t.paraPersonas(sel!.adultos + sel!.ninos)}</p>
+            <p className="font-cormorant text-dorado text-xl leading-none whitespace-nowrap">
+              <span className="font-dm text-[10px] text-crema/50 mr-1 font-normal">{t.total}</span>
+              {dinero(sel!.total)}
+            </p>
+          </>
+        ) : (
+          <>
+            <p className="text-[9px] tracking-[2px] uppercase text-crema/40 font-dm">{t.desde}</p>
+            <p className="font-cormorant text-dorado text-xl leading-none whitespace-nowrap">
+              ${precio.toLocaleString(en ? "en-US" : "es-MX")}
+              <span className="font-dm text-[10px] text-crema/40 ml-1 font-normal">
+                {esVehiculo ? t.mxnVehiculo : esGrupo ? t.mxnGrupo : t.mxnPersona}
+              </span>
+            </p>
+          </>
+        )}
       </div>
       {waHref && (
         <a
@@ -141,9 +161,9 @@ export function MobileBookingBar({ tourSlug, precio, tourId, tourName, precioUni
               trackAddToCart({ tourId: tourId ?? tourSlug, tourName: tourName ?? tourSlug, total: sel!.total, cantidad: sel!.adultos + sel!.ninos, source });
               trackTourEvent("CHECKOUT_STARTED", { tour: tourId ?? tourSlug, tour_name: tourName ?? tourSlug, amount: sel!.total, adults: sel!.adultos, children: sel!.ninos, fecha: sel!.fecha, source });
             }}
-            className={ctaClass}
+            className={`${ctaClass} !px-3.5 !tracking-[1px] text-center leading-tight`}
           >
-            {tf.reservarCorto(textoDiaBoton(sel!.fecha, en, true), dinero(sel!.total))}
+            {t.apartarHoy(textoDiaBoton(sel!.fecha, en, true), dinero(anticipoHoy))}
           </Link>
         ) : (
         <button
@@ -166,9 +186,12 @@ export function MobileBookingBar({ tourSlug, precio, tourId, tourName, precioUni
         </button>
         )
       ) : (
-        <Link href={lp(`/reservar/carrito?agregar=${tourSlug}`)} onClick={track} className={ctaClass}>
+        /* Sin módulo en la página (un destino): antes «Agregar» metía el tour
+           al carrito SIN fecha y de ahí no salió ninguna compra (base, 11
+           nov–6 dic 2026). Ahora lleva a la ficha con el calendario abierto. */
+        <Link href={lp(hrefFichaConFechas(tourSlug))} onClick={track} className={ctaClass}>
           <Lock className="w-3.5 h-3.5" aria-hidden="true" />
-          {t.agregar}
+          {t.elegirFecha}
         </Link>
       )}
     </div>

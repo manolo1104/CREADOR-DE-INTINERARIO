@@ -328,6 +328,7 @@ export function Pagina({ params, locale }: Props & { locale: Locale }) {
         precio={m(f.precio)}
         unidad={f.precioLabel}
         slug={f.slug}
+        locale={locale}
         waHref={waGeneral}
         t={{ desde: t.barraDesde, reservar: t.barraReservar, whatsapp: t.whatsapp }}
       />

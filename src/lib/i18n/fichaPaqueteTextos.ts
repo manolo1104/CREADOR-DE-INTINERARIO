@@ -215,6 +215,15 @@ const ES = {
   cotSolicitar: "Solicitar cotización personalizada",
   cotSinPrecio: "No hay una tarifa confirmada para esta combinación. Solicita una cotización personalizada.",
   cotSeguro: "Pagas en el checkout de siempre; nada se cobra aquí.",
+  cotApartarCon: (m: string) => `Apartar con ${m}`,
+  cotCorreoTitulo: "¿Lo quieres pensar? Te mandamos esta cotización",
+  cotCorreoPlaceholder: "Tu correo",
+  cotCorreoBoton: "Enviármela",
+  cotCorreoListo: (c: string) => `Listo. Te la mandamos a ${c}.`,
+  cotCorreoError: "No pudimos enviarla. Intenta de nuevo o escríbenos por WhatsApp.",
+  cotCorreoNota: "Un solo correo con tus números. Sin compromiso.",
+  barraTotal: "Total",
+  barraApartar: (m: string) => `Apartar · ${m}`,
   cotWaPlantilla: (x: {
     nombre: string; fecha: string; duracion: string; adultos: number; ninos: number; bebes: number;
     habitacion: string; total: string; comentarios: string; quien: string;
@@ -422,6 +431,15 @@ const EN: typeof ES = {
   cotSolicitar: "Request a custom quote",
   cotSinPrecio: "There's no confirmed rate for this combination. Request a custom quote.",
   cotSeguro: "You pay in the usual checkout; nothing is charged here.",
+  cotApartarCon: (m: string) => `Book with a ${m} deposit`,
+  cotCorreoTitulo: "Want to think it over? We'll email you this quote",
+  cotCorreoPlaceholder: "Your email",
+  cotCorreoBoton: "Send it",
+  cotCorreoListo: (c: string) => `Done. We sent it to ${c}.`,
+  cotCorreoError: "We couldn't send it. Try again or message us on WhatsApp.",
+  cotCorreoNota: "One email with your numbers. No commitment.",
+  barraTotal: "Total",
+  barraApartar: (m: string) => `Book · ${m}`,
   cotWaPlantilla: (x) => [
     "Hi, I'd like to book the following Huasteca Potosina Tours package.",
     "",
