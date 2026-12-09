@@ -284,11 +284,32 @@ export async function avisosBajoMinimo(ahora: Date = new Date()): Promise<{ avis
   return { avisos };
 }
 
+/**
+ * La invitación de las fechas del viaje nuevo (9 dic 2026), UNA sola vez y
+ * desde el servidor (con las llaves reales): la primera corrida del cron que
+ * encuentra fechas publicadas invita a TODA la lista y deja la marca en
+ * `Config`. Va antes del aviso normal para que nadie reciba dos correos.
+ */
+const CLAVE_INVITACION = "viaje-cdmx:invitacion-gran-huasteca";
+export async function invitacionUnica(ahora: Date = new Date()): Promise<{ enviados: number; ya?: boolean }> {
+  if (await prisma.config.findUnique({ where: { key: CLAVE_INVITACION } })) return { enviados: 0, ya: true };
+  const ensayo = await invitarListaDeEspera({ enviar: false }, ahora);
+  if (!ensayo.fechas.length) return { enviados: 0 };
+  // La marca va ANTES de enviar: si algo truena a la mitad, la siguiente hora
+  // no vuelve a mandarle a los que ya recibieron (el aviso normal cubre el resto).
+  await prisma.config.upsert({ where: { key: CLAVE_INVITACION }, update: { value: "en curso" }, create: { key: CLAVE_INVITACION, value: "en curso" } });
+  const r = await invitarListaDeEspera({ enviar: true }, ahora);
+  const valor = JSON.stringify({ el: ahora.toISOString(), enviados: r.enviados, personas: r.personas, deBaja: r.deBaja, fechas: r.fechas });
+  await prisma.config.upsert({ where: { key: CLAVE_INVITACION }, update: { value: valor }, create: { key: CLAVE_INVITACION, value: valor } });
+  return { enviados: r.enviados };
+}
+
 export async function correrTareas(ahora: Date = new Date()) {
   return {
     apartados: await paso("barrer", () => barrerApartados(ahora, 200)),
     conciliacion: await paso("conciliar", () => conciliarDesdeLaBase(ahora)),
     liquidaciones: await paso("liquidaciones", () => liquidaciones()),
+    invitacion: await paso("invitacion_unica", () => invitacionUnica(ahora)),
     listaEspera: await paso("lista_espera", () => avisarListaDeEspera({}, ahora)),
     secuencia: await paso("secuencia", () => secuenciaListaDeEspera(ahora)),
     bajoMinimo: await paso("bajo_minimo", () => avisosBajoMinimo(ahora)),

@@ -86,9 +86,9 @@ export const LIDER_PERSONAS = 7;
 export const ESPERA_OTRAS_FECHAS = "otras-fechas";
 /**
  * La secuencia de 3 correos a quien ya recibió las fechas y no ha apartado.
- * 🔴 APAGADA hasta que Manolo apruebe los textos: son correos a clientes.
+ * Prendida el 9 dic 2026: Manolo aprobó los correos de prueba («manda los correos»).
  */
-export const SECUENCIA_ACTIVA = false;
+export const SECUENCIA_ACTIVA = true;
 /** Días de espera antes de cada correo de la secuencia, contados desde el anterior. */
 export const SECUENCIA_DIAS = [3, 4, 7] as const;
 /** Los estados de `ListaEspera` de quien sigue recibiendo correos, en orden. */
