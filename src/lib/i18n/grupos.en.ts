@@ -18,7 +18,7 @@ import { VIAJE_RUTA_EN } from "@/lib/viajeCdmx/en";
  *
  * Los números que sí aparecen salen de datos: cuántos recorridos hay
  * (`TOURS_DB`), de cuántos a cuántos días van los paquetes (`PAQUETES_DB`), los
- * asientos de la camioneta del viaje CDMX (`CAPACIDAD_INICIAL`) y cómo se
+ * viajeros que caben en una salida del viaje CDMX (`CAPACIDAD_INICIAL`) y cómo se
  * anuncian los precios de los paquetes (`precioPorPersona`).
  */
 
@@ -180,11 +180,11 @@ function construir(locale: Locale): GruposContent {
       transporteTexto:
         "Traslados entre los destinos durante todo el viaje, y transporte desde la Ciudad de México si salen de ahí. Desde otras ciudades lo revisamos caso por caso.",
       // Para el grupo chico que sale de la CDMX ya existe un producto con fecha
-      // (16 oct 2026). El número son los asientos de la camioneta.
+      // (16 oct 2026). El número son los viajeros por salida (la Urvan menos guía y conductor).
       viajeCdmx: [
-        `¿Son menos de ${CAPACIDAD_INICIAL} y salen de la CDMX? Súmense a nuestro `,
+        "¿Son pocos y salen de la CDMX? Súmense a nuestro ",
         { link: "viaje a la Huasteca desde CDMX", href: VIAJE_RUTA },
-        ", que sale cada mes del Ángel de la Independencia.",
+        `, que sale en puentes del Ángel de la Independencia, con máximo ${CAPACIDAD_INICIAL} viajeros por salida.`,
       ],
       serviciosSueltos: [
         "¿Solo necesitan el transporte, un guía o la comida? Mira ",
@@ -326,9 +326,9 @@ function construir(locale: Locale): GruposContent {
     transporteTexto:
       "Transfers between destinations throughout the trip, and transportation from Mexico City if that's where you're leaving from. From other cities, we look at it case by case.",
     viajeCdmx: [
-      `Fewer than ${CAPACIDAD_INICIAL} of you, leaving from Mexico City? Join our `,
+      "A small group leaving from Mexico City? Join our ",
       { link: "Huasteca trip from Mexico City", href: VIAJE_RUTA_EN },
-      ", which leaves every month from the Ángel de la Independencia.",
+      `, which leaves from the Ángel de la Independencia on long weekends, with ${CAPACIDAD_INICIAL} travelers at most per departure.`,
     ],
     serviciosSueltos: [
       "Only need the transport, a guide or the meals? See ",

@@ -1,9 +1,13 @@
 "use client";
 
+import { PCT_NINO } from "@/lib/ninos";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { TourCalendar } from "@/components/booking/TourCalendar";
-import { totalRecorrido, aceptaViajeroSolo, esViajeroSolo, minBookingDate, CONFIRMA_SALIDA_DIAS } from "@/lib/tourBooking";
+import { totalRecorrido, aceptaViajeroSolo, esViajeroSolo, minBookingDate, CONFIRMA_SALIDA_DIAS, cargoSalidaPrivadaDe } from "@/lib/tourBooking";
+import { textosPolitica } from "@/lib/precios/cotizar";
+import { MAX_PERSONAS_EN_LINEA } from "@/lib/precios/reglas";
+import { waLink } from "@/lib/whatsapp";
 import { TOURS_DB, precioGrupo, precioPorCabeza, salidaCorta, recogidaDeTour, precioDeFecha, PROMO_TEMPORADA, promoVigente, fechaConPromo } from "@/lib/tours";
 import { useLocale } from "@/lib/i18n/useLocale";
 import { getBooking } from "@/lib/i18n/booking";
@@ -101,6 +105,7 @@ export function ReservaFichaTour({
     precioUnidad: porGrupo ? "grupo" as const : "persona" as const,
     sinDescuentoNinos,
     recargoUnaPersona: tourCat?.recargoUnaPersona,
+    cargoSalidaPrivada: tourCat?.cargoSalidaPrivada,
   };
   // Con tarifa de grupo se respeta el mínimo real del recorrido —el Edén sale
   // con UNA persona—. Los que salen desde 2 bajan a UN adulto con la tarifa de
@@ -112,12 +117,15 @@ export function ReservaFichaTour({
   // Arranca en DOS aunque se pueda bajar a uno: así viaja casi todo el mundo y
   // así se leen los precios del resto del sitio.
   const [adultos, setAdultos]       = useState(porGrupo ? minAdultos : Math.max(2, groupMin || 1));
-  // Niños de 4 a 7 (50 %) y bebés de 0 a 3 (gratis, ocupan lugar). Regla del
+  // Niños de 4 a 7 (70 %) y bebés de 0 a 3 (gratis, ocupan lugar). Regla del
   // 17 nov 2026 en `ninos.ts`; el tramo viejo de 6 a 10 al 70 % ya no existe.
   const [ninosSmall, setNinosSmall] = useState(0);
   const [bebes, setBebes]           = useState(0);
   // La fecha elegida ya no tiene lugar para este grupo: lo dice el calendario.
   const [sinLugar, setSinLugar]     = useState(false);
+  // El estado del día elegido según el calendario: «libre» = nadie ha
+  // reservado, así que quien reserve ABRE la salida (política del 7 dic 2026).
+  const [estadoDia, setEstadoDia]   = useState<string | null>(null);
 
   /**
    * Lo que trae el buscador del inicio: `?fecha=…&adultos=…`.
@@ -171,7 +179,18 @@ export function ReservaFichaTour({
     ? (precioGrupo({ tarifaGrupo }, personas) ?? 0)
     // `totalRecorrido`: la misma cuenta que el carrito y el cobro, con la
     // tarifa de viajero solo cuando va una persona.
-    : totalRecorrido(reglaTour, adultos, 0, ninosSmall);
+    : totalRecorrido(reglaTour, adultos, 0, ninosSmall, 0, null, 0, !!fecha && estadoDia === "libre");
+  // ── Política por persona del 7 dic 2026 (`precios/reglas.ts`) ─────────────
+  // Dos personas que abren la salida pagan el cargo de salida privada. Sin
+  // fecha todavía no se sabe si la abren: se avisa, no se cobra.
+  const conPolitica = !porGrupo && !!tourCat?.cargoSalidaPrivada;
+  const abreSalida = !!fecha && estadoDia === "libre";
+  const cargoPrivada = porGrupo ? 0 : cargoSalidaPrivadaDe(reglaTour, pagan, abreSalida);
+  // Lo que costaría sin el descuento por grupo, con las mismas personas: de
+  // ahí salen el precio tachado y el «Te ahorras».
+  const totalRegular = porGrupo ? total : totalRecorrido({ ...reglaTour, escalaPersona: undefined }, adultos, 0, ninosSmall, 0, null, 0, abreSalida);
+  const ahorro = Math.max(0, totalRegular - total);
+  const tp = textosPolitica(locale === "en" ? "en" : "es", tourCat?.cargoSalidaPrivada);
   const viajaSolo = !porGrupo && esViajeroSolo(reglaTour, adultos, 0, ninosSmall);
   // ── Escalera por tamaño de grupo ──────────────────────────────────────────
   // `precioPorCabeza` ya decide si manda la promo de temporada o el escalón:
@@ -320,6 +339,7 @@ export function ReservaFichaTour({
           slug={slug}
           personas={personas}
           onSinLugar={setSinLugar}
+          onEstadoElegido={setEstadoDia}
           // La hoja en vidrio esmerilado (8 oct 2026). Solo aquí: el carrito,
           // el RZR y el buscador del inicio no la piden y siguen igual.
           hojaVidrio
@@ -339,7 +359,7 @@ export function ReservaFichaTour({
         )}
         {!porGrupo && !soloMayores && !sinDescuentoNinos && (
           <>
-            <Contador etiqueta={`${t.ninos4a7} · 50 %`} valor={ninosSmall} set={setNinosSmall} min={0} />
+            <Contador etiqueta={`${t.ninos4a7} · ${PCT_NINO} %`} valor={ninosSmall} set={setNinosSmall} min={0} />
             <Contador etiqueta={`${t.bebes} · ${t.gratis}`} valor={bebes} set={setBebes} min={0} />
           </>
         )}
@@ -392,15 +412,61 @@ export function ReservaFichaTour({
             por delante; cuando ya tiene el mejor, se le dice que lo tiene. */}
         {conEscalera && !viajaSolo && (
           <>
-            <p className="font-dm text-[11px] text-crema/55 mt-1">{tf.cadaUno(dinero(porCabezaAhora))}</p>
+            {/* Precio regular tachado + el del escalón, por persona. */}
+            <p className="font-dm text-[12px] text-crema/60 mt-1.5 flex flex-wrap items-baseline gap-x-2">
+              {ahorro > 0 && <s className="text-crema/40">{dinero(precioFecha)}</s>}
+              <span className="text-crema/85">{tf.cadaUno(dinero(porCabezaAhora))}</span>
+            </p>
+            {ahorro > 0 && (
+              <p className="mt-1.5 inline-flex items-center rounded-full bg-verde-vivo/15 border border-verde-vivo/40 px-2.5 py-1 font-dm text-[12px] font-medium text-verde-vivo">
+                {locale === "en" ? `You save ${dinero(ahorro)}` : `Te ahorras ${dinero(ahorro)}`}
+              </p>
+            )}
             {siguienteEscalon ? (
-              <p className="font-dm text-[11px] text-verde-vivo/80 mt-0.5">
-                {tf.unoMasBaja(siguienteEscalon.personas, dinero(siguienteEscalon.precio))}
+              <p className="font-dm text-[11px] text-verde-vivo/85 mt-1.5 leading-snug">
+                {locale === "en"
+                  ? `With ${siguienteEscalon.personas} people each pays ${dinero(siguienteEscalon.precio)} and you save ${dinero((precioFecha - siguienteEscalon.precio) * siguienteEscalon.personas)} in total`
+                  : `Con ${siguienteEscalon.personas} personas cada una paga ${dinero(siguienteEscalon.precio)} y ahorran ${dinero((precioFecha - siguienteEscalon.precio) * siguienteEscalon.personas)} en total`}
               </p>
             ) : (
-              <p className="font-dm text-[11px] text-verde-vivo/80 mt-0.5">{tf.mejorPrecio}</p>
+              <p className="font-dm text-[11px] text-verde-vivo/80 mt-1.5">{tf.mejorPrecio}</p>
             )}
           </>
+        )}
+        {/* Dos personas: el cargo de salida privada, a la vista y explicado. */}
+        {conPolitica && pagan === 2 && (
+          cargoPrivada > 0 ? (
+            <div role="status" className="mt-2.5 rounded-xl border border-dorado/40 bg-dorado/[0.07] px-3 py-2.5">
+              <p className="flex items-baseline justify-between gap-3 font-dm text-[12px] text-crema">
+                <span>{locale === "en" ? "Private departure (2 people)" : "Salida privada (2 personas)"}</span>
+                <span className="tabular-nums">+{dinero(cargoPrivada)}</span>
+              </p>
+              <p className="mt-1 font-dm text-[11px] leading-snug text-crema/70">{tp.dos}</p>
+            </div>
+          ) : (
+            <p role="status" className="mt-2.5 font-dm text-[11px] leading-snug text-crema/70 border-l-2 border-dorado/60 pl-2.5">
+              {fecha && estadoDia && estadoDia !== "libre" ? tp.dosSinCargo : tp.dos}
+            </p>
+          )
+        )}
+        {/* Una persona: sumarse a una salida (lo que se reserva aquí) o privado por WhatsApp. */}
+        {conPolitica && pagan === 1 && (
+          <p className="mt-2.5 font-dm text-[11px] leading-snug text-crema/70 border-l-2 border-dorado/60 pl-2.5">
+            {locale === "en" ? "Prefer it private? " : "¿Lo prefieres en privado? "}
+            <a
+              href={waLink(locale === "en"
+                ? `Hi! I'd like a quote for a private ${nombre} for 1 person${fecha ? ` on ${fecha}` : ""}.`
+                : `Hola, quiero cotizar ${nombre} en privado para 1 persona${fecha ? ` el ${fecha}` : ""}.`)}
+              target="_blank" rel="noopener noreferrer"
+              className="text-dorado underline underline-offset-2 hover:text-lima"
+            >
+              {locale === "en" ? "Get a quote on WhatsApp" : "Cotízalo por WhatsApp"}
+            </a>
+          </p>
+        )}
+        {/* En el tope del cupo en línea: más gente se cotiza aparte. */}
+        {conPolitica && personas >= Math.min(groupMax, MAX_PERSONAS_EN_LINEA) && (
+          <p className="mt-2 font-dm text-[11px] leading-snug text-crema/60">{tp.especial}</p>
         )}
         {sinPromoEnFecha && (
           <p role="status" className="font-dm text-[11px] text-crema/60 mt-1.5 leading-snug">

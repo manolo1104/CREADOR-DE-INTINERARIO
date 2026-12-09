@@ -17,7 +17,10 @@ export function ListaEspera({
   explicacion,
   tono = "oscuro",
   locale = "es",
+  pideFechas = false,
 }: {
+  /** «Busco otra fecha»: pregunta cuál le acomoda (se la manda al equipo). */
+  pideFechas?: boolean;
   salidaId?: string;
   titulo: string;
   explicacion: string;
@@ -29,6 +32,7 @@ export function ListaEspera({
   const [email, setEmail] = useState("");
   const [whatsapp, setWhatsapp] = useState("");
   const [personas, setPersonas] = useState(1);
+  const [preferencia, setPreferencia] = useState("");
   const [estado, setEstado] = useState<"" | "enviando" | "listo">("");
   const [error, setError] = useState("");
 
@@ -45,7 +49,7 @@ export function ListaEspera({
       const res = await fetch("/api/viaje-cdmx/lista-espera", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ salidaId, nombre, email, whatsapp, personas, sid: sessionId(), locale }),
+        body: JSON.stringify({ salidaId, nombre, email, whatsapp, personas, preferencia, sid: sessionId(), locale }),
       });
       const j = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error((locale === "en" ? t.errores[j.codigo] : j.error) || t.noGuardo);
@@ -82,6 +86,10 @@ export function ListaEspera({
           ))}
         </select>
       </div>
+      {pideFechas && (
+        <input className={campo} maxLength={160} value={preferencia} onChange={(e) => setPreferencia(e.target.value)}
+          placeholder={locale === "en" ? "Which dates work for you? (e.g. a weekend in April)" : "¿Qué fechas te acomodan? (ej. un fin de semana de abril)"} />
+      )}
       {error && <p className="text-sm font-dm text-terracota" role="alert">{error}</p>}
       <button
         type="submit"

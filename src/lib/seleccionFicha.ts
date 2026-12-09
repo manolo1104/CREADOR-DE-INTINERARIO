@@ -20,7 +20,7 @@ export interface SeleccionFicha {
   adultos: number;
   /** Tramo viejo (6–10): ya no se elige; queda en 0 (ver `ninos.ts`). */
   ninosMid: number;
-  /** Niños de 4 a 7 años (50 %). */
+  /** Niños de 4 a 7 años (70 %). */
   ninosSmall: number;
   /** Bebés de 0 a 3 años (gratis, ocupan lugar). */
   bebes: number;

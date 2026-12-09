@@ -25,7 +25,7 @@ export function generateMetadata({ params }: { params: { ciudad: string } }): Me
 
   const url = `${SITE}/desde/${c.slug}`;
   const desde = Math.min(...TOURS_DB.map((t) => t.precio));
-  // CDMX tiene salida grupal propia cada mes (16 oct 2026): el título lo dice,
+  // CDMX tiene salida grupal propia (16 oct 2026; en puentes desde el 8 dic): el título lo dice,
   // porque «huasteca potosina desde cdmx» mezcla al que busca autobús con el
   // que busca quién lo lleve.
   // `metaTitle`/`metaDescription` solo los traen las ciudades nuevas (San Luis
@@ -35,7 +35,7 @@ export function generateMetadata({ params }: { params: { ciudad: string } }): Me
     ? "Huasteca Potosina desde CDMX — Cómo Llegar y Viaje Todo Incluido"
     : `Huasteca Potosina desde ${c.nombre} — Cómo Llegar y Qué Reservar 2026`);
   const description = c.metaDescription ?? (c.slug === "cdmx"
-    ? `Cómo llegar desde CDMX en autobús ($${AUTOBUS_CDMX.min}–$${AUTOBUS_CDMX.max}), en auto o en avión, cuántos días necesitas y nuestro viaje grupal de cada mes desde el Ángel, todo incluido.`
+    ? `Cómo llegar desde CDMX en autobús ($${AUTOBUS_CDMX.min}–$${AUTOBUS_CDMX.max}), en auto o en avión, cuántos días necesitas y nuestro viaje grupal en puentes desde el Ángel, todo incluido.`
     : `Cómo llegar desde ${c.nombre}, cuántos días necesitas y qué paquete te queda. Tours desde $${desde.toLocaleString("es-MX")}, apartas con el 30 %.`);
 
   return {
@@ -110,13 +110,13 @@ export default function DesdeCiudadPage({ params }: { params: { ciudad: string }
         </p>
       </section>
 
-      {/* El viaje grupal mensual: para quien busca cómo ir desde la CDMX, la
+      {/* El viaje grupal desde el Ángel: para quien busca cómo ir desde la CDMX, la
           respuesta más corta es que lo llevemos. Va antes de las formas de llegar. */}
       {c.slug === "cdmx" && (
         <div className="px-6 pb-14">
           <TarjetaViajeCdmx
             origen="desde-cdmx"
-            titulo="La forma más fácil: el viaje del mes desde el Ángel"
+            titulo="La forma más fácil: el viaje de puente desde el Ángel"
             className="max-w-3xl mx-auto"
           />
         </div>

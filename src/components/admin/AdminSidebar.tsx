@@ -49,7 +49,11 @@ export default function AdminSidebar({ rol = "dueno", nombre = "", secciones = [
   useEffect(() => {
     let vigente = true;
     fetch("/api/admin/sesion", { method: "POST" })
-      .then(r => (r.ok ? r.json() : null))
+      .then(async r => {
+        // Le quitaron el acceso o le cambiaron la contraseña: fuera (8 dic 2026).
+        if (r.status === 401 && (await r.json().catch(() => null))?.salir) { window.location.href = "/admin/login"; return null; }
+        return r.ok ? r.json() : null;
+      })
       .then(d => {
         if (!vigente || !Array.isArray(d?.secciones)) return;
         const cambio = d.secciones.length !== secciones.length || secciones.some(s => !d.secciones.includes(s));

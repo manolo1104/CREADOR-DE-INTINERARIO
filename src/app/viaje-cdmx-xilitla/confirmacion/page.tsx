@@ -5,8 +5,9 @@ import { prisma } from "@/lib/prisma";
 import { logger } from "@/lib/logger";
 import { confirmarPasaje, esPagoDelViaje } from "@/lib/viajeCdmx/confirmar";
 import { registrarFichaOxxo } from "@/lib/viajeCdmx/apartar";
-import { diaMX, pesos, rangoLargo } from "@/lib/viajeCdmx/precio";
-import { VIAJE_RUTA } from "@/lib/viajeCdmx/config";
+import { diaMX, pesos, rangoLargo, saldoVence } from "@/lib/viajeCdmx/precio";
+import { VIAJE_NOMBRE, VIAJE_RUTA } from "@/lib/viajeCdmx/config";
+import { LogisticaViaje } from "@/components/viajeCdmx/LogisticaViaje";
 
 /**
  * A donde vuelve Stripe si el pago necesitó salir de la página (un banco que
@@ -14,10 +15,10 @@ import { VIAJE_RUTA } from "@/lib/viajeCdmx/config";
  * esto es la red. El estado se le pregunta a Stripe: la URL no decide nada.
  */
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Tu lugar · Viaje CDMX–Xilitla", robots: { index: false, follow: false } };
+export const metadata: Metadata = { title: `Tu lugar · ${VIAJE_NOMBRE}`, robots: { index: false, follow: false } };
 
 type Vista =
-  | { tipo: "pagado"; folio: string; fechas: string; personas: number; anticipo: number; saldo: number }
+  | { tipo: "pagado"; folio: string; fechas: string; personas: number; anticipo: number; saldo: number; salida: { fechaSalida: string; fechaRegreso: string; saldoVence: string } | null }
   | { tipo: "oxxo"; voucherUrl: string | null; vence: string; anticipo: number }
   | { tipo: "procesando" }
   | { tipo: "nada" };
@@ -39,6 +40,7 @@ async function estado(piId: string): Promise<Vista> {
         personas: r.reserva.adults,
         anticipo,
         saldo: Math.max(0, r.reserva.totalAmount - anticipo),
+        salida: s ? { fechaSalida: s.fechaSalida, fechaRegreso: s.fechaRegreso, saldoVence: saldoVence(s) } : null,
       };
     }
     if (pi.status === "requires_action" && pi.next_action?.oxxo_display_details) {
@@ -70,6 +72,11 @@ export default async function Confirmacion({ searchParams }: { searchParams: { p
               <div className="flex justify-between px-4 py-3"><dt>Resto</dt><dd>{pesos(v.saldo)}</dd></div>
             </dl>
             <p className="text-sm font-dm text-verde-profundo/70">Te mandamos la confirmación por correo.</p>
+            {v.salida && (
+              <div className="border-t border-verde-profundo/10 mt-4 pt-4">
+                <LogisticaViaje fechaSalida={v.salida.fechaSalida} fechaRegreso={v.salida.fechaRegreso} saldoVence={v.salida.saldoVence} saldo={v.saldo} />
+              </div>
+            )}
           </>
         )}
         {v.tipo === "oxxo" && (

@@ -29,7 +29,7 @@ la cotización en PDF es el punto de quiebre). Lo nuevo:
   total ya calculado y con cuánto se aparta. Nunca suelta el catálogo completo.
 - **Aguanta objeciones** ("está caro", "lo voy a pensar", "¿es seguro?", "¿pago todo
   el día del tour?") con argumentos reales, sin inventar descuentos ni escasez.
-- Da precios exactos **por persona** (niños 6–10 = 70 %, menores de 6 = 50 %) y respeta
+- Da precios exactos **por persona** (niños de 4 a 7 años = 70 %, bebés de 0 a 3 gratis) y respeta
   el **cupo mínimo** de cada tour — nunca inventa montos.
 - Es honesto con lo que cada tour incluye/NO incluye (transporte, comidas y fotos).
 - Cierra de dos formas: **link de Stripe** (tarjeta) o **cotización + transferencia** con folio.

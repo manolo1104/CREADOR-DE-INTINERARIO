@@ -5,6 +5,7 @@
  * hecho sale de su itinerario en `paquetes.ts`: si cambia un día, cambia aquí.
  * Las cifras (precios, noches, edades) llegan por argumento, nunca escritas.
  */
+import { PCT_NINO } from "@/lib/ninos";
 import type { Locale } from "./config";
 
 const RESUMEN: Record<string, { es: string; en: string }> = {
@@ -59,7 +60,7 @@ const ES = {
   nivelValor: { baja: "Tranquilo", media: "Moderado", alta: "Exigente" } as Record<string, string>,
   categoriasTour: { ecoturismo: "Naturaleza", aventura: "Aventura", extremo: "Extremo" } as Record<string, string>,
 
-  mejorEyebrow: "Lo mejor de esta experiencia",
+  mejorEyebrow: "Todos los lugares del viaje",
   mejorTitulo: "Lo que vas a",
   mejorTituloEm: "conocer",
   diaN: (n: number) => `Día ${n}`,
@@ -131,7 +132,7 @@ const ES = {
   usarFila: "Cotizar",
   precioCondiciones: [
     "Precios en pesos mexicanos para adultos, en la habitación estándar con vista a la selva.",
-    "Niños de 4 a 7 años: 50 % del boleto de cada recorrido. Bebés de 3 años o menos: gratis.",
+    `Niños de 4 a 7 años: ${PCT_NINO} % del boleto de cada recorrido. Bebés de 3 años o menos: gratis.`,
     "La fecha puede cambiar el precio; el cotizador calcula el de tu día.",
     "Más de 12 personas: cotización personalizada por WhatsApp.",
   ],
@@ -191,7 +192,7 @@ const ES = {
   cotAdultos: "Adultos",
   cotAdultosNota: "8 años o más",
   cotNinos: "Niños",
-  cotNinosNota: "4 a 7 años · 50 % en los recorridos",
+  cotNinosNota: `4 a 7 años · ${PCT_NINO} % en los recorridos`,
   cotBebes: "Bebés",
   cotBebesNota: "3 años o menos · gratis",
   cotHabitacion: "Habitación",
@@ -276,7 +277,7 @@ const EN: typeof ES = {
   nivelValor: { baja: "Easy", media: "Moderate", alta: "Demanding" },
   categoriasTour: { ecoturismo: "Nature", aventura: "Adventure", extremo: "Extreme" },
 
-  mejorEyebrow: "Highlights",
+  mejorEyebrow: "Every place on the trip",
   mejorTitulo: "What you'll",
   mejorTituloEm: "discover",
   diaN: (n) => `Day ${n}`,
@@ -348,7 +349,7 @@ const EN: typeof ES = {
   usarFila: "Quote",
   precioCondiciones: [
     "Prices in Mexican pesos for adults, in the standard jungle-view room.",
-    "Children aged 4 to 7: 50% of each tour ticket. Babies 3 and under: free.",
+    `Children aged 4 to 7: ${PCT_NINO} % of each tour ticket. Babies 3 and under: free.`,
     "The date can change the price; the quote tool calculates yours.",
     "More than 12 people: custom quote on WhatsApp.",
   ],
@@ -407,7 +408,7 @@ const EN: typeof ES = {
   cotAdultos: "Adults",
   cotAdultosNota: "Age 8 and up",
   cotNinos: "Children",
-  cotNinosNota: "Ages 4 to 7 · 50% on tours",
+  cotNinosNota: `Ages 4 to 7 · ${PCT_NINO} % on tours`,
   cotBebes: "Babies",
   cotBebesNota: "3 and under · free",
   cotHabitacion: "Room",

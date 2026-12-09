@@ -17,7 +17,7 @@ import type { CarritoCheckout } from "@/components/carrito/useCarritoCheckout";
 export function ResumenCarrito({ c }: { c: CarritoCheckout }) {
   const {
     locale, en, t, items, hotelQuote, checkin, checkout, noches, totalHotel,
-    total, anticipo, saldo, pctHoy, resumen, cancelacionDe, guiaIngles, zona,
+    total, anticipo, saldo, pctHoy, resumen, cancelacionDe, guiaIngles, zona, cargoPrivadaDe,
   } = c;
   return (
     <ResumenReserva
@@ -27,13 +27,16 @@ export function ResumenCarrito({ c }: { c: CarritoCheckout }) {
         // Desde Ciudad Valles este recorrido cobra el traslado aparte (la Ruta
         // Surrealista, +$400 por reserva): se pinta como un extra del renglón.
         const cargo = zona === "valles" ? cargoVallesDe(base) : 0;
+        // Dos personas que abren la salida: el cargo de salida privada, como
+        // renglón aparte (política del 7 dic 2026).
+        const privada = cargoPrivadaDe(i);
         return {
           nombre:  nombreCorto(i.tourSlug, i.tourName, locale),
           fecha:   i.tourDate,
           detalle: i.unidades
             ? `${i.ruta} · ${i.unidades} × ${i.vehiculo}`
             : t.personas(personasDeItem(i)),
-          subtotal: i.total + cargo,
+          subtotal: i.total + cargo + privada,
           incluye:  incluyeDeTour({ incluye: tour?.incluye ?? [] }, locale),
           // El carrito guarda el id de la opción («tamasopo»): se pinta su nombre en el idioma de la página.
           eleccion: (base && tour?.eleccion?.opciones.find((x) => x.id === opcionDeEleccion(base, i.eleccion)?.id)?.nombre) ?? i.eleccion,
@@ -52,6 +55,7 @@ export function ResumenCarrito({ c }: { c: CarritoCheckout }) {
               };
             }),
             ...(cargo > 0 ? [{ nombre: en ? "Transport from Ciudad Valles" : "Traslado desde Ciudad Valles", subtotal: cargo }] : []),
+            ...(privada > 0 ? [{ nombre: en ? "Private departure (2 people) · taken off your balance if someone joins" : "Salida privada (2 personas) · se descuenta del saldo si se suma alguien", subtotal: privada }] : []),
           ],
         };
       }), ...(hotelQuote?.ok ? [{

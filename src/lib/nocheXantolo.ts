@@ -25,6 +25,7 @@
  */
 
 import { MINUTOS_VALLES_XILITLA } from "./tiemposDeViaje";
+import { FACTOR_NINO } from "./ninos";
 
 /** "5:30 PM" ± minutos → "4:00 PM". Solo para las horas de esta salida. */
 function moverHora(hora: string, minutos: number): string {
@@ -106,8 +107,11 @@ export const NOCHE_XANTOLO = {
   precioAdulto: 990,
   /** De 6 a 10 años. */
   factorNinoMedio: 0.7,
-  /** Menores de 6. Los bebés menores de 3 no pagan. */
-  factorNinoChico: 0.5,
+  /**
+   * Menores de 6. Los bebés menores de 3 no pagan. 8 dic 2026, Manolo: «en
+   * todo el sitio el descuento de niño es de 30 %» → también aquí (antes 50 %).
+   */
+  factorNinoChico: FACTOR_NINO,
   horario: "de 5:30 a 11:30 PM",
   horaRecogida: RECOGIDA_NOCHE,
   regreso: REGRESO_NOCHE,

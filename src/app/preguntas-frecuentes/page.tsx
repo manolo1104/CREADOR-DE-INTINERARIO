@@ -111,7 +111,7 @@ export default function PreguntasFrecuentesPage() {
             ))}
           </div>
 
-          {/* El viaje de cada mes desde la CDMX (17 oct 2026). */}
+          {/* El viaje desde la CDMX (17 oct 2026). */}
           <TarjetaViajeCdmx origen={`preguntas-frecuentes${locale === "en" ? "-en" : ""}`} locale={locale === "en" ? "en" : "es"} className="mt-16" />
 
           {/* CTA + links internos estratégicos */}

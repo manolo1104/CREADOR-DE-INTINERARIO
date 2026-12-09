@@ -1,3 +1,4 @@
+import { PCT_NINO } from "@/lib/ninos";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { TarjetaViajeCdmx } from "@/components/viajeCdmx/TarjetaViajeCdmx";
@@ -131,7 +132,7 @@ const diasDeTour = (p: Paquete) => p.itinerario.filter((d) => d.tipo !== "salida
 // 19 nov 2026: los de tarifa PROPIA (Golondrinas) quedan fuera: esta página
 // explica la regla de «+ $250 por persona» y su «desde», que a ellos no aplica.
 // Su privado lo dicen su ficha y sus preguntas frecuentes.
-const PRIVADOS = TOURS_DB.filter((t) => t.privateAvailable && !t.privadoPropio);
+const PRIVADOS = TOURS_DB.filter((t) => t.privateAvailable && !t.privadoPropio && !t.privadoPorCotizar);
 const PRIVADO_EXTRA = `$${PRIVADO_EXTRA_POR_PERSONA.toLocaleString("es-MX")}`;
 // Cuántos son, dicho en cada idioma. Era una constante de módulo escrita solo
 // en español y se colaba tal cual dentro de la respuesta inglesa ("5 de
@@ -261,7 +262,7 @@ function preciosUI(locale: Locale) {
         },
         {
           q: "Is there a discount for children?",
-          a: `Yes. On tours priced per person, kids 4–7 pay 50 %; ages 3 and under ride free (they still take a seat); 8 and up pay the adult price. Tours with a minimum age of 8 have no child rate. The discount is applied automatically when you book online.${ninosOtraUnidad}`,
+          a: `Yes. On tours priced per person, kids 4–7 pay ${PCT_NINO} %; ages 3 and under ride free (they still take a seat); 8 and up pay the adult price. Tours with a minimum age of 8 have no child rate. The discount is applied automatically when you book online.${ninosOtraUnidad}`,
         },
         {
           q: "Can I pay by card, or do I have to pay cash?",
@@ -299,7 +300,7 @@ function preciosUI(locale: Locale) {
         },
         {
           q: "¿Hay descuento para niños?",
-          a: `Sí. En los recorridos que se cobran por persona, los niños de 4 a 7 años pagan el 50 %; los de 3 años o menos van gratis (ocupan lugar), y de 8 en adelante pagan como adulto. Los recorridos con edad mínima de 8 años no tienen tarifa de niño. El descuento se aplica automáticamente al reservar en línea.${ninosOtraUnidad}`,
+          a: `Sí. En los recorridos que se cobran por persona, los niños de 4 a 7 años pagan el ${PCT_NINO} %; los de 3 años o menos van gratis (ocupan lugar), y de 8 en adelante pagan como adulto. Los recorridos con edad mínima de 8 años no tienen tarifa de niño. El descuento se aplica automáticamente al reservar en línea.${ninosOtraUnidad}`,
         },
         {
           q: "¿Puedo pagar con tarjeta o tengo que pagar en efectivo?",
@@ -400,8 +401,8 @@ function preciosUI(locale: Locale) {
     // la Gruta sale a las 7 PM y el Amanecer a las 3 AM. La hora va aparte, en
     // `salidas`, armada del catálogo.
     notaTabla: en
-      ? `On per-person tours, kids 4–7 pay 50 % of the adult price; ages 3 and under ride free (they still take a seat); 8 and up pay the adult price.${GRUPO_TOURS.length ? ` ${lista(GRUPO_TOURS.map(nombre))}: the rate is for the whole group and each child counts as one person.` : ""} Free cancellation up to 48 h before${CON_CANCELACION_PROPIA.length ? ` (except ${lista(CON_CANCELACION_PROPIA.map(nombre))}, non-refundable)` : ""}.`
-      : `En los recorridos por persona, niños de 4 a 7 años pagan el 50 % del precio de adulto; de 3 años o menos van gratis (ocupan lugar), y de 8 en adelante pagan como adulto.${GRUPO_TOURS.length ? ` ${lista(GRUPO_TOURS.map(nombre))}: la tarifa es del grupo completo y cada niño cuenta como una persona.` : ""} Cancelación gratuita con 48 h de anticipación${CON_CANCELACION_PROPIA.length ? ` (salvo ${lista(CON_CANCELACION_PROPIA.map(nombre))}, sin reembolso)` : ""}.`,
+      ? `On per-person tours, kids 4–7 pay ${PCT_NINO} % of the adult price; ages 3 and under ride free (they still take a seat); 8 and up pay the adult price.${GRUPO_TOURS.length ? ` ${lista(GRUPO_TOURS.map(nombre))}: the rate is for the whole group and each child counts as one person.` : ""} Free cancellation up to 48 h before${CON_CANCELACION_PROPIA.length ? ` (except ${lista(CON_CANCELACION_PROPIA.map(nombre))}, non-refundable)` : ""}.`
+      : `En los recorridos por persona, niños de 4 a 7 años pagan el ${PCT_NINO} % del precio de adulto; de 3 años o menos van gratis (ocupan lugar), y de 8 en adelante pagan como adulto.${GRUPO_TOURS.length ? ` ${lista(GRUPO_TOURS.map(nombre))}: la tarifa es del grupo completo y cada niño cuenta como una persona.` : ""} Cancelación gratuita con 48 h de anticipación${CON_CANCELACION_PROPIA.length ? ` (salvo ${lista(CON_CANCELACION_PROPIA.map(nombre))}, sin reembolso)` : ""}.`,
     salidas: (en ? "Departure times and pickup: " : "Horarios y recogida: ") + excepcionesSalida(locale),
 
     paqTitulo: en ? "How much does a full trip cost?" : "¿Cuánto cuesta un viaje completo?",

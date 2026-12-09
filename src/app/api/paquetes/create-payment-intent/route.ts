@@ -7,6 +7,7 @@ import { lugaresDePaquete } from "@/lib/cupoPaquete";
 import { cabeEnCupo } from "@/lib/cupoEvento";
 import { mensajeSinCupo, pedidosSinCupo, toursDePaquete } from "@/lib/cupoTour";
 import { HABITACIONES_HOTEL } from "@/lib/habitaciones";
+import { paqueteSinHabitacion } from "@/lib/hotelPaquete";
 import { habitacionesDePaquete } from "@/lib/paquetes";
 import { computePaqueteCharge, MAX_PERSONAS_PAQUETE, pctPaqueteValido, parseEleccion } from "@/lib/paquetePricing";
 import { rateLimit } from "@/lib/rateLimit";
@@ -213,6 +214,17 @@ export async function POST(req: NextRequest) {
           { error: sinLugar.map((s) => mensajeSinCupo(s, locale === "en" ? "en" : "es")).join(" ") },
           { status: 409 },
         );
+      }
+    }
+
+    // El cuarto, contra el calendario del propio hotel (8 dic 2026,
+    // `lib/hotelPaquete.ts`): no se cobra una habitación que el hotel ya tiene
+    // ocupada alguna de esas noches. Si el hotel no contesta, no frena la venta.
+    if (!evento) {
+      const ocupado = await paqueteSinHabitacion(paquete, String(paqueteDetails.fecha), !!cobro.nocheExtra, habitacionElegida?.id, locale === "en");
+      if (ocupado) {
+        logger.warn("paquete_hotel_ocupado", { slug: paquete.slug, fecha: String(paqueteDetails.fecha), habitacion: habitacionElegida?.id ?? "cualquiera" });
+        return NextResponse.json({ error: ocupado }, { status: 409 });
       }
     }
 

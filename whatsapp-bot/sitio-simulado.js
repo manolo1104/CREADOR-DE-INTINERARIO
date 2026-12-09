@@ -11,7 +11,7 @@
 //     ({ ok, status, data }) y los mismos campos del CONTRATO bot ↔ sitio.
 //   · Ninguna cifra escrita a mano: los precios salen de data.json con las
 //     funciones de catalog.js (precio de lista o de promo según la FECHA del
-//     tour, grupo bajo el mínimo, niños al 70 / 50 %, RZR por unidad, tarifa del grupo
+//     tour, grupo bajo el mínimo, niños al 70 %, RZR por unidad, tarifa del grupo
 //     del Edén). Si el catálogo cambia, la simulación cambia sola.
 //   · Lo que el simulacro NO sabe calcular igual que el sitio lo dice en
 //     `avisos` y no lo inventa: las tarifas del hotel (no vienen en data.json)
@@ -49,7 +49,7 @@ function vigenciaBotPara(primera, hoyYmd) {
 const METODOS = new Set(["efectivo", "transferencia", "deposito", "stripe", "otro"]);
 const COBRO_REPETIDO_MS = 15 * 60 * 1000; // el sitio rechaza el mismo pago en 15 min
 const FACTOR_NINO_MEDIO = 0.7;
-const FACTOR_NINO_CHICO = 0.5;
+const FACTOR_NINO_CHICO = 0.7; // 7 dic 2026: de 4 a 7 años, 30 % de descuento (antes 0.5)
 
 const entero = (v) => Math.max(0, parseInt(v, 10) || 0);
 const mx = (n) => `$${Math.round(Number(n) || 0).toLocaleString("es-MX")}`;
@@ -211,7 +211,7 @@ function crearSitioSimulado({ hoy = () => hoyMX(), ahora = () => Date.now(), pre
       };
     }
 
-    // Regla de niños del sitio (17 nov 2026, src/lib/ninos.ts): de 4 a 7 al 50 %,
+    // Regla de niños del sitio (17 nov 2026, src/lib/ninos.ts): de 4 a 7 al 70 %,
     // bebés de 0 a 3 gratis (ocupan lugar, no cuentan para mínimo ni escalón),
     // el tramo viejo de 6 a 10 que llegue se cuenta como adulto.
     const adultos = entero(item.adultos ?? item.adults) + entero(item.ninosMid ?? item.childrenMid);
@@ -271,7 +271,7 @@ function crearSitioSimulado({ hoy = () => hoyMX(), ahora = () => Date.now(), pre
 
   // ── Un paquete del catálogo ──────────────────────────────────────
   // El precio publicado es POR PAREJA. La persona extra suma sus boletos de
-  // los tours del itinerario (en la fecha de cada día, niños al 70 / 50 %).
+  // los tours del itinerario (en la fecha de cada día, niños al 70 %).
   // ⚠️ El sitio además cobra el hotel de la 3.ª persona en adelante: esa tabla
   // no viene en data.json, así que aquí NO se suma y se avisa.
   function precioDePaquete(pq = {}) {

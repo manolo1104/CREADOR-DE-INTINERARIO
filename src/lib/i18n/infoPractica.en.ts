@@ -1,3 +1,4 @@
+import { PCT_NINO } from "@/lib/ninos";
 import type { Locale } from "./config";
 import type { FAQCategory } from "@/components/FAQAccordion";
 
@@ -53,7 +54,7 @@ const A_PIE_EN = `${HOTEL_PROPIO.metrosALasPozas} m (a ${HOTEL_PROPIO.minutosCam
  *   · decía "menores de 4 gratis, de 4 a 12 al 60 %" → `calcTourTotal`
  *     (`lib/tourBooking.ts`) cobraba 70 % de 6 a 10 años y 50 % a los menores de 6.
  *     Desde el 17 nov 2026 la regla es otra (`lib/ninos.ts`): 3 años o menos
- *     gratis (ocupan lugar), 4 a 7 el 50 %, 8 en adelante adulto.
+ *     gratis (ocupan lugar), 4 a 7 el 70 %, 8 en adelante adulto.
  */
 
 /**
@@ -802,7 +803,7 @@ const ES: InfoPracticaContent = {
           q: "¿Pueden participar niños?",
           // "En los que se cobran por persona": el Edén se cobra por grupo
           // completo y el RZR por vehículo; ahí no hay tramos de menor.
-          a: "Sí. En los recorridos que se cobran por persona, los niños de 4 a 7 años pagan el 50 % del precio de adulto; los de 3 años o menos van gratis (ocupan lugar), y de 8 en adelante pagan tarifa completa. Sin descuento de niños en los rappeles, el RZR, la Travesía del Café, El Edén en el Jardín ni la Gruta de Xilo: ahí todos pagan el precio completo. Algunos recorridos son a partir de 8 años: la ficha de cada tour lo indica.",
+          a: `Sí. En los recorridos que se cobran por persona, los niños de 4 a 7 años pagan el ${PCT_NINO} % del precio de adulto; los de 3 años o menos van gratis (ocupan lugar), y de 8 en adelante pagan tarifa completa. Sin descuento de niños en los rappeles, el RZR, la Travesía del Café, El Edén en el Jardín ni la Gruta de Xilo: ahí todos pagan el precio completo. Algunos recorridos son a partir de 8 años: la ficha de cada tour lo indica.`,
         },
         {
           q: "¿Pueden participar personas mayores?",
@@ -1424,7 +1425,7 @@ const EN: InfoPracticaContent = {
         },
         {
           q: "Can children take part?",
-          a: "Yes. On tours priced per person, kids 4–7 pay 50 % of the adult price; ages 3 and under ride free (they still take a seat); 8 and up pay the full rate. No children's discount on the rappels, the RZR, the Coffee Route, El Edén en el Jardín or the Xilo Cave: everyone pays the full price there. Some tours are for ages 8 and up: each tour page says so.",
+          a: `Yes. On tours priced per person, kids 4–7 pay ${PCT_NINO} % of the adult price; ages 3 and under ride free (they still take a seat); 8 and up pay the full rate. No children's discount on the rappels, the RZR, the Coffee Route, El Edén en el Jardín or the Xilo Cave: everyone pays the full price there. Some tours are for ages 8 and up: each tour page says so.`,
         },
         {
           q: "Can older people take part?",

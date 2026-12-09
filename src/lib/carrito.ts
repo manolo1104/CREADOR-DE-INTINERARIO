@@ -32,7 +32,7 @@ export interface CarritoItem {
   adults:        number;
   /** Tramo viejo 6–10 años al 70 %: solo carritos anteriores al 17 nov 2026 (`ninos.ts`). */
   childrenMid:   number;
-  childrenSmall: number; // 4 a 7 años → 50 %
+  childrenSmall: number; // 4 a 7 años → 70 %
   /** 3 años o menos: gratis, ocupan lugar. */
   infants?:      number;
   promoCode?:    string;

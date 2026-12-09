@@ -45,7 +45,7 @@ export const MAX_PERSONAS_PAQUETE = 12;
 
 /**
  * La escala de menores (la misma de los tours sueltos, `ninos.ts`, 17 nov
- * 2026): de 4 a 7 años pagan el 50 % (`childrenSmall`), de 8 en adelante como
+ * 2026): de 4 a 7 años pagan el 70 % (`childrenSmall`), de 8 en adelante como
  * adulto, y los bebés de 3 o menos no pagan y no se cuentan.
  * `FACTOR_NINO_MEDIO` (6–10 al 70 %) solo recalcula paquetes cobrados antes.
  */
@@ -212,7 +212,7 @@ export function computePaqueteCharge(input: {
   personas?:      unknown;
   /** 6–10 años: pagan el 70 % del boleto de tour. */
   childrenMid?:   unknown;
-  /** Menores de 6: pagan el 50 %. */
+  /** Menores de 6: pagan el 70 %. */
   childrenSmall?: unknown;
   /** Habitación Jungla, con vista a la montaña. */
   vistaMontana?:  unknown;
@@ -358,8 +358,8 @@ export function computePaqueteCharge(input: {
   // Cada boleto extra al precio del recorrido en la fecha del paquete.
   const toursPorPersona = toursDelPaquete(paquete, parseEleccion(input.tourElegido))
     .reduce((s, t) => s + precioDeFecha(t, fecha), 0);
-  // Misma escala de menores que en los tours sueltos: 70 % de 6 a 10 años y
-  // 50 % por debajo de 6.
+  // Misma escala de menores que en los tours sueltos (`ninos.ts`): 70 % de 4 a
+  // 7 años; el tramo viejo de 6 a 10, también 70 %.
   const extraTours = Math.round(
     Math.max(0, adultos - 2) * toursPorPersona +
     childrenMid   * toursPorPersona * FACTOR_NINO_MEDIO +

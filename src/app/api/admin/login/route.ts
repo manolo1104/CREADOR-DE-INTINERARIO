@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { checkCredentials, createToken } from "@/lib/admin/auth";
 import { seccionesDe } from "@/lib/admin/permisos";
+import { credencialesCreadas } from "@/lib/admin/usuariosPanel";
 import { registrarEnBitacora } from "@/lib/admin/bitacora";
 import { rateLimit } from "@/lib/rateLimit";
 
@@ -35,7 +36,8 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const usuario = await checkCredentials(username, password);
+    // Primero las cuatro personas de siempre (Railway); luego las creadas desde el panel.
+    const usuario = (await checkCredentials(username, password)) ?? (await credencialesCreadas(String(username), String(password)));
     if (!usuario) {
       fallos.set(clave, previo && previo.hasta > ahora
         ? { n: previo.n + 1, hasta: previo.hasta }

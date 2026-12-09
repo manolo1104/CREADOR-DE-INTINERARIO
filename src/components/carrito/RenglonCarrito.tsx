@@ -1,5 +1,6 @@
 "use client";
 
+import { PCT_NINO } from "@/lib/ninos";
 import Image from "next/image";
 import { Trash2, AlertCircle } from "lucide-react";
 import { personasDeItem, type CarritoItem } from "@/lib/carrito";
@@ -159,7 +160,7 @@ export function RenglonCarrito({ i, c }: { i: CarritoItem; c: CarritoCheckout })
                         // pagaba cuatro boletos completos en el carrito y solo
                         // veía la tarifa de menor si entraba por la ficha del
                         // tour. Tramos (17 nov 2026, `ninos.ts`): de 4 a 7
-                        // años al 50 %, de 0 a 3 gratis, de 8 en adelante adulto.
+                        // años al 70 %, de 0 a 3 gratis, de 8 en adelante adulto.
                         <span className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
                           {([
                             // `singular` porque con un solo acompañante se leía
@@ -170,7 +171,7 @@ export function RenglonCarrito({ i, c }: { i: CarritoItem; c: CarritoCheckout })
                             ...((i.childrenMid ?? 0) > 0
                               ? [{ campo: "childrenMid" as const, etiqueta: locale === "en" ? "kids 6–10" : "niños de 6 a 10", singular: locale === "en" ? "kid 6–10" : "niño de 6 a 10", nota: "70 %" }]
                               : []),
-                            { campo: "childrenSmall" as const, etiqueta: t.ninos4a7, singular: t.nino4a7, nota: "50 %" },
+                            { campo: "childrenSmall" as const, etiqueta: t.ninos4a7, singular: t.nino4a7, nota: `${PCT_NINO} %` },
                             { campo: "infants"       as const, etiqueta: t.bebes,    singular: t.bebe,    nota: t.gratis },
                           ])
                             // El buceo en Media Luna es solo para adultos y el

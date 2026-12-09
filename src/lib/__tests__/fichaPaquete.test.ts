@@ -41,7 +41,9 @@ describe("construirFicha", () => {
     for (const d of f.destacados) expect(diasConTour.has(d.dia)).toBe(true);
     for (const x of f.paradas.filter((y) => !y.base)) expect(diasConTour.has(x.dia)).toBe(true);
     expect(f.destacados.length).toBeGreaterThan(0);
-    expect(f.destacados.length).toBeLessThanOrEqual(6);
+    // Sin tope (8 dic 2026): se enseñan TODOS los lugares, y el número que se
+    // anuncia es el de las tarjetas.
+    expect(f.destinos).toBe(f.destacados.length);
   });
 
   it.each(SLUGS_FICHA)("%s: las comidas de cada día salen del incluye del tour", (slug) => {
@@ -63,5 +65,16 @@ describe("construirFicha", () => {
 
   it("los paquetes de evento no tienen ficha genérica", () => {
     expect(construirFicha("xantolo-2026", "es")).toBeNull();
+  });
+
+  it("lista todos los lugares, también los que no tienen página de destino", () => {
+    const n = (slug: string) => construirFicha(slug, "es")!.destacados.map((d) => d.nombre);
+    expect(n("gran-huasteca")).toEqual(expect.arrayContaining([
+      "Cueva de las Quilas", "Sótano de las Huahuas", "Cascada El Meco", "Mirador Panorámico del Meco", "Cascada El Salto",
+    ]));
+    expect(construirFicha("gran-huasteca", "es")!.destinos).toBe(10);
+    expect(construirFicha("odisea-huasteca", "es")!.destinos).toBe(12);
+    expect(n("odisea-huasteca")).toContain("Cascadas de Micos");
+    expect(construirFicha("gran-huasteca", "en")!.destinos).toBe(10);
   });
 });

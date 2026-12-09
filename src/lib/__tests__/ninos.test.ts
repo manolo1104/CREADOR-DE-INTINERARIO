@@ -1,5 +1,6 @@
 // La regla de niños de Manolo (17 nov 2026, «en todos lados»): 3 años o menos
-// gratis, de 4 a 7 el 50 %, de 8 en adelante adulto. Los ejemplos en pesos
+// gratis, de 4 a 7 el 70 % (30 % de descuento desde el 7 dic 2026; antes 50 %),
+// de 8 en adelante adulto. Los ejemplos en pesos
 // del plan aprobado, por tipo de recorrido.
 import { describe, expect, it } from "vitest";
 import { computeTourCharge } from "@/lib/tourPricing";
@@ -11,13 +12,18 @@ import { REGLA_NINOS, lugaresQueOcupan, personasQuePagan, precioNino, textoNinos
 
 const FECHA = "2026-12-12"; // sin promo de temporada
 const tamul = () => tourEnFecha(TOURS_DB.find((t) => t.slug === "expedicion-tamul")!, FECHA);
+// Lo que paga cada uno cuando pagan 3 (el escalón por tamaño de grupo no es de
+// esta regla: se lee del motor para que la prueba solo mida la de niños).
+const porCabezaDe3 = () => totalRecorrido(tamul(), 3, 0, 0) / 3;
+const dosAdultosYNina = () => porCabezaDe3() * 2 + precioNino(porCabezaDe3());
 
-describe("regla de niños: ≤3 gratis, 4–7 al 50 %, 8+ adulto", () => {
-  it("Tamul: 2 adultos + niña de 5 + bebé de 2 = $3,750 (antes $4,500); anticipo $1,125", () => {
-    // Pagan 3 → escalón de 3 ($1,500 por cabeza); la niña $750; el bebé $0.
+describe("regla de niños: ≤3 gratis, 4–7 al 70 %, 8+ adulto", () => {
+  it("Tamul: 2 adultos + niña de 5 + bebé de 2 = 2 adultos + el 70 % de uno; el bebé $0; anticipo 30 %", () => {
+    // Pagan 3 → escalón de 3; la niña el 70 % de ese precio por cabeza; el bebé $0.
     const c = computeTourCharge({ tourSlug: "expedicion-tamul", adults: 2, childrenMid: 0, childrenSmall: 1, infants: 1, tourDate: FECHA, pct: 30 });
-    expect(c?.total).toBe(3750);
-    expect(c?.charge).toBe(1125);
+    expect(c?.total).toBe(dosAdultosYNina());
+    expect(c?.charge).toBe(Math.round(dosAdultosYNina() * 0.3));
+    expect(precioNino(porCabezaDe3())).toBe(Math.round(porCabezaDe3() * 0.7));
   });
 
   it("el bebé no mueve el escalón por tamaño de grupo", () => {
@@ -47,21 +53,22 @@ describe("regla de niños: ≤3 gratis, 4–7 al 50 %, 8+ adulto", () => {
 
   it("panel y cotización del bot cobran lo mismo que la web", () => {
     const linea = { tourSlug: "expedicion-tamul", tourName: "", tourDate: FECHA, adults: 2, childrenMid: 0, childrenSmall: 1, infants: 1, subtotal: 0 };
-    // El panel no lleva promo: escalón de 3 = $1,500.
-    expect(calcTourLine(linea)).toBe(3750);
-    expect(subtotalPanel(linea)).toBe(3750);
+    // El panel no lleva promo: el mismo escalón de 3.
+    expect(calcTourLine(linea)).toBe(dosAdultosYNina());
+    expect(subtotalPanel(linea)).toBe(dosAdultosYNina());
   });
 
   it("los registros viejos con el tramo de 6 a 10 se siguen leyendo al 70 %", () => {
-    expect(totalRecorrido(tamul(), 2, 1, 0)).toBe(1500 * 2 + 1050);
+    expect(totalRecorrido(tamul(), 2, 1, 0)).toBe(1550 * 2 + 1085); // 3 personas: precio base (escala del 7 dic 2026)
   });
 
   it("utilidades: quién paga, quién ocupa lugar y cómo se dice", () => {
     expect(personasQuePagan(2, 1)).toBe(3);
     expect(lugaresQueOcupan(2, 1, 1)).toBe(4);
-    expect(precioNino(1550)).toBe(775);
+    expect(precioNino(1550)).toBe(1085);
+    expect(precioNino(1000)).toBe(700);
     expect(textoNinos(1, 2)).toBe("1 niño de 4 a 7, 2 bebés (gratis)");
-    expect(REGLA_NINOS.es).toMatch(/4 a 7 años pagan el 50 %.*3 años o menos van gratis.*8 en adelante/);
+    expect(REGLA_NINOS.es).toMatch(/4 a 7 años pagan el 70 %.*3 años o menos van gratis.*8 en adelante/);
   });
 });
 
@@ -88,7 +95,7 @@ describe("sin descuento de menores (sinDescuentoNinos)", () => {
     expect(calcTourLine(l)).toBe(2700);
     expect(subtotalPanel(l as Parameters<typeof subtotalPanel>[0])).toBe(2700);
   });
-  it("Tamul (Expedición) conserva el 50 %", () => {
+  it("Tamul (Expedición) conserva el descuento de niños (70 %)", () => {
     expect(totalRecorrido(tamul(), 2, 0, 1)).toBeLessThan(totalRecorrido(tamul(), 3, 0, 0));
   });
 });

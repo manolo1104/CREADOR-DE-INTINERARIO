@@ -179,7 +179,7 @@ export function getXilitlaOValles(locale: Locale): XilitlaOVallesContent {
       btnPaquete: "Package with lodging in Xilitla",
       btnValles: "Tours from Ciudad Valles",
 
-      tarjetaTitulo: "Coming from Mexico City? The monthly trip stays in Xilitla and takes you to Tamul",
+      tarjetaTitulo: "Coming from Mexico City? Our long-weekend trip stays in Xilitla and takes you to Tamul",
 
       faqTitulo: "Frequently asked questions",
       faqs: [
@@ -280,7 +280,7 @@ export function getXilitlaOValles(locale: Locale): XilitlaOVallesContent {
     btnPaquete: "Paquete con hospedaje en Xilitla",
     btnValles: "Tours desde Ciudad Valles",
 
-    tarjetaTitulo: "¿Sales de la CDMX? El viaje del mes duerme en Xilitla y te lleva a Tamul",
+    tarjetaTitulo: "¿Sales de la CDMX? El viaje de puente duerme en Xilitla y te lleva a Tamul",
 
     faqTitulo: "Preguntas frecuentes",
     faqs: [

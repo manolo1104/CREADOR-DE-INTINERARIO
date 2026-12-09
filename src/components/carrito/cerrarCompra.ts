@@ -85,6 +85,11 @@ export async function cerrarCompraCarrito({ cobro, datos, locale, onListo, irA, 
           ...cobro.lineItems
             .filter((l) => (l.cargoValles ?? 0) > 0)
             .map((l) => `🚐 SE HOSPEDA EN CIUDAD VALLES: traslado cobrado +$${(l.cargoValles ?? 0).toLocaleString("es-MX")} en ${l.tourName.split("—")[0].trim()} (${l.tourDate}).`),
+          // Dos personas que abrieron la salida (política del 7 dic 2026): el
+          // equipo tiene que confirmarles un día antes cómo quedó.
+          ...cobro.lineItems
+            .filter((l) => (l.cargoSalidaPrivada ?? 0) > 0)
+            .map((l) => `🔒 SALIDA PRIVADA DE 2: cargo cobrado +$${(l.cargoSalidaPrivada ?? 0).toLocaleString("es-MX")} en ${l.tourName.split("—")[0].trim()} (${l.tourDate}). Si se suma alguien, convertir en compartida (se resta del saldo). Confirmar al cliente un día antes a las 8 pm.`),
           cobro.hospedaje
             ? t.notas.hospedaje(cobro.hospedaje.habitacion, cobro.hospedaje.noches, cobro.hospedaje.huespedes, datos.checkin || "", datos.checkout || "")
             : null,

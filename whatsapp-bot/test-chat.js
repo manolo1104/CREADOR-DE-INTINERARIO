@@ -118,11 +118,11 @@ async function run() {
   const rafting = findTour("rafting-rio-tampaon");
   const rzrTour = findTour("rzr-xilitla");
 
-  console.log("calcPrecio (por persona, niños al 70 / 50 %):");
+  console.log("calcPrecio (por persona, niños al 70 %):");
   const pl = precioLista(meco);
   ok(calcPrecio(pl, 2, 0, 0).total === pl * 2, `Meco 2 adultos = 2 × ${pl}`);
   ok(calcPrecio(pl, 2, 1, 0).total === pl * 2 + Math.round(pl * 0.7), "2 adultos + 1 niño (6-10) = 70 %");
-  ok(calcPrecio(pl, 1, 0, 1).total === pl + Math.round(pl * 0.5), "1 adulto + 1 menor de 6 = 50 %");
+  ok(calcPrecio(pl, 1, 0, 1).total === pl + Math.round(pl * 0.7), "1 adulto + 1 niño de 4 a 7 = 70 %");
 
   console.log("recomendarLocal:");
   ok(recomendarLocal({ intereses: ["aventura extrema"], actividad: "intenso", destino: "rzr por xilitla" })[0].slug === "rzr-xilitla", "destino RZR explícito → RZR primero");

@@ -146,7 +146,7 @@ export function getToursValles(locale: Locale): ToursVallesContent {
       ],
       llegarGuia: "Full guide: getting here, where to stay and where to eat →",
 
-      tarjetaTitulo: "Coming from Mexico City? Tamul is included in the monthly trip",
+      tarjetaTitulo: "Coming from Mexico City? Tamul is included in our long-weekend trip",
 
       faqTitulo: "Frequently asked questions",
       faqs: [
@@ -234,7 +234,7 @@ export function getToursValles(locale: Locale): ToursVallesContent {
     ],
     llegarGuia: "Guía completa: cómo llegar, dónde dormir y dónde comer →",
 
-    tarjetaTitulo: "¿Sales de la CDMX? Tamul va incluido en el viaje del mes",
+    tarjetaTitulo: "¿Sales de la CDMX? Tamul va incluido en el viaje de puente",
 
     faqTitulo: "Preguntas frecuentes",
     // FAQ local: texto plano reutilizado tal cual en el FAQPage JSON-LD. Las

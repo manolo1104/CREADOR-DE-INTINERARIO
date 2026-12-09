@@ -1,9 +1,11 @@
 "use client";
 
+import { PCT_NINO } from "@/lib/ninos";
 import { useState } from "react";
 import { X, Plus, Check, BedDouble, ChevronRight, ChevronLeft, Pencil, EyeOff, MapPin } from "lucide-react";
 import { TOURS_LISTA, tourPorNombre, cargoVallesDe, extraDeEleccion, opcionDeEleccion } from "@/lib/tours";
 import { ID_TRASLADO_VALLES } from "@/lib/tourPricing";
+import { ID_SALIDA_PRIVADA, PERSONAS_SALIDA_PRIVADA } from "@/lib/precios/reglas";
 import ExtrasEditor from "@/components/admin/ExtrasEditor";
 import DescuentoEditor from "@/components/admin/DescuentoEditor";
 import { montoDescuento, type Descuento, type EventoDescuento, type TipoDescuento } from "@/lib/admin/descuento";
@@ -26,7 +28,7 @@ export interface LineItem {
   adults:        number;
   /** Tramo viejo 6–10 años al 70 %: solo reservas anteriores al 17 nov 2026 (`ninos.ts`). */
   childrenMid:   number;
-  /** 4 a 7 años → 50 %. */
+  /** 4 a 7 años → 70 %. */
   childrenSmall: number;
   /** 0 a 3 años → gratis; ocupan lugar pero no cuentan para el mínimo ni el escalón. */
   infants?:      number;
@@ -57,7 +59,7 @@ export interface LineItem {
 }
 
 import {
-  SLUG_PERSONALIZADO, esLineaPersonalizada, addOnsDeTour, cantidadAddOn, calcAddOnsLinea, calcTourLine, calcPackageLine,
+  SLUG_PERSONALIZADO, esLineaPersonalizada, addOnsDeTour, cantidadAddOn, calcAddOnsLinea, calcTourLine, calcPackageLine, tieneSalidaPrivada,
 } from "@/lib/admin/lineasPrecio";
 // Viven en lib/admin/lineasPrecio (16 nov 2026) para que el servidor arme el
 // mismo PDF que el panel; se reexportan aquí para no tocar a quien las importa.
@@ -394,7 +396,7 @@ export function ConceptoPersonalizado(
       </div>
       <p className="text-[10px] font-dm text-[#8a6a1a]/70">
         Este nombre y este precio son los que verá el cliente. Los niños pagan lo mismo que en
-        cualquier recorrido: 50 % de 4 a 7 años; los bebés de 0 a 3 van gratis.
+        cualquier recorrido: {PCT_NINO} % de 4 a 7 años; los bebés de 0 a 3 van gratis.
       </p>
     </div>
   );
@@ -602,6 +604,73 @@ export function TrasladoVallesLinea({ line, onChange }: {
     <div className={`flex items-start gap-2 rounded-sm p-2.5 border ${tiene ? "border-[#a86814]/35 bg-[#a86814]/10" : "border-[#1B4332]/12 bg-white"}`}>
       {texto}
     </div>
+  );
+}
+
+/**
+ * Pone o quita el cargo de salida privada (dos personas que abren la salida,
+ * política del 7 dic 2026). Solo hace algo en los recorridos que lo llevan.
+ */
+export function conSalidaPrivada(l: LineItem, abre: boolean): LineItem {
+  const cargo = TOURS_LISTA.find(t => t.slug === l.tourSlug)?.cargoSalidaPrivada ?? 0;
+  const tiene = tieneSalidaPrivada(l);
+  if (abre === tiene || (abre && cargo <= 0)) return l;
+  const resto = (l.addOns ?? []).filter(a => a.id !== ID_SALIDA_PRIVADA);
+  const addOns = abre
+    ? [...resto, { id: ID_SALIDA_PRIVADA, nombre: "Salida privada (2 personas)", cantidad: 1, precio: cargo, subtotal: cargo }]
+    : resto;
+  const nueva = { ...l, addOns: addOns.length ? addOns : undefined };
+  return { ...nueva, subtotal: calcTourLine(nueva) };
+}
+
+/**
+ * El cargo de salida privada en un renglón del panel. Sin marcar: la casilla
+ * «abren la salida». Marcado: lo cobrado y el botón «Se sumó alguien:
+ * convertir en compartida», que lo resta del total (y del saldo).
+ */
+export function SalidaPrivadaLinea({ line, onChange }: {
+  line:     LineItem;
+  onChange: (linea: LineItem, convertida?: boolean) => void;
+}) {
+  const cargo = TOURS_LISTA.find(t => t.slug === line.tourSlug)?.cargoSalidaPrivada ?? 0;
+  const pagan = (line.adults || 0) + (line.childrenMid ?? 0) + (line.childrenSmall ?? 0);
+  const tiene = tieneSalidaPrivada(line);
+  if (cargo <= 0 || (pagan !== PERSONAS_SALIDA_PRIVADA && !tiene)) return null;
+  if (tiene && pagan !== PERSONAS_SALIDA_PRIVADA) {
+    return (
+      <div className="flex items-start gap-2 rounded-sm border border-[#1B4332]/12 bg-white p-2.5">
+        <span className="font-dm text-[11px] text-[#1B4332]/70">
+          Ya no son 2 personas: el cargo de salida privada dejó de aplicar.{" "}
+          <button type="button" onClick={() => onChange(conSalidaPrivada(line, false), true)} className="underline text-[#7a4b0e]">Quitar la marca</button>
+        </span>
+      </div>
+    );
+  }
+  return tiene ? (
+    <div className="rounded-sm border border-[#a86814]/35 bg-[#a86814]/10 p-2.5">
+      <span className="block font-dm text-xs font-medium text-[#1B4332]">Salida privada de 2 personas: +{fmx(cargo)} por grupo</span>
+      <span className="block font-dm text-[10px] text-[#1B4332]/55">
+        Abrieron la salida. Confírmales un día antes a las 8 pm si quedó privada o compartida.
+      </span>
+      <button
+        type="button"
+        onClick={() => onChange(conSalidaPrivada(line, false), true)}
+        className="mt-2 inline-flex min-h-[36px] items-center rounded-sm border border-[#1B4332]/30 bg-white px-3 font-dm text-[11px] font-medium text-[#1B4332] hover:bg-[#1B4332]/5"
+      >
+        Se sumó alguien: convertir en compartida (−{fmx(cargo)} del saldo)
+      </button>
+    </div>
+  ) : (
+    <label className="flex cursor-pointer items-start gap-2 rounded-sm border border-[#a86814]/30 bg-[#a86814]/5 p-2.5">
+      <input type="checkbox" checked={false} onChange={() => onChange(conSalidaPrivada(line, true))}
+        className="mt-0.5 h-4 w-4 flex-shrink-0 accent-[#7a4b0e]" />
+      <span className="min-w-0">
+        <span className="block font-dm text-xs font-medium text-[#1B4332]">Son 2 y abren la salida: +{fmx(cargo)} de salida privada</span>
+        <span className="block font-dm text-[10px] text-[#1B4332]/50">
+          Por grupo, no por persona. Márcalo solo si no hay nadie más ese día en este recorrido; si se suman a una salida con gente, no lleva cargo.
+        </span>
+      </span>
+    </label>
   );
 }
 
@@ -971,7 +1040,7 @@ export function ReservaModal({ title, form, setForm, onSave, onClose, saving, pr
                               </div>
                             </div>
                             <div className="grid grid-cols-2 gap-2">
-                              {/* Regla del 17 nov 2026 (`ninos.ts`): de 4 a 7 al 50 %, de 0 a 3
+                              {/* Regla del 17 nov 2026 (`ninos.ts`): de 4 a 7 al 70 %, de 0 a 3
                                   gratis, de 8 en adelante adulto. El tramo viejo de 6 a 10 solo
                                   se enseña si la reserva ya lo trae, para poder bajarlo a 0. */}
                               {(line.childrenMid ?? 0) > 0 && (
@@ -982,7 +1051,7 @@ export function ReservaModal({ title, form, setForm, onSave, onClose, saving, pr
                                 </div>
                               )}
                               <div>
-                                <label className="block text-[9px] tracking-[2px] uppercase text-[#1B4332]/50 font-dm mb-1 truncate" title="4 a 7 años — 50 % del adulto">Niños 4–7 (50 %)</label>
+                                <label className="block text-[9px] tracking-[2px] uppercase text-[#1B4332]/50 font-dm mb-1 truncate" title={`4 a 7 años — ${PCT_NINO} % del adulto`}>Niños 4–7 ({PCT_NINO} %)</label>
                                 <input type="number" min={0} max={12} value={line.childrenSmall}
                                   onChange={e => updateLine(i, "childrenSmall", Number(e.target.value))} className={inputCls} />
                               </div>
@@ -1019,6 +1088,21 @@ export function ReservaModal({ title, form, setForm, onSave, onClose, saving, pr
                             onChange={nueva => setForm(f => ({
                               ...f,
                               lines: f.lines.map((x, idx) => idx === i ? nueva : x),
+                            }))}
+                          />
+                        )}
+                        {/* Política del 7 dic 2026: dos personas que abren la salida.
+                            «Convertir en compartida» quita el cargo (baja el total y
+                            el saldo) y lo deja anotado en las notas de la reserva. */}
+                        {line.tourSlug && (
+                          <SalidaPrivadaLinea
+                            line={line}
+                            onChange={(nueva, convertida) => setForm(f => ({
+                              ...f,
+                              lines: f.lines.map((x, idx) => idx === i ? nueva : x),
+                              ...(convertida ? {
+                                notes: [f.notes, `🔓 ${new Date().toLocaleDateString("es-MX", { day: "numeric", month: "short", year: "numeric" })}: salida privada de 2 convertida en COMPARTIDA (${line.tourName || line.tourSlug}, ${line.tourDate || "sin fecha"}); se restó el cargo de salida privada del saldo.`].filter(Boolean).join("\n"),
+                              } : {}),
                             }))}
                           />
                         )}

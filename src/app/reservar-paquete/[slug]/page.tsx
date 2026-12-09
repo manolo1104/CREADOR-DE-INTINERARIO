@@ -183,7 +183,7 @@ export default function ReservarPaquetePage() {
   const [fecha, setFecha]       = useState(base?.evento?.fecha ?? "");
   const [personas, setPersonas] = useState(2);            // adultos
   const [childrenMid,   setChildrenMid]   = useState(0);  // 6–10 años → 70 %
-  const [childrenSmall, setChildrenSmall] = useState(0);  // menores de 6 → 50 %
+  const [childrenSmall, setChildrenSmall] = useState(0);  // menores de 6 → 70 %
   const [vistaMontana,  setVistaMontana]  = useState(false);
   // ⚠️ Cuando el cliente ya eligió habitación concreta, MANDA ella: la vista y
   // la tarifa salen de ese cuarto, no de la casilla de arriba. Si aún no elige,

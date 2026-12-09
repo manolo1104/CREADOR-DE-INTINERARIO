@@ -17,20 +17,24 @@ import {
 import { diaMX, fechaLarga, fechaLargaEn, pesos, pesosEn, rangoLargo, rangoLargoEn, saldoVence } from "./precio";
 import type { SalidaVista } from "./salidas";
 import {
-  ANTICIPO_PCT, CAMBIO_SOLO_DIAS_ANTES, CORTE_DIAS_ANTES, CUARTOS, HORA_CITA, HORA_SALIDA, INCLUYE, LIDER_PERSONAS, PUNTO_SALIDA, QUE_LLEVAR,
-  SUPLEMENTO_PRIVADO, VIAJE_NOMBRE, VIAJE_RUTA, mensajeWhatsApp, type Cuarto,
+  ANTICIPO_PCT, CAMBIO_SOLO_DIAS_ANTES, CORTE_DIAS_ANTES, CUARTOS, DESAYUNOS, DIA_CITA, DIAS, ESPERA_OTRAS_FECHAS, ITINERARIO, DURACION_TEXTO, HORA_CITA, HORA_LLEGADA, HORA_REGRESO, NOCHES_TEXTO, diaDeCita, HORA_SALIDA, INCLUYE, LIDER_PERSONAS, PUNTO_SALIDA, QUE_LLEVAR,
+  SALIDA_TEXTO, SUPLEMENTO_PRIVADO, VIAJE_NOMBRE, VIAJE_RUTA, mensajeWhatsApp, type Cuarto,
 } from "./config";
-import { INCLUYE_EN, QUE_LLEVAR_EN, VIAJE_NOMBRE_EN, VIAJE_RUTA_EN, mensajeWhatsAppEn } from "./en";
+import { DURACION_TEXTO_EN, INCLUYE_EN, QUE_LLEVAR_EN, VIAJE_NOMBRE_EN, VIAJE_RUTA_EN, mensajeWhatsAppEn } from "./en";
 import { metaDe } from "@/lib/admin/reserva";
+import { AUTOBUS_CDMX } from "@/lib/ciudadesOrigen";
+import { TOUR_MECO, TOUR_SURREALISTA, TOUR_TAMUL } from "./seo";
 
 const URL_VIAJE = `${BASE}${VIAJE_RUTA}`;
 const wa = (texto: string) => `https://wa.me/${WA}?text=${encodeURIComponent(texto)}`;
 const nombrePila = (n: string) => escapeHtml((n || "").trim().split(/\s+/)[0] || "");
 
-function puntoDeSalida(en = false): string {
+/** El día de la cita sale de la FECHA de la salida: jueves, o miércoles en Semana Santa. */
+function puntoDeSalida(en = false, fechaSalida?: string): string {
+  const dia = fechaSalida ? diaDeCita(fechaSalida, en) : (en ? "Thursday" : DIA_CITA);
   return en
-    ? `Angel of Independence · meet Friday at ${HORA_CITA}, we leave at midnight (${HORA_SALIDA})`
-    : `${escapeHtml(PUNTO_SALIDA.nombre)} · cita el viernes a las ${HORA_CITA}, salida a la medianoche (${HORA_SALIDA})`;
+    ? `Angel of Independence · meet ${dia} at ${HORA_CITA}, we leave at midnight (${HORA_SALIDA})`
+    : `${escapeHtml(PUNTO_SALIDA.nombre)} · cita el ${dia} a las ${HORA_CITA}, salida a la medianoche (${HORA_SALIDA})`;
 }
 
 async function salidaDe(r: TourBooking): Promise<SalidaGrupal | null> {
@@ -73,7 +77,8 @@ export async function correoConfirmacion(reservaId: string): Promise<void> {
       filaDato(en ? "Dates" : "Fechas", fechas),
       filaDato(en ? "Travelers" : "Viajeros", en ? `${r.adults} ${r.adults === 1 ? "person" : "people"}` : `${r.adults} persona${r.adults === 1 ? "" : "s"}`),
       filaDato(en ? "Room" : "Cuarto", cuartoTexto),
-      filaDato(en ? "Departure" : "Salida", puntoDeSalida(en)),
+      filaDato(en ? "Departure" : "Salida", puntoDeSalida(en, s.fechaSalida)),
+      filaDato(en ? "Return" : "Regreso", en ? `${fechaLargaEn(s.fechaRegreso)} · arrival at the Angel around ${HORA_REGRESO}` : `${fechaLarga(s.fechaRegreso)} · llegada al Ángel alrededor de las ${HORA_REGRESO}`),
     ].join("")),
     barra(en ? "Your payment" : "Tu pago"),
     tabla([
@@ -187,6 +192,152 @@ export async function correoListaEspera(e: ListaEspera, s: SalidaGrupal, disponi
   return true;
 }
 
+/** Lo que arma `correoInvitacionFechas`, aparte del envío para poder previsualizarlo. */
+export function invitacionFechas(nombre: string, email: string, salidas: SalidaVista[]): { subject: string; htmlContent: string; textContent: string } | null {
+  const abiertas = salidas.filter((x) => x.estado === "preventa" || x.estado === "disponible" || x.estado === "ultimos");
+  if (!abiertas.length) return null;
+  const desde = Math.min(...abiertas.map((x) => x.precioVigente));
+  const liga = (f?: string) => `${URL_VIAJE}?${f ? `fecha=${f}&` : ""}utm_source=lista-espera&utm_medium=email&utm_campaign=gran-huasteca-cdmx#fechas`;
+  const pila = nombrePila(nombre);
+  const cuerpo = [
+    titulo(`${pila ? `${pila}, ya` : "Ya"} hay fechas.`),
+    parrafo(`Te anotaste en la lista de espera del viaje a la Huasteca desde la CDMX, y te avisamos antes que a nadie: abrimos <strong>${abiertas.length === 1 ? "una fecha" : `${abiertas.length} fechas`}</strong>.`),
+    parrafo(`El viaje cambió y queremos decírtelo claro: ya no es de un fin de semana. Ahora son <strong>${DURACION_TEXTO}</strong>, con tres recorridos de día completo: Las Pozas y la Ruta Surrealista, la cascada de Tamul y las Cascadas del Meco.`),
+    barra(abiertas.length === 1 ? "La fecha abierta" : "Las fechas abiertas"),
+    tabla(abiertas.map((x, i) => filaDato(
+      `<a href="${liga(x.fechaSalida)}" style="color:${C.verde};">${rangoLargo(x.fechaSalida, x.fechaRegreso)}</a>`,
+      `Quedan ${x.disponibles} de ${x.capacidad} lugares`, i === 0,
+    )).join("")),
+    nota(`Cada salida lleva máximo ${abiertas[0].capacidad} viajeros. La cita es a las ${HORA_CITA} del primer día en el Ángel de la Independencia: viajas de noche, despiertas en Xilitla y regresas el último día alrededor de las ${HORA_REGRESO}. Son puentes: casi no pides vacaciones.`),
+    barra("Precio por persona, todo incluido"),
+    tabla([
+      filaDato(CUARTOS.compartido.es.titulo, pesos(desde), true),
+      filaDato(CUARTOS.privado.es.titulo, pesos(desde + SUPLEMENTO_PRIVADO)),
+    ].join("")),
+    nota(`Apartas con el ${ANTICIPO_PCT} % (${pesos(Math.round(desde * ANTICIPO_PCT / 100))}) y pagas el resto ${CORTE_DIAS_ANTES} días antes de salir. Si la salida no junta el grupo, eliges otra fecha o te devolvemos el 100 %.`),
+    barra("Qué incluye"),
+    parrafo([
+      "Transporte redondo desde el Ángel, en Urvan con conductor",
+      `${NOCHES_TEXTO} en el Hotel Paraíso Encantado, en Xilitla`,
+      `${DESAYUNOS} desayunos en El Papán Huasteco`,
+      "Ruta Surrealista, Expedición Tamul y Cascadas del Meco, con guía y entradas",
+    ].map((x) => `✓ ${escapeHtml(x)}`).join("<br>"), "18px 0 0 0"),
+    boton(liga(), "Ver fechas y apartar mi lugar", "dorado"),
+    bajoBoton("Te avisamos a toda la lista a la vez: el lugar es de quien aparte primero."),
+    boton(wa(mensajeWhatsApp()), "Preguntar por WhatsApp", "whatsapp"),
+  ].join("");
+  const fechasTexto = abiertas.map((x) => `${rangoLargo(x.fechaSalida, x.fechaRegreso)} (quedan ${x.disponibles})`).join("; ");
+  return {
+    subject: `Ya hay fechas · ${VIAJE_NOMBRE} · ${DURACION_TEXTO}`,
+    htmlContent: shellCorreo({
+      locale: "es", preheader: `Te avisamos primero: ${abiertas.length === 1 ? "abrió una fecha" : `abrieron ${abiertas.length} fechas`} desde ${pesos(desde)}`,
+      eyebrow: VIAJE_NOMBRE, h1a: "Ya hay", h1b: "fechas", entradilla: `${DURACION_TEXTO}, todo incluido`,
+      cuerpo, paraBaja: email, origen: "Te llega porque te anotaste en la lista de espera del viaje.",
+    }),
+    textContent: `Ya hay fechas del ${VIAJE_NOMBRE} (${DURACION_TEXTO}): ${fechasTexto}. Desde ${pesos(desde)} por persona. Aparta aquí: ${liga()}`,
+  };
+}
+
+/**
+ * La invitación a la lista de espera cuando abren fechas (8 dic 2026): TODAS
+ * las fechas abiertas en un solo correo, y dicho con todas sus letras que el
+ * viaje cambió de 2 a 4 días. Solo si no se dio de baja.
+ */
+export async function correoInvitacionFechas(e: Pick<ListaEspera, "nombre" | "email">, salidas: SalidaVista[]): Promise<boolean> {
+  if (await estaDeBaja(e.email)) return false;
+  const c = invitacionFechas(e.nombre, e.email, salidas);
+  if (!c) return false;
+  await sendBrevoEmail({ to: [{ email: e.email, name: e.nombre }], ...c });
+  return true;
+}
+
+/**
+ * La secuencia para quien ya recibió las fechas y no ha apartado (9 dic 2026).
+ * Tres correos, cada uno con UNA idea y el mismo botón:
+ *  1. (día 3)  Cómo son los 4 días, día por día.
+ *  2. (día 7)  Las cuentas: por tu cuenta o con el viaje, y qué pasa si algo cambia.
+ *  3. (día 14) Cómo van las fechas, con los lugares reales, y despedida.
+ * Solo datos de la base y de `config.ts`; se corta sola si aparta o se da de baja.
+ */
+export function seguimientoViaje(paso: 1 | 2 | 3, nombre: string, email: string, salidas: SalidaVista[]): { subject: string; htmlContent: string; textContent: string } | null {
+  const abiertas = salidas.filter((x) => x.estado === "preventa" || x.estado === "disponible" || x.estado === "ultimos");
+  if (!abiertas.length) return null;
+  const desde = Math.min(...abiertas.map((x) => x.precioVigente));
+  const liga = `${URL_VIAJE}?utm_source=lista-espera&utm_medium=email&utm_campaign=gran-huasteca-cdmx-seguimiento-${paso}#fechas`;
+  const pila = nombrePila(nombre);
+  const hola = (frase: string) => titulo(pila ? `${pila}, ${frase}` : `${frase[0].toUpperCase()}${frase.slice(1)}`);
+  const fechasTabla = barra("Fechas abiertas") + tabla(abiertas.map((x, i) => filaDato(
+    rangoLargo(x.fechaSalida, x.fechaRegreso), `Quedan ${x.disponibles} de ${x.capacidad} lugares`, i === 0,
+  )).join(""));
+  const botones = boton(liga, "Ver fechas y apartar", "dorado")
+    + bajoBoton(`Apartas con el ${ANTICIPO_PCT} %: ${pesos(Math.round(desde * ANTICIPO_PCT / 100))} por persona.`)
+    + boton(wa(mensajeWhatsApp()), "Preguntar por WhatsApp", "whatsapp");
+
+  let subject: string, h1a: string, h1b: string, entradilla: string, cuerpo: string, texto: string;
+  if (paso === 1) {
+    subject = `Así son tus ${DIAS} días en la Huasteca · ${VIAJE_NOMBRE}`;
+    h1a = "Día"; h1b = "por día"; entradilla = `${DURACION_TEXTO}, sin manejar`;
+    cuerpo = [
+      hola("así se viven los 4 días."),
+      parrafo(`Llegas al Ángel de la Independencia a las ${HORA_CITA}, duermes en el camino y despiertas en Xilitla. De ahí en adelante no organizas nada.`),
+      ...ITINERARIO.map((d) => barra(`Día ${d.dia} · ${d.diaSemana}`) + parrafo(`<strong>${escapeHtml(d.titulo)}.</strong> ${escapeHtml(d.momentos.filter((m) => m.incluido).slice(-3).map((m) => m.texto).join(" "))}`, "16px 0 0 0")),
+      nota(`Duermes las ${NOCHES_TEXTO} en el Hotel Paraíso Encantado, que es nuestro, a 5 minutos caminando de Las Pozas. Los ${DESAYUNOS} desayunos van incluidos.`),
+      fechasTabla, botones,
+    ].join("");
+    texto = `Así son los ${DIAS} días del ${VIAJE_NOMBRE}: ${ITINERARIO.map((d) => `día ${d.dia}, ${d.titulo}`).join("; ")}.`;
+  } else if (paso === 2) {
+    const busMin = AUTOBUS_CDMX.min * 2, busMax = AUTOBUS_CDMX.max * 2;
+    const tours = TOUR_SURREALISTA.precio + TOUR_TAMUL.precio + TOUR_MECO.precio;
+    subject = `¿Por tu cuenta o con el viaje? Las cuentas · ${VIAJE_NOMBRE}`;
+    h1a = "Las"; h1b = "cuentas"; entradilla = "Por tu cuenta o con el viaje";
+    cuerpo = [
+      hola("hicimos las cuentas por ti."),
+      parrafo("Ir a la Huasteca desde la CDMX por tu cuenta se puede. Esto es lo que cuesta por persona, con precios de lista:"),
+      tabla([
+        filaDato("Autobús redondo CDMX–Xilitla", `${pesos(busMin)} a ${pesos(busMax)}`, true),
+        filaDato("Los 3 recorridos con guía", pesos(tours)),
+        filaDato("Suma, sin hotel ni desayunos", `${pesos(busMin + tours)} a ${pesos(busMax + tours)}`),
+        filaDato(`${VIAJE_NOMBRE}, con todo`, pesos(desde)),
+      ].join("")),
+      nota(`A la suma de arriba le faltan ${NOCHES_TEXTO} de hotel, ${DESAYUNOS} desayunos y los traslados a cada recorrido. El viaje ya los trae, y sales del Ángel en vez de la terminal.`),
+      barra("Y si algo cambia"),
+      parrafo([
+        `Apartas con el ${ANTICIPO_PCT} % y pagas el resto ${CORTE_DIAS_ANTES} días antes de salir.`,
+        "Si la salida no junta el grupo, eliges otra fecha o te devolvemos el 100 %.",
+        "Si no puedes ir, pasas tu anticipo a otra fecha o le cedes tu lugar a alguien, sin costo.",
+      ].map((x) => `✓ ${escapeHtml(x)}`).join("<br>"), "18px 0 0 0"),
+      fechasTabla, botones,
+    ].join("");
+    texto = `Por tu cuenta, autobús y 3 recorridos suman ${pesos(busMin + tours)} a ${pesos(busMax + tours)} sin hotel. El viaje cuesta ${pesos(desde)} con todo.`;
+  } else {
+    const cierra = abiertas[0];
+    subject = `Cómo van las fechas · ${VIAJE_NOMBRE}`;
+    h1a = "Cómo van"; h1b = "las fechas"; entradilla = "El último aviso de esta serie";
+    cuerpo = [
+      hola("así van las fechas hoy."),
+      parrafo("Es el último correo que te mandamos sobre estas salidas. Los lugares de abajo son los que quedan en este momento; cada salida es una sola camioneta y no se agregan lugares."),
+      fechasTabla,
+      nota(`La salida del ${rangoLargo(cierra.fechaSalida, cierra.fechaRegreso)} se puede apartar hasta el ${diaMX(cierra.fechaCorte)}.`),
+      botones,
+      parrafo(`¿Ninguna fecha te acomoda? Contesta este correo con el mes que prefieres: lo tomamos en cuenta para abrir las siguientes.`),
+    ].join("");
+    texto = `Así van las fechas: ${abiertas.map((x) => `${rangoLargo(x.fechaSalida, x.fechaRegreso)} (quedan ${x.disponibles})`).join("; ")}.`;
+  }
+  return {
+    subject,
+    htmlContent: shellCorreo({ locale: "es", preheader: texto.slice(0, 110), eyebrow: VIAJE_NOMBRE, h1a, h1b, entradilla, cuerpo, paraBaja: email, origen: "Te llega porque pediste información del viaje desde la CDMX." }),
+    textContent: `${texto} ${liga}`,
+  };
+}
+
+export async function correoSeguimiento(paso: 1 | 2 | 3, e: Pick<ListaEspera, "nombre" | "email">, salidas: SalidaVista[]): Promise<boolean> {
+  if (await estaDeBaja(e.email)) return false;
+  const c = seguimientoViaje(paso, e.nombre, e.email, salidas);
+  if (!c) return false;
+  await sendBrevoEmail({ to: [{ email: e.email, ...(e.nombre ? { name: e.nombre } : {}) }], ...c });
+  return true;
+}
+
 /**
  * La información del viaje, al momento, para quien dejó su correo en el popup
  * (17 oct 2026): las fechas abiertas con sus lugares, el precio por cuarto, lo
@@ -206,8 +357,8 @@ export async function correoInfoViaje(email: string, locale: "es" | "en", salida
   const cuerpo = [
     titulo(en ? "Here's the Mexico City trip." : "Aquí está el viaje desde la CDMX."),
     parrafo(en
-      ? "Leave the Angel of Independence on Friday at midnight, wake up in Xilitla, and be back at the Angel on Monday at 6:00 am, in time for work."
-      : "Sales del Ángel de la Independencia el viernes a la medianoche, despiertas en Xilitla y estás de vuelta en el Ángel el lunes a las 6:00 am, a tiempo para trabajar."),
+      ? `Leave the Angel of Independence late Thursday night (meet at 11:30 pm) and wake up in Xilitla: ${DURACION_TEXTO_EN}, three full-day tours, and back at the Angel on Monday around ${HORA_REGRESO}. Departures are on long weekends, so you only take Friday off.`
+      : `Sales del Ángel de la Independencia ${SALIDA_TEXTO} y despiertas en Xilitla: ${DURACION_TEXTO}, tres recorridos de día completo y de vuelta en el Ángel el lunes alrededor de las ${HORA_REGRESO}. Sale en puentes: solo pides el viernes.`),
     abiertas.length
       ? barra(en ? "Next dates" : "Próximas salidas") + tabla(abiertas.map((x, i) => filaDato(rango(x), en ? `${x.disponibles} of ${x.capacidad} spots left` : `Quedan ${x.disponibles} de ${x.capacidad} lugares`, i === 0)).join(""))
       : "",
@@ -234,7 +385,7 @@ export async function correoInfoViaje(email: string, locale: "es" | "en", salida
       eyebrow: en ? VIAJE_NOMBRE_EN : VIAJE_NOMBRE,
       h1a: en ? "The Huasteca" : "La Huasteca",
       h1b: en ? "from Mexico City" : "desde la CDMX",
-      entradilla: en ? "A weekend, all included" : "Un fin de semana, todo incluido",
+      entradilla: en ? `${DURACION_TEXTO_EN}, all included` : `${DURACION_TEXTO}, todo incluido`,
       cuerpo,
       paraBaja: email,
       origen: en ? "You get this because you asked for the trip details on our website." : "Te llega porque pediste la información del viaje en nuestra página.",
@@ -289,12 +440,13 @@ export async function correoSobrecupo(reservaId: string): Promise<void> {
   );
 }
 
-export async function correoNuevoEnEspera(e: ListaEspera, s: SalidaGrupal | null): Promise<void> {
+export async function correoNuevoEnEspera(e: ListaEspera, s: SalidaGrupal | null, preferencia = ""): Promise<void> {
   const tel = telefonoWhatsapp(e.whatsapp);
   await alEquipo(
     `Lista de espera · ${VIAJE_NOMBRE}${s ? ` · ${rangoLargo(s.fechaSalida, s.fechaRegreso)}` : " · siguiente fecha"}`,
     "Lista de espera",
     parrafo(`${escapeHtml(e.nombre)} (${escapeHtml(e.email)}${e.whatsapp ? `, ${escapeHtml(e.whatsapp)}` : ""}) quiere ${e.personas} lugar${e.personas === 1 ? "" : "es"} ${s ? `en el viaje del ${rangoLargo(s.fechaSalida, s.fechaRegreso)}` : "en la siguiente fecha que abra"}.`) +
+    (e.salidaId === ESPERA_OTRAS_FECHAS ? nota(`Busca OTRA fecha, no las que están abiertas.${preferencia ? ` Le acomoda: «${escapeHtml(preferencia)}».` : " No dijo cuál."}`) : "") +
     (tel ? boton(`https://wa.me/${tel}`, "Escribirle por WhatsApp", "whatsapp") : ""),
   );
 }

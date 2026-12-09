@@ -42,6 +42,7 @@
  * párrafo con título en negritas (corto) o como sección H2 (completo).
  */
 
+import { PCT_NINO } from "@/lib/ninos";
 import {
   TOURS_DB,
   cargoVallesDe,
@@ -63,7 +64,8 @@ import { rangoGrupo, rangoPorPersona, recogenEnValles } from "@/lib/catalogoResu
 import { urlBlog } from "@/lib/blogDestinoMap";
 import { prisma } from "@/lib/prisma";
 import { PAQUETES_DB, precioVisible, type Paquete } from "@/lib/paquetes";
-import { NOCHES_TEXTO, REGRESO_TEXTO, VIAJE_RUTA } from "@/lib/viajeCdmx/config";
+import { DURACION_TEXTO, NOCHES_TEXTO, REGRESO_TEXTO, SALIDA_TEXTO, VIAJE_RUTA } from "@/lib/viajeCdmx/config";
+import { DURACION_TEXTO_EN, REGRESO_TEXTO_EN } from "@/lib/viajeCdmx/en";
 import { DESTINOS_DB } from "@/lib/destinos";
 import { fechaInicioTexto } from "@/lib/temporada";
 import { ANTICIPO_PCT } from "@/lib/carrito";
@@ -304,7 +306,7 @@ function reserva(locale: Locale): Bloque {
 - Cancellation: free up to 48 hours before the tour (full refund). If we cancel for safety (storm, weather alert, unsafe river or closed site), you choose a full refund or free rescheduling. The water's color isn't guaranteed: it depends on the river and the weather.${cancelacionPropia(locale)}
 - Departures and pickup: ${excepcionesSalida(locale)}${excepcionesCiudadUnica(locale)} The night before, between 8 and 9 PM, the guide sends the exact pickup time on WhatsApp.
 - Prices are in Mexican pesos (MXN) and per person${otras ? ` (except — ${otras})` : ""}.
-  On per-person tours, kids 4–7 pay 50 %; ages 3 and under ride free (they still take a seat); 8 and up pay the adult price. No children's discount on the rappels, the RZR, the Coffee Route, El Edén en el Jardín or the Xilo Cave: everyone pays the full price there.`,
+  On per-person tours, kids 4–7 pay ${PCT_NINO} %; ages 3 and under ride free (they still take a seat); 8 and up pay the adult price. No children's discount on the rappels, the RZR, the Coffee Route, El Edén en el Jardín or the Xilo Cave: everyone pays the full price there.`,
     };
   }
   return {
@@ -314,7 +316,7 @@ function reserva(locale: Locale): Bloque {
 - Reserva: en línea con pago seguro (Stripe) o por WhatsApp. Cualquier reserva (paquetes incluidos) se aparta con el ${ANTICIPO_PCT} %; el saldo se liquida el día del tour.
 - Cancelación: gratuita hasta 48 horas antes del tour (reembolso completo). Si cancelamos nosotros por seguridad (tormenta, alerta meteorológica, río no seguro o paraje cerrado), eliges reembolso completo o reagendar sin costo. El color del agua no se garantiza: depende del río y del clima.${cancelacionPropia(locale)}
 - Salidas y recogida: ${excepcionesSalida(locale)}${excepcionesCiudadUnica(locale)} La noche anterior, entre 8 y 9 PM, el guía manda por WhatsApp la hora exacta de recogida.
-- Precios en pesos mexicanos (MXN) y por persona${otras ? ` (salvo — ${otras})` : ""}. En los recorridos por persona, niños de 4 a 7 años pagan el 50 %; de 3 años o menos van gratis (ocupan lugar), y de 8 en adelante pagan como adulto. Sin descuento de niños en los rappeles, el RZR, la Travesía del Café, El Edén en el Jardín ni la Gruta de Xilo: ahí todos pagan el precio completo.`,
+- Precios en pesos mexicanos (MXN) y por persona${otras ? ` (salvo — ${otras})` : ""}. En los recorridos por persona, niños de 4 a 7 años pagan el ${PCT_NINO} %; de 3 años o menos van gratis (ocupan lugar), y de 8 en adelante pagan como adulto. Sin descuento de niños en los rappeles, el RZR, la Travesía del Café, El Edén en el Jardín ni la Gruta de Xilo: ahí todos pagan el precio completo.`,
   };
 }
 
@@ -365,9 +367,10 @@ and ahead of the spring crowds, is ${fechaInicioTexto("en")} through December.`,
 const COMO_LLEGAR: Record<Locale, Bloque> = {
   es: {
     titulo: "Cómo llegar a Xilitla desde la Ciudad de México",
-    cuerpo: `- Sin manejar ni organizar nada: nuestro viaje grupal de cada mes sale del Ángel de la
-  Independencia el viernes a la medianoche e incluye transporte redondo, ${NOCHES_TEXTO} de hotel en
-  Xilitla, desayunos, Las Pozas y la cascada de Tamul con guía; regresas ${REGRESO_TEXTO}: ${SITE}${VIAJE_RUTA}
+    cuerpo: `- Sin manejar ni organizar nada: nuestro viaje grupal sale en puentes con lunes festivo y en
+  Semana Santa del Ángel de la Independencia, ${SALIDA_TEXTO}, e incluye transporte redondo,
+  ${NOCHES_TEXTO} de hotel en Xilitla, desayunos y tres recorridos con guía (Las Pozas, la cascada de
+  Tamul y las Cascadas del Meco); regresas ${REGRESO_TEXTO}: ${SITE}${VIAJE_RUTA}
 - En autobús (lo más práctico para los paquetes): salida nocturna desde la ${AUTOBUS_CDMX.terminal}
   alrededor de las ${AUTOBUS_CDMX.hora} (líneas Servicios Coordinados / ETN), llegada a Xilitla cerca de
   las ${AUTOBUS_CDMX.llega}. Tarifa aproximada $${AUTOBUS_CDMX.min}–$${AUTOBUS_CDMX.max} MXN por persona y trayecto. Boletos: https://coordinados.conectagfa.com.mx/
@@ -570,7 +573,7 @@ function notaUnidadPaquetes(paquetes: Paquete[], locale: Locale): string {
   // Las reglas de gente extra son las del motor (`computePaqueteCharge` en
   // `paquetePricing.ts`): no cotiza con menos de 2 adultos; cada persona arriba
   // de la pareja suma un boleto de cada tour (escala de niños del 17 nov 2026:
-  // 3 años o menos gratis, 4 a 7 el 50 %, 8 en adelante adulto), y el hotel
+  // 3 años o menos gratis, 4 a 7 el 70 %, 8 en adelante adulto), y el hotel
   // extra depende de cuántos duermen en cada habitación.
   // 🔴 Decía "desde la tercera persona se suma su lugar para dormir y un boleto
   // de cada tour": la 4.ª persona NO suma hotel (la tarifa de 3 y de 4 es la
@@ -579,8 +582,8 @@ function notaUnidadPaquetes(paquetes: Paquete[], locale: Locale): string {
   // del hotel a propósito: la tabla de tarifas no se exporta y copiarla aquí es
   // como se desfasó este archivo la primera vez.
   const base = en
-    ? `a package is not sold to fewer than 2 adults; from the third traveler on you add one ticket per tour (50 % of it for kids 4–7, free for ages 3 and under, full price from 8) and, depending on how many share each room, a hotel charge the booking engine calculates.`
-    : `el paquete no se vende a menos de 2 adultos; desde la tercera persona se suma un boleto de cada tour (50 % de 4 a 7 años, gratis de 3 años o menos y completo desde los 8) y, según cuántos duerman por habitación, un cargo de hotel que el motor calcula al reservar.`;
+    ? `a package is not sold to fewer than 2 adults; from the third traveler on you add one ticket per tour (${PCT_NINO} % of it for kids 4–7, free for ages 3 and under, full price from 8) and, depending on how many share each room, a hotel charge the booking engine calculates.`
+    : `el paquete no se vende a menos de 2 adultos; desde la tercera persona se suma un boleto de cada tour (${PCT_NINO} % de 4 a 7 años, gratis de 3 años o menos y completo desde los 8) y, según cuántos duerman por habitación, un cargo de hotel que el motor calcula al reservar.`;
   const mayus = (s: string) => `${s.charAt(0).toUpperCase()}${s.slice(1)}`;
   // "Cada importe de los paquetes" y no "de arriba": en /llms.txt esta nota va
   // en el preámbulo, ANTES de la lista; en la versión completa, después.
@@ -767,7 +770,7 @@ ${full
 - [All destinations (${DESTINOS_DB.length} entries)](${SITE}/en/destinos)
 - [Book a tour (online booking engine)](${SITE}/en/reservar)
 - [Packages with accommodation](${SITE}/en/paquetes)
-- [Huasteca Potosina from Mexico City: monthly small-group trip](${SITE}/en/huasteca-potosina-from-mexico-city): leaves the Angel of Independence on Friday at midnight, back Monday 6 am; transport, a night in Xilitla, breakfasts, Las Pozas and Tamul; dates and price updated live
+- [Huasteca Potosina from Mexico City: small-group trip on long weekends](${SITE}/en/huasteca-potosina-from-mexico-city): ${DURACION_TEXTO_EN}; leaves the Angel of Independence on Thursday at midnight and comes back ${REGRESO_TEXTO_EN}; transport, hotel in Xilitla, breakfasts, Las Pozas, Tamul and the Meco waterfalls; dates and price updated live
 - [Practical travel information](${SITE}/en/info-practica): airports, driving times, when to go, what to pack
 ${desde.join("\n")}
 - [Things to do in Huasteca Potosina: activities by type](${SITE}/en/que-hacer-en-la-huasteca-potosina)
@@ -804,7 +807,7 @@ ${full
 - [Todos los destinos (${DESTINOS_DB.length} fichas)](${SITE}/destinos)
 - [Reservar un tour (motor de reservas)](${SITE}/reservar)
 - [Paquetes con hospedaje](${SITE}/paquetes)
-- [Viaje a la Huasteca Potosina desde CDMX](${SITE}${VIAJE_RUTA}): salida grupal mensual desde el Ángel de la Independencia, todo incluido (transporte, ${NOCHES_TEXTO} en Xilitla, desayunos, Las Pozas y Tamul); fechas, lugares y precio al día
+- [Viaje a la Huasteca Potosina desde CDMX](${SITE}${VIAJE_RUTA}): salida grupal en puentes desde el Ángel de la Independencia, ${DURACION_TEXTO}, todo incluido (transporte, ${NOCHES_TEXTO} en Xilitla, desayunos, Las Pozas, Tamul y el Meco); fechas, lugares y precio al día
 - [¿Xilitla o Ciudad Valles? Dónde hospedarte](${SITE}/xilitla-o-ciudad-valles): tiempos desde cada base y qué tours recogen en cada una
 - [Tours y paquetes en Xilitla](${SITE}/tours-en-xilitla)
 - [Tours con salida desde Ciudad Valles](${SITE}/tours-en-ciudad-valles)
@@ -950,7 +953,7 @@ manda la de aquí.`,
  */
 function bloqueViajeCdmx(texto: string | null | undefined, locale: Locale): Bloque | null {
   if (!texto) return null;
-  return { titulo: locale === "en" ? "Monthly group trip from Mexico City" : "Viaje grupal mensual desde la Ciudad de México", cuerpo: texto };
+  return { titulo: locale === "en" ? "Group trip from Mexico City, on long weekends" : "Viaje grupal desde la Ciudad de México, en puentes", cuerpo: texto };
 }
 
 /**
@@ -1070,6 +1073,11 @@ export function buildLlmsFullTxt(locale: Locale = "es", blog: BlogLlms[] = [], v
           return en
             ? `A private version is available: ${mxn(p.precio)} for ${p.personas} ${p.personas === 1 ? "person" : "people"}${extra ? `, plus ${extra} per additional person` : ""}.`
             : `Versión privada disponible: ${mxn(p.precio)} para ${p.personas} ${p.personas === 1 ? "persona" : "personas"}${extra ? `, más ${extra} por cada persona adicional` : ""}.`;
+        }
+        if (p.tipo === "cotizar") {
+          return en
+            ? "A private version is available; it has no published price and is quoted on WhatsApp."
+            : "Versión privada disponible; no tiene precio publicado y se cotiza por WhatsApp.";
         }
         return en
           ? `A private version is available: the regular price plus ${mxn(PRIVADO_EXTRA_POR_PERSONA)} per person.`

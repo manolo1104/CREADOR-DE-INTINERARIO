@@ -408,7 +408,7 @@ export default function DestinosPage() {
           </ul>
         </section>
 
-        {/* El viaje de cada mes desde la CDMX: estaba arriba de todo; ahora
+        {/* El viaje desde la CDMX: estaba arriba de todo; ahora
             después de la información (auditoría, 20 nov 2026). */}
         <div className="max-w-4xl mx-auto px-6 pb-14">
           <TarjetaViajeCdmx origen={`destinos${en ? "-en" : ""}`} locale={en ? "en" : "es"} />

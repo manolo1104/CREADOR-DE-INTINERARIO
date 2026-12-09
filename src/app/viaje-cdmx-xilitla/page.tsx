@@ -5,7 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import type { LucideIcon } from "lucide-react";
 import {
-  Bus, BedDouble, Coffee, Waves, Landmark, ShieldCheck, Check, MapPin, Clock, Star, X, Route, UserRound, MessageCircle,
+  Bus, BedDouble, Coffee, Waves, Landmark, Droplets, ShieldCheck, Check, MapPin, Clock, Star, X, Route, UserRound, MessageCircle,
 } from "lucide-react";
 import { waLink } from "@/lib/whatsapp";
 import { tiempoDesde } from "@/lib/tiemposDeViaje";
@@ -18,13 +18,13 @@ import { logger } from "@/lib/logger";
 import { salidasPublicas, pruebaSocial, type SalidaVista } from "@/lib/viajeCdmx/salidas";
 import { diaMX, diaMXEn, fechaLarga, fechaLargaEn, pesos, pesosEn, rangoCorto, rangoCortoEn, rangoLargo, rangoLargoEn } from "@/lib/viajeCdmx/precio";
 import {
-  ANTICIPO_PCT, CORTE_DIAS_ANTES, CUARTOS, DESAYUNOS, DIAS, HORA_CITA, HORA_LLEGADA, HORA_REGRESO, HORA_SALIDA, HORA_SALIDA_REGRESO,
+  ANTICIPO_PCT, CORTE_DIAS_ANTES, CUARTOS, DESAYUNOS, DIAS, DURACION_TEXTO, HORA_CITA, HORA_LLEGADA, HORA_REGRESO, HORA_SALIDA, HORA_SALIDA_REGRESO,
   INCLUIDO, INCLUYE, ITINERARIO, LIDER_PERSONAS, NO_INCLUYE, NOCHES_CUALES, NOCHES_TEXTO, PUNTO_SALIDA, QUE_LLEVAR, REGRESO_TEXTO,
   SALIDA_TEXTO, SUPLEMENTO_PRIVADO, VIAJE_NOMBRE, VIAJE_RUTA, mensajeWhatsApp, politicas, preguntasFrecuentes, seguridad,
   type Incluido, type Locale, type PreguntaFrecuente,
 } from "@/lib/viajeCdmx/config";
 import {
-  INCLUIDO_EN, INCLUYE_EN, ITINERARIO_EN, NOCHES_TEXTO_EN, NO_INCLUYE_EN, QUE_LLEVAR_EN, REGRESO_TEXTO_EN, VIAJE_NOMBRE_EN, VIAJE_RUTA_EN,
+  DURACION_TEXTO_EN, INCLUIDO_EN, INCLUYE_EN, ITINERARIO_EN, NOCHES_TEXTO_EN, NO_INCLUYE_EN, QUE_LLEVAR_EN, REGRESO_TEXTO_EN, VIAJE_NOMBRE_EN, VIAJE_RUTA_EN,
   mensajeWhatsAppEn,
 } from "@/lib/viajeCdmx/en";
 import {
@@ -43,8 +43,9 @@ import { ResenaOriginal } from "@/components/ResenaOriginal";
 import { resenasRealesPara } from "@/lib/i18n/resenasReales.en";
 
 /**
- * /viaje-cdmx-xilitla y /en/huasteca-potosina-from-mexico-city — la salida
- * grupal mensual desde CDMX (15 oct 2026; en inglés desde el 16 oct).
+ * /viaje-cdmx-xilitla y /en/huasteca-potosina-from-mexico-city — el viaje en
+ * grupo desde CDMX (15 oct 2026; en inglés desde el 16 oct). Desde el 8 dic
+ * 2026 es «Gran Huasteca desde CDMX»: 4 días y 3 noches, en puentes.
  *
  * 🔴 Siempre en vivo, sin caché: los lugares y el precio de cada fecha salen
  * de la base en cada visita, y la preventa termina a una hora fija. Con ISR la
@@ -100,18 +101,18 @@ export async function generateMetadata(): Promise<Metadata> {
   const alternates = { languages: { "es-MX": URL_ES, en: URL_EN, "x-default": URL_ES } };
 
   if (locale === "en") {
-    const title = "Huasteca Potosina from Mexico City · Weekend Trip to Xilitla";
+    const title = `Huasteca Potosina from Mexico City · ${DIAS}-Day Trip to Xilitla`;
     const description =
       // ≤160 caracteres (auditoría 10 nov 2026: medía 180 y Google la cortaba).
-      `Small-group weekend trip from Mexico City: transport, a night in Xilitla, breakfasts, Las Pozas and Tamul waterfall. ` +
-      (desde ? `From ${pesosEn(desde)} (≈${enDolares(desde, usd)}).` : `Monthly departures; book with ${ANTICIPO_PCT}%.`);
+      `${DIAS}-day small-group trip from Mexico City: transport, ${NOCHES_TEXTO_EN} in Xilitla, breakfasts, Las Pozas, Tamul and Meco. ` +
+      (desde ? `From ${pesosEn(desde)} (≈${enDolares(desde, usd)}).` : `Long-weekend departures; book with ${ANTICIPO_PCT}%.`);
     return {
       title,
       description,
       alternates: { canonical: URL_EN, ...alternates },
       openGraph: {
-        title: "Huasteca Potosina from Mexico City: a weekend, all included",
-        description: `Monthly small-group trip from the Angel of Independence · transport, ${NOCHES_TEXTO_EN} in Xilitla, ${DESAYUNOS} breakfasts, Tamul and Las Pozas. Back on Monday at ${HORA_REGRESO}.`,
+        title: `Huasteca Potosina from Mexico City: ${DIAS} days, all included`,
+        description: `Small-group trip from the Angel of Independence, on long weekends · transport, ${NOCHES_TEXTO_EN} in Xilitla, ${DESAYUNOS} breakfasts, Las Pozas, Tamul and Meco. Daytime ride back on Monday, arriving around ${HORA_REGRESO}.`,
         url: URL_EN,
         siteName: "Huasteca Potosina Tours",
         locale: "en_US",
@@ -127,8 +128,9 @@ export async function generateMetadata(): Promise<Metadata> {
   // Pozas son lo que el viaje tiene y la competencia de Ciudad Valles no.
   const title = "Viaje a la Huasteca Potosina desde CDMX · Tamul y Las Pozas";
   const description =
-    `Tour de fin de semana desde la CDMX, todo incluido: transporte, ${NOCHES_TEXTO} en Xilitla, desayunos, ` +
-    `Las Pozas y Tamul con guía. ${desde ? `Desde ${pesos(desde)} por persona.` : `Sale cada mes del Ángel; apartas con el ${ANTICIPO_PCT} %.`}`;
+    // ≤160 caracteres en las dos variantes (con precio y sin fechas).
+    `Viaje de ${DIAS} días desde la CDMX, todo incluido: transporte, ${NOCHES_TEXTO} en Xilitla, desayunos, ` +
+    `Las Pozas, Tamul y el Meco. ${desde ? `Desde ${pesos(desde)} por persona.` : `Sale en puentes; apartas con el ${ANTICIPO_PCT} %.`}`;
   return {
     title,
     description,
@@ -137,8 +139,8 @@ export async function generateMetadata(): Promise<Metadata> {
     // la guarda y una cifra vieja ahí sería urgencia falsa). Por eso aquí NO va
     // `images`: en Next 14 lo de la página le gana al archivo.
     openGraph: {
-      title: "Fin de semana en la Huasteca Potosina desde CDMX, todo incluido",
-      description: `Salida grupal cada mes del Ángel de la Independencia · transporte, ${NOCHES_TEXTO} en Xilitla, ${DESAYUNOS} desayunos, Tamul y Las Pozas. De vuelta el lunes a las ${HORA_REGRESO}.`,
+      title: `${DIAS} días en la Huasteca Potosina desde CDMX, todo incluido`,
+      description: `Viaje en grupo pequeño desde el Ángel de la Independencia, en puentes · transporte, ${NOCHES_TEXTO} en Xilitla, ${DESAYUNOS} desayunos, Las Pozas, Tamul y el Meco. Regreso de día, el lunes: llegas alrededor de las ${HORA_REGRESO}.`,
       url: URL_ES,
       siteName: "Tours Huasteca Potosina",
       locale: "es_MX",
@@ -148,7 +150,7 @@ export async function generateMetadata(): Promise<Metadata> {
     // 🔴 Indexable SIEMPRE, también sin fechas (16 oct 2026). Antes salía con
     // noindex mientras no hubiera fecha publicada, y eso la escondía justo
     // mientras Google y las IA deciden qué recomendar para «huasteca potosina
-    // desde cdmx». Es un producto de cada mes: sin fecha, la página explica el
+    // desde cdmx». Sale en cada puente: sin fecha, la página explica el
     // viaje y junta la lista de espera, que también es una venta.
   };
 }
@@ -174,11 +176,11 @@ function esquema(salidas: SalidaVista[], faqs: PreguntaFrecuente[], locale: Loca
     seller: ORG_REF,
   }));
   const nombre = en
-    ? "Huasteca Potosina from Mexico City: monthly small-group trip to Xilitla"
-    : "Viaje a la Huasteca Potosina desde CDMX: salida grupal mensual a Xilitla";
+    ? `Huasteca Potosina from Mexico City: ${DIAS}-day small-group trip to Xilitla`
+    : `Viaje a la Huasteca Potosina desde CDMX: ${DIAS} días en grupo pequeño, con base en Xilitla`;
   const descripcion = en
-    ? `Monthly weekend trip from the Angel of Independence (Mexico City) to Xilitla, in the Huasteca Potosina, San Luis Potosí: round-trip transport in a Nissan Urvan, ${NOCHES_TEXTO_EN} at Hotel Paraíso Encantado, ${DESAYUNOS} breakfasts at El Papán Huasteco, the Surrealist Route with Edward James's Las Pozas and the Tamul Expedition to Tamul waterfall. Guided in Spanish with basic English.`
-    : `Viaje de fin de semana, cada mes, desde el Ángel de la Independencia (Ciudad de México) a Xilitla, en la Huasteca Potosina, San Luis Potosí: transporte redondo en Urvan, ${NOCHES_TEXTO} en el Hotel Paraíso Encantado, ${DESAYUNOS} desayunos en El Papán Huasteco, la Ruta Surrealista con Las Pozas de Edward James y la Expedición Tamul a la cascada de Tamul.`;
+    ? `${DURACION_TEXTO_EN} from the Angel of Independence (Mexico City) to Xilitla, in the Huasteca Potosina, San Luis Potosí, on long weekends with a Monday holiday and at Easter: round-trip transport in a Nissan Urvan, ${NOCHES_TEXTO_EN} at Hotel Paraíso Encantado, ${DESAYUNOS} breakfasts at El Papán Huasteco and three guided tours: the Surrealist Route with Edward James's Las Pozas, the Tamul Expedition to Tamul waterfall and the Meco Waterfalls with El Salto. Guided in Spanish with basic English.`
+    : `Viaje de ${DURACION_TEXTO} desde el Ángel de la Independencia (Ciudad de México) a Xilitla, en la Huasteca Potosina, San Luis Potosí, en puentes con lunes festivo y en Semana Santa: transporte redondo en Urvan, ${NOCHES_TEXTO} en el Hotel Paraíso Encantado, ${DESAYUNOS} desayunos en El Papán Huasteco y tres recorridos con guía: la Ruta Surrealista con Las Pozas de Edward James, la Expedición Tamul a la cascada de Tamul y las Cascadas del Meco con El Salto.`;
   return {
     "@context": "https://schema.org",
     "@graph": [
@@ -236,7 +238,7 @@ function esquema(salidas: SalidaVista[], faqs: PreguntaFrecuente[], locale: Loca
 }
 
 const ICONO: Record<Incluido["icono"], LucideIcon> = {
-  bus: Bus, cama: BedDouble, desayuno: Coffee, pozas: Landmark, tamul: Waves, escudo: ShieldCheck,
+  bus: Bus, cama: BedDouble, desayuno: Coffee, pozas: Landmark, tamul: Waves, meco: Droplets, escudo: ShieldCheck,
 };
 const ICONO_SEGURIDAD: Record<ReturnType<typeof seguridad>[number]["icono"], LucideIcon> = {
   ruta: Route, camioneta: Bus, conductor: UserRound, seguro: ShieldCheck, horario: Clock, contacto: MessageCircle,
@@ -251,16 +253,18 @@ const HOTEL_FOTOS = [
   { src: "/imagenes/papan-huasteco/platillos.jpg", es: "Platillos huastecos de El Papán Huasteco", en: "Huastec dishes at El Papán Huasteco" },
 ];
 
-/** La galería: lo mejor de los dos recorridos, sin repetir lo que ya salió arriba. */
+/** La galería: lo mejor de los tres recorridos, sin repetir lo que ya salió arriba. Doce fotos: llenan la rejilla de 3 columnas. */
 const GALERIA = [
   { src: "/imagenes/tours/tamul/grupo-frente-a-tamul.jpg", es: "Un grupo de viajeros frente a la cascada de Tamul", en: "A group of travelers in front of Tamul waterfall" },
   { src: "/imagenes/tours/tamul/canoas-guerra-de-agua.jpg", es: "Guerra de agua entre canoas en el río Tampaón", en: "A water fight between canoes on the Tampaón River" },
   { src: "/imagenes/tours/edward-james/las-pozas-poza-bajo-la-cascada.jpg", es: "Poza bajo una cascada entre las esculturas de Las Pozas", en: "A pool under a waterfall among the sculptures of Las Pozas" },
+  { src: "/imagenes/tours/meco/meco-cascadas-desde-arriba.jpg", es: "Las caídas escalonadas de la cascada del Meco, vistas desde arriba", en: "The stepped falls of Meco waterfall, seen from above" },
   { src: "/imagenes/tours/tamul/cueva-del-agua-poza-azul.jpg", es: "La poza azul de la Cueva del Agua", en: "The blue pool of the Cueva del Agua" },
   { src: "/imagenes/tours/edward-james/las-pozas-manos-gigantes.jpg", es: "Las manos gigantes de concreto en Las Pozas", en: "The giant concrete hands at Las Pozas" },
   { src: "/imagenes/tours/tamul/viajera-frente-a-tamul.jpg", es: "Viajera con chaleco frente a la cascada de Tamul", en: "A traveler in a life jacket in front of Tamul waterfall" },
   { src: "/imagenes/tours/edward-james/nacimiento-huichihuayan-agua-cristalina.jpg", es: "Nadando en el agua cristalina del Nacimiento de Huichihuayán", en: "Swimming in the clear water of the Huichihuayán spring" },
   { src: "/imagenes/castillo-de-la-salud/hero.jpg", es: "Pareja entre los muros de colores del Castillo de la Salud", en: "A couple among the colorful walls of the Castillo de la Salud" },
+  { src: "/imagenes/cascada-el-salto/hero.jpg", es: "La cascada El Salto al atardecer, con pasarelas de madera junto a las pozas", en: "El Salto waterfall at sunset, with wooden walkways beside the pools" },
   { src: "/imagenes/tours/tamul/asomado-al-sotano-huahuas.jpg", es: "Viajero asomado al Sótano de las Huahuas", en: "A traveler looking into the Sótano de las Huahuas" },
   { src: "/imagenes/tours/edward-james/las-pozas-esculturas-azules.jpg", es: "Esculturas de columnas azules en Las Pozas", en: "Blue-column sculptures at Las Pozas" },
 ];
@@ -268,9 +272,9 @@ const GALERIA = [
 /** Los textos de la página que no son del viaje en sí (títulos, etiquetas, botones). */
 const P = {
   es: {
-    eyebrow: "Salida grupal cada mes · a Xilitla, SLP",
+    eyebrow: `${VIAJE_NOMBRE} · ${DURACION_TEXTO}`,
     h1: <>La Huasteca Potosina desde CDMX, <em className="text-dorado">todo incluido</em></>,
-    intro: `Sales ${SALIDA_TEXTO} del Ángel de la Independencia y despiertas en Xilitla. ${NOCHES_TEXTO} en el Hotel Paraíso Encantado, ${DESAYUNOS} desayunos en El Papán Huasteco, la Ruta Surrealista con Las Pozas de Edward James y la Expedición Tamul. Regresas ${REGRESO_TEXTO}.`,
+    intro: `Sales ${SALIDA_TEXTO} del Ángel de la Independencia y despiertas en Xilitla. ${NOCHES_TEXTO} en el Hotel Paraíso Encantado, ${DESAYUNOS} desayunos en El Papán Huasteco y tres recorridos con guía: Las Pozas de Edward James, la cascada de Tamul y las Cascadas del Meco. Sale en puentes: solo pides un día de vacaciones, el viernes.`,
     proxima: "Próxima salida",
     quedan: (n: number, c: number) => <>Quedan <strong className="text-crema">{n}</strong> de {c} lugares</>,
     porPersona: "por persona en cuarto compartido",
@@ -291,9 +295,9 @@ const P = {
     porPersonaCorto: "por persona",
     masSuplemento: `+$${SUPLEMENTO_PRIVADO} por persona sobre el precio de la fecha`,
     itinerarioEyebrow: "Día por día", itinerarioTitulo: <>Tus {DIAS} días en <em className="text-dorado">Xilitla</em></>,
-    itinerarioSub: `Sales el viernes a la medianoche y llegas el sábado a las ${HORA_LLEGADA}. Regresas ${REGRESO_TEXTO}.`,
+    itinerarioSub: `Sales ${SALIDA_TEXTO} y llegas el viernes a las ${HORA_LLEGADA}. Regresas ${REGRESO_TEXTO}.`,
     dia: "Día", incluido: "incluido", horasAprox: "Las horas son aproximadas: el camino y el clima mandan.",
-    nocheEyebrow: "El viaje de noche", nocheTitulo: <>Siete horas de carretera, <em className="text-dorado">sin sorpresas</em></>,
+    nocheEyebrow: "El camino", nocheTitulo: <>Siete horas de carretera, <em className="text-dorado">sin sorpresas</em></>,
     nocheSub: "Lo que necesitas saber antes de subirte a la camioneta.",
     hotelEyebrow: "Dónde duermes y desayunas", hotelTitulo: <>Hotel Paraíso Encantado y <em className="text-dorado">El Papán Huasteco</em></>,
     hotelLista: [
@@ -308,16 +312,16 @@ const P = {
       `Metro ${PUNTO_SALIDA.metro}. Ojo: el metro cierra a la medianoche.`,
       `Llega a las ${HORA_CITA}: la camioneta sale puntual a la medianoche (${HORA_SALIDA}).`,
       `Unas ${tiempoDesde("cdmx")?.autoXilitla ?? "7 h"} de camino, de noche: duermes y llegas a desayunar.`,
-      `El domingo a las ${HORA_SALIDA_REGRESO} salimos de vuelta y el lunes alrededor de las ${HORA_REGRESO} te dejamos en el mismo punto.`,
+      `El lunes a las ${HORA_SALIDA_REGRESO} salimos de vuelta, de día, y alrededor de las ${HORA_REGRESO} te dejamos en el mismo punto.`,
     ],
     abrirMapa: "Abrir en Google Maps",
     cdmxEyebrow: "Huasteca Potosina desde la CDMX", cdmxTitulo: <>¿Por tu cuenta o <em className="text-dorado">con el viaje</em>?</>,
     enDatos: "El viaje en datos", porTuCuenta: "Por tu cuenta", conElViaje: "Con el viaje", concepto: "Concepto",
     caption: "Ir a la Huasteca Potosina desde la CDMX por tu cuenta o con el viaje",
-    suman: (a: number, b: number) => <>Solo el autobús redondo y los dos recorridos ya suman <strong className="text-crema">{pesos(a)}–{pesos(b)}</strong> por persona, antes de hotel, desayunos y traslados.</>,
+    suman: (a: number, b: number) => <>Solo el autobús redondo y los tres recorridos ya suman <strong className="text-crema">{pesos(a)}–{pesos(b)}</strong> por persona, antes de hotel, desayunos y traslados.</>,
     viajeCuesta: (d: number) => <>El viaje cuesta <strong className="text-dorado">desde {pesos(d)}</strong> con todo eso incluido.</>,
     viajeIncluye: "El viaje lo incluye todo en un solo precio.",
-    notaPrecios: "Autobús: tarifa aproximada por trayecto. Recorridos: precio de lista para 1 o 2 personas.",
+    notaPrecios: "Autobús: tarifa aproximada por trayecto. Recorridos: precio de lista por persona, sin descuento de grupo.",
     linkLlegar: "Todas las formas de llegar desde la CDMX", linkBase: "¿Xilitla o Ciudad Valles?",
     preguntanCdmx: "Lo que más nos preguntan desde la CDMX",
     politicasEyebrow: "Reglas claras", politicasTitulo: <>Pagos, cambios y <em className="text-dorado">cancelaciones</em></>,
@@ -326,16 +330,16 @@ const P = {
     yaViajaron: (n: number) => `· ${n} viajeros ya hicieron este viaje`,
     queLlevar: "Qué llevar", faq: "Preguntas frecuentes",
     cierre: "¿Te vienes?",
-    cierreTexto: `Transporte, hotel, desayunos y dos recorridos con guía, en un solo precio. Apartas con el ${ANTICIPO_PCT} %; si la salida no junta el grupo a ${CORTE_DIAS_ANTES} días de salir, eliges otra fecha o te devolvemos todo.`,
+    cierreTexto: `Transporte, hotel, desayunos y tres recorridos con guía, en un solo precio. Apartas con el ${ANTICIPO_PCT} %; si la salida no junta el grupo a ${CORTE_DIAS_ANTES} días de salir, eliges otra fecha o te devolvemos todo.`,
     cierreBoton: (r: string | null) => (r ? `Apartar · ${r}` : "Avísame de las fechas"),
-    proximaSalida: (ymd: string) => `Próxima salida: ${fechaLarga(ymd)} a la medianoche`,
+    proximaSalida: (ymd: string) => `Próxima salida: ${fechaLarga(ymd)}, cita a las ${HORA_CITA}`,
     heroAlt: "La cascada de Tamul cae 105 metros al río turquesa, con un arcoíris en la brisa",
     gruposAlt: "Selfie de un grupo de amigos frente a la cascada de Tamul",
   },
   en: {
-    eyebrow: "Monthly small-group trip · to Xilitla, SLP",
+    eyebrow: `${VIAJE_NOMBRE_EN} · ${DURACION_TEXTO_EN}`,
     h1: <>The Huasteca Potosina from Mexico City, <em className="text-dorado">all included</em></>,
-    intro: `Leave the Angel of Independence on Friday at midnight and wake up in Xilitla. ${NOCHES_TEXTO_EN} at Hotel Paraíso Encantado, ${DESAYUNOS} breakfasts at El Papán Huasteco, the Surrealist Route with Edward James's Las Pozas and the Tamul Expedition. You come back ${REGRESO_TEXTO_EN}.`,
+    intro: `Leave the Angel of Independence late Thursday night (meet at 11:30 pm) and wake up in Xilitla. ${NOCHES_TEXTO_EN} at Hotel Paraíso Encantado, ${DESAYUNOS} breakfasts at El Papán Huasteco and three guided tours: Edward James's Las Pozas, Tamul waterfall and the Meco waterfalls. It runs on long weekends, so you only take one day off: the Friday.`,
     proxima: "Next departure",
     quedan: (n: number, c: number) => <><strong className="text-crema">{n}</strong> of {c} spots left</>,
     porPersona: "per person, shared room",
@@ -351,38 +355,38 @@ const P = {
     incluidoEyebrow: "One price", incluidoTitulo: <>All of this is <em className="text-dorado">included</em></>, incluidoSub: "Just show up at the Angel with your bag. We handle the rest.",
     badgeIncluido: "Included", listaCompleta: "The full list", aparte: "The only things you pay for",
     cuartosEyebrow: "Where you sleep", cuartosTitulo: <>Pick <em className="text-dorado">your room</em></>,
-    cuartosSub: `${NOCHES_TEXTO_EN} at ${HOTEL_PROPIO.nombre}, on Saturday. Prices are per person.`,
+    cuartosSub: `${NOCHES_TEXTO_EN} at ${HOTEL_PROPIO.nombre}: Friday, Saturday and Sunday. Prices are per person.`,
     cuartosNota: "Rooms are assigned when the departure is confirmed. If you come together, you sleep together.",
     porPersonaCorto: "per person",
     masSuplemento: `+MX$${SUPLEMENTO_PRIVADO} per person over the date's price`,
     itinerarioEyebrow: "Day by day", itinerarioTitulo: <>Your {DIAS} days in <em className="text-dorado">Xilitla</em></>,
-    itinerarioSub: `You leave Friday at midnight and arrive Saturday at ${HORA_LLEGADA}. You come back ${REGRESO_TEXTO_EN}.`,
+    itinerarioSub: `You leave late Thursday night (meet at 11:30 pm) and arrive Friday at ${HORA_LLEGADA}. You come back ${REGRESO_TEXTO_EN}.`,
     dia: "Day", incluido: "included", horasAprox: "Times are approximate: the road and the weather decide.",
-    nocheEyebrow: "The overnight drive", nocheTitulo: <>Seven hours on the road, <em className="text-dorado">explained</em></>,
+    nocheEyebrow: "The drive", nocheTitulo: <>Seven hours on the road, <em className="text-dorado">explained</em></>,
     nocheSub: "What you need to know before you get in the van.",
     hotelEyebrow: "Where you sleep and eat breakfast", hotelTitulo: <>Hotel Paraíso Encantado and <em className="text-dorado">El Papán Huasteco</em></>,
     hotelLista: [
-      `${NOCHES_TEXTO_EN} at the hotel, on Saturday.`,
+      `${NOCHES_TEXTO_EN} at the hotel: Friday, Saturday and Sunday.`,
       `A ${HOTEL_PROPIO.minutosCaminando}-minute walk from Las Pozas, in ${HOTEL_PROPIO.zona}.`,
       `${DESAYUNOS} breakfasts at ${HOTEL_PROPIO.restaurante}, the hotel's restaurant, cooked over a wood fire.`,
       "The hotel is ours.",
     ],
-    salidaEyebrow: "Meeting point", salidaTitulo: "We leave Friday at midnight from the Angel of Independence",
+    salidaEyebrow: "Meeting point", salidaTitulo: "We meet Thursday at 11:30 pm at the Angel of Independence",
     salidaLista: [
       "Glorieta del Ángel, Paseo de la Reforma: a short walk from Juárez, Roma and Condesa.",
       "Metro Insurgentes or Sevilla (Line 1), about 10 minutes on foot. The metro closes at midnight.",
       `Be there at ${HORA_CITA}: the van leaves on time at midnight (${HORA_SALIDA}).`,
       `About ${tiempoDesde("cdmx")?.autoXilitlaEn ?? "7 h"} on the road, overnight: you sleep and arrive for breakfast.`,
-      `On Sunday at ${HORA_SALIDA_REGRESO} we head back, and on Monday around ${HORA_REGRESO} we drop you at the same spot.`,
+      `On Monday at ${HORA_SALIDA_REGRESO} we head back, in daylight, and around ${HORA_REGRESO} we drop you at the same spot.`,
     ],
     abrirMapa: "Open in Google Maps",
     cdmxEyebrow: "Huasteca Potosina from Mexico City", cdmxTitulo: <>On your own or <em className="text-dorado">with us</em>?</>,
     enDatos: "The trip at a glance", porTuCuenta: "On your own", conElViaje: "With the trip", concepto: "Item",
     caption: "Visiting the Huasteca Potosina from Mexico City on your own or with the trip",
-    suman: (a: number, b: number) => <>The round-trip bus and the two tours alone add up to <strong className="text-crema">{pesosEn(a)}–{pesosEn(b)}</strong> per person, before hotel, breakfasts and local transport.</>,
+    suman: (a: number, b: number) => <>The round-trip bus and the three tours alone add up to <strong className="text-crema">{pesosEn(a)}–{pesosEn(b)}</strong> per person, before hotel, breakfasts and local transport.</>,
     viajeCuesta: (d: number) => <>The trip costs <strong className="text-dorado">from {pesosEn(d)}</strong> with all of that included.</>,
     viajeIncluye: "The trip includes all of it in one price.",
-    notaPrecios: "Bus: approximate one-way fare. Tours: list price for 1 or 2 people.",
+    notaPrecios: "Bus: approximate one-way fare. Tours: list price per person, before any group discount.",
     linkLlegar: "", linkBase: "",
     preguntanCdmx: "What people in Mexico City ask us",
     politicasEyebrow: "Clear rules", politicasTitulo: <>Payments, changes and <em className="text-dorado">cancellations</em></>,
@@ -391,9 +395,9 @@ const P = {
     yaViajaron: (n: number) => `· ${n} travelers have done this trip`,
     queLlevar: "What to bring", faq: "Frequently asked questions",
     cierre: "Coming?",
-    cierreTexto: `Transport, hotel, breakfasts and two guided tours in one price. Book with ${ANTICIPO_PCT}%; if the departure doesn't fill ${CORTE_DIAS_ANTES} days before, you pick another date or get everything back.`,
+    cierreTexto: `Transport, hotel, breakfasts and three guided tours in one price. Book with ${ANTICIPO_PCT}%; if the departure doesn't fill ${CORTE_DIAS_ANTES} days before, you pick another date or get everything back.`,
     cierreBoton: (r: string | null) => (r ? `Book · ${r}` : "Notify me of dates"),
-    proximaSalida: (ymd: string) => `Next departure: ${fechaLargaEn(ymd)} at midnight`,
+    proximaSalida: (ymd: string) => `Next departure: ${fechaLargaEn(ymd)}, meet at ${HORA_CITA}`,
     heroAlt: "Tamul waterfall falls 105 meters into a turquoise river, with a rainbow in the mist",
     gruposAlt: "A group of friends taking a selfie in front of Tamul waterfall",
   },
@@ -430,6 +434,36 @@ export default async function Page({ searchParams }: { searchParams: { lider?: s
   const waTexto = (f?: string) => (en ? mensajeWhatsAppEn(f) : mensajeWhatsApp(f));
   const usdDe = (n: number) => (usd ? <span className="text-xs text-crema/55"> ≈ {enDolares(n, usd)}</span> : null);
   const precioBase = desde ?? proxima?.precioVigente ?? null;
+  /**
+   * Un botón de apartar al terminar cada sección larga (9 dic 2026): antes la
+   * página solo tenía el del hero y el del cierre, y había que subir o bajar
+   * 6 pantallas para reservar. La frase cambia con lo que se acaba de leer; el
+   * dato de lugares es el real de la próxima salida.
+   */
+  const ctaSeccion = (frase: string, boton: string) => (
+    <div className="max-w-4xl mx-auto px-4 sm:px-6 pb-14 -mt-4">
+      <div className="rounded-2xl border border-dorado/25 bg-negro/50 px-5 py-5 sm:px-7 flex flex-col sm:flex-row sm:items-center gap-4">
+        <div className="flex-1">
+          <p className="font-cormorant text-crema text-2xl leading-tight">{frase}</p>
+          <p className="font-dm text-[13px] text-crema/65 mt-1">
+            {proxima
+              ? (en
+                  ? `Next departure ${rango(proxima)} · ${proxima.disponibles} of ${proxima.capacidad} spots left · book with ${ANTICIPO_PCT}% (${pesosEn(Math.round(proxima.precioVigente * ANTICIPO_PCT / 100))}).`
+                  : `Próxima salida ${rango(proxima)} · quedan ${proxima.disponibles} de ${proxima.capacidad} lugares · apartas con el ${ANTICIPO_PCT} % (${pesos(Math.round(proxima.precioVigente * ANTICIPO_PCT / 100))}).`)
+              : t.sinFechas}
+          </p>
+        </div>
+        <div className="flex flex-col gap-2 sm:items-end">
+          <a href="#fechas" data-cta-viaje className="rounded-xl inline-flex items-center justify-center min-h-[48px] px-7 bg-dorado text-negro hover:bg-crema text-[12px] tracking-[2px] uppercase font-dm transition-colors whitespace-nowrap">
+            {proxima ? t.apartar : t.avisame}
+          </a>
+          <BotonWhatsApp href={waLink(waTexto(proxima ? rango(proxima) : undefined))} boton={boton} className="text-center text-xs font-dm text-crema/70 underline underline-offset-4 hover:text-crema">
+            {t.preguntar}
+          </BotonWhatsApp>
+        </div>
+      </div>
+    </div>
+  );
 
   return (
     <main id="main-content" lang={en ? "en" : "es"} className="min-h-screen bg-negro pb-24 lg:pb-0">
@@ -450,8 +484,8 @@ export default async function Page({ searchParams }: { searchParams: { lider?: s
         <div className="relative px-4 sm:px-6 pt-2 pb-12 lg:pt-20 lg:pb-20 w-full max-w-6xl mx-auto">
           <div className="max-w-xl lg:ml-auto">
             <p className={`${etiquetaSeccion} texto-sobre-foto`}>{t.eyebrow}</p>
-            <h1 className="font-cormorant font-light text-crema leading-[1.05] mb-4" style={{ fontSize: "clamp(38px,7vw,68px)" }}>{t.h1}</h1>
-            <p className="text-crema/80 font-dm text-[15px] leading-relaxed mb-5">{t.intro}</p>
+            <h1 className="font-cormorant font-light text-crema leading-[1.05] mb-4 texto-sobre-foto" style={{ fontSize: "clamp(38px,7vw,68px)" }}>{t.h1}</h1>
+            <p className="text-crema/90 font-dm text-[15px] leading-relaxed mb-5 texto-sobre-foto">{t.intro}</p>
 
             {proxima ? (
               <div className="rounded-xl border border-white/15 bg-negro/60 backdrop-blur-sm p-4 mb-6">
@@ -546,14 +580,17 @@ export default async function Page({ searchParams }: { searchParams: { lider?: s
           <h2 className="font-cormorant font-light text-crema" style={{ fontSize: "clamp(30px,4.5vw,48px)" }}>{t.incluidoTitulo}</h2>
           <p className="text-sm text-crema/60 font-dm mt-2">{t.incluidoSub}</p>
         </div>
-        {/* Dos columnas también en el celular: seis tarjetas a lo ancho eran casi tres pantallas antes de llegar a las fechas. */}
-        <ul className="grid grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-4">
-          {incluido.map((x) => {
+        {/* Dos columnas también en el celular: a lo ancho eran casi tres pantallas antes de llegar a las fechas.
+            Son 7 tarjetas (8 dic 2026: se sumó el Meco) y ninguna queda huérfana: en el celular la última va a
+            todo lo ancho; en escritorio, 3 arriba (transporte, hotel, desayunos) y 4 abajo (los recorridos y los guías). */}
+        <ul className="grid grid-cols-2 lg:grid-cols-12 gap-2.5 sm:gap-4">
+          {incluido.map((x, i) => {
             const Icono = ICONO[x.icono];
+            const ultima = i === incluido.length - 1 && incluido.length % 2 === 1;
             return (
-              <li key={x.titulo} className="rounded-2xl relative overflow-hidden border border-white/10 bg-negro/40 group">
-                <div className="relative aspect-[4/3] sm:aspect-[16/10]">
-                  <Image src={x.foto} alt={x.alt} fill className="object-cover transition-transform duration-500 group-hover:scale-105" sizes="(max-width: 1024px) 50vw, 33vw" />
+              <li key={x.titulo} className={`rounded-2xl relative overflow-hidden border border-white/10 bg-negro/40 group ${ultima ? "col-span-2" : ""} ${i < 3 ? "lg:col-span-4" : "lg:col-span-3"}`}>
+                <div className={`relative ${ultima ? "aspect-[16/7] lg:aspect-[16/10]" : "aspect-[4/3] sm:aspect-[16/10]"}`}>
+                  <Image src={x.foto} alt={x.alt} fill className="object-cover transition-transform duration-500 group-hover:scale-105" sizes={ultima ? "(max-width: 1024px) 100vw, 25vw" : "(max-width: 1024px) 50vw, 33vw"} />
                   <div className="absolute inset-0 bg-gradient-to-t from-negro/85 via-negro/10 to-transparent" />
                   <span className="rounded-full absolute top-2 left-2 sm:top-3 sm:left-3 inline-flex items-center gap-1 bg-verde-vivo text-negro text-[9px] sm:text-[10px] tracking-[1.5px] sm:tracking-[2px] uppercase font-dm px-2 py-0.5 sm:px-2.5 sm:py-1">
                     <Check className="w-3.5 h-3.5" aria-hidden="true" /> {t.badgeIncluido}
@@ -650,10 +687,10 @@ export default async function Page({ searchParams }: { searchParams: { lider?: s
             <li key={d.dia} className="rounded-2xl border border-white/10 bg-negro/40 overflow-hidden">
               <div className="relative aspect-[16/9] sm:aspect-[21/9]">
                 <Image src={d.foto} alt={d.alt} fill className="object-cover" sizes="(max-width: 896px) 100vw, 896px" />
-                <div className="absolute inset-0 bg-gradient-to-t from-negro/90 via-negro/20 to-transparent" />
+                <div className="absolute inset-0 bg-gradient-to-t from-negro/90 via-negro/45 to-transparent" />
                 <div className="absolute bottom-0 left-0 p-5">
                   <span className="rounded-full inline-block bg-dorado text-negro text-[10px] tracking-[2px] uppercase font-dm px-2.5 py-1 mb-2">{t.dia} {d.dia} · {d.diaSemana}</span>
-                  <h3 className="font-cormorant text-crema text-3xl leading-tight">{d.titulo}</h3>
+                  <h3 className="font-cormorant text-crema text-3xl leading-tight texto-sobre-foto">{d.titulo}</h3>
                 </div>
               </div>
               <div className="p-5 sm:p-6">
@@ -672,13 +709,16 @@ export default async function Page({ searchParams }: { searchParams: { lider?: s
                     </li>
                   ))}
                 </ul>
-                <div className="grid grid-cols-3 gap-2 mt-5">
-                  {d.fotos.map((f) => (
-                    <div key={f.src} className="relative aspect-square overflow-hidden">
-                      <Image src={f.src} alt={f.alt} fill className="object-cover" sizes="(max-width: 640px) 33vw, 290px" loading="lazy" />
-                    </div>
-                  ))}
-                </div>
+                {/* El día de regreso no trae fotos chicas: sin esto quedaba el margen de una rejilla vacía. */}
+                {d.fotos.length > 0 && (
+                  <div className="grid grid-cols-3 gap-2 mt-5">
+                    {d.fotos.map((f) => (
+                      <div key={f.src} className="relative aspect-square overflow-hidden">
+                        <Image src={f.src} alt={f.alt} fill className="object-cover" sizes="(max-width: 640px) 33vw, 290px" loading="lazy" />
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
             </li>
           ))}
@@ -686,7 +726,9 @@ export default async function Page({ searchParams }: { searchParams: { lider?: s
         <p className="text-xs font-dm text-crema/40 mt-4 text-center">{t.horasAprox}</p>
       </section>
 
-      {/* ── EL VIAJE DE NOCHE ── (Manolo, 16 oct): ruta, camioneta, conductor, seguro y horarios. Solo lo que él confirmó. */}
+      {ctaSeccion(en ? "Like the plan? Hold your seat." : "¿Te gustó el plan? Aparta tu lugar.", "itinerario")}
+
+      {/* ── EL CAMINO ── (Manolo, 16 oct): ruta, camioneta, conductor, seguro de pasajeros y horarios. Solo lo que él confirmó. La ida es de noche; el regreso, de día (8 dic). */}
       <section id="seguridad" className="border-y border-white/5 bg-verde-profundo/25 py-16 px-4 sm:px-6 scroll-mt-20">
         <div className="max-w-5xl mx-auto">
           <div className="text-center mb-10">
@@ -823,6 +865,8 @@ export default async function Page({ searchParams }: { searchParams: { lider?: s
         </div>
       </section>
 
+      <div className="pt-4">{ctaSeccion(en ? "One price, nothing to organize." : "Un solo precio y nada que organizar.", "comparativa")}</div>
+
       {/* ── POLÍTICAS ── a la vista (Manolo, 16 oct): cuándo se liquida, qué pasa si cancelas y si puedes ceder tu lugar. */}
       <section id="politicas" className="border-y border-white/5 bg-verde-profundo/20 py-16 px-4 sm:px-6 scroll-mt-20">
         <div className="max-w-4xl mx-auto">
@@ -844,6 +888,8 @@ export default async function Page({ searchParams }: { searchParams: { lider?: s
           <p className="mt-5 text-xs font-dm text-crema/50 text-center">{t.politicasNota}</p>
         </div>
       </section>
+
+      <div className="pt-12">{ctaSeccion(en ? "Clear rules. Book with peace of mind." : "Reglas claras: aparta con tranquilidad.", "politicas")}</div>
 
       {/* ── GALERÍA ── Solo fotos reales de nuestros recorridos y, cuando existan, reseñas de este viaje. */}
       <section className="py-16 px-4 sm:px-6">

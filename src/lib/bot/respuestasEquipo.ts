@@ -24,6 +24,8 @@
  * se regenera `whatsapp-bot/data.json` (`src/scripts/export-bot-data.ts`).
  */
 
+import { PCT_NINO } from "@/lib/ninos";
+
 /** Los motivos de `escalar_a_humano` que usa esta base (ver whatsapp-bot/agent.js). */
 export type MotivoEquipo =
   | "cambio_post_pago" | "cancelacion" | "descuento" | "fuera_catalogo" | "traslado_sin_tarifa"
@@ -625,7 +627,7 @@ export const RESPUESTAS_EQUIPO: RespuestaEquipo[] = [
   {
     id: "ninos-precio", tema: "ninos",
     preguntas: ["¿El menor de edad paga?", "¿Los niños pagan?", "¿Los bebés pagan?"],
-    respuesta: "Los niños de 4 a 7 años pagan el 50 %; de 3 años o menos van gratis (ocupan lugar); de 8 en adelante pagan como adulto. En el RZR (por vehículo) y en los tours que se cobran por grupo no aplica. ¿Qué edades tienen?",
+    respuesta: `Los niños de 4 a 7 años pagan el ${PCT_NINO} %; de 3 años o menos van gratis (ocupan lugar); de 8 en adelante pagan como adulto. En el RZR (por vehículo) y en los tours que se cobran por grupo no aplica. ¿Qué edades tienen?`,
     nota: "Pregunta SIEMPRE la edad de cada niño antes de cotizar.",
   },
   {

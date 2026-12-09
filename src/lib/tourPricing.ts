@@ -2,7 +2,8 @@
 // El cliente nunca decide el monto a cobrar: aquí se recalcula desde TOURS_DB.
 
 import { TOURS_DB, tourEnFecha, cargoVallesDe, type Tour, type TourRuta, type TourVehiculo } from "./tours";
-import { totalRecorrido, validatePromoCode, minimoPersonas, esViajeroSolo } from "./tourBooking";
+import { totalRecorrido, validatePromoCode, minimoPersonas, esViajeroSolo, cargoSalidaPrivadaDe } from "./tourBooking";
+import { claveSalidaAbierta, ID_SALIDA_PRIVADA } from "./precios/reglas";
 import { descuentoPorPosicion } from "./carrito";
 
 /**
@@ -23,7 +24,7 @@ export interface TourChargeInput {
   adults:         number;
   /** Tramo viejo 6–10 años al 70 %: solo registros anteriores al 17 nov 2026 (`ninos.ts`). */
   childrenMid:    number;
-  /** 4 a 7 años → 50 %. */
+  /** 4 a 7 años → 70 %. */
   childrenSmall:  number;
   /** 3 años o menos: gratis. Ocupan lugar (cupo) pero no cuentan para el mínimo ni el escalón. */
   infants?:       number;
@@ -55,6 +56,12 @@ export interface TourChargeInput {
    * valida contra el catálogo: un valor que no exista no suma nada.
    */
   eleccion?:      string | null;
+  /**
+   * La reserva ABRE la salida (nadie más ese día): con dos personas suma el
+   * cargo de salida privada (`precios/reglas.ts`). Lo decide el servidor con
+   * `salidasSinGente`; nunca se acepta del navegador.
+   */
+  abreSalida?:    boolean;
 }
 
 export interface TourChargeResult {
@@ -69,6 +76,8 @@ export interface TourChargeResult {
   addOnsTotal:   number;
   /** Va UNA persona y se cobró la tarifa de viajero solo (2 personas − $2). */
   viajeroSolo:   boolean;
+  /** Cargo por abrir la salida con dos personas, ya dentro de `total` (0 si no aplica). */
+  cargoSalidaPrivada: number;
 }
 
 function clampInt(n: unknown, min: number, max: number): number {
@@ -173,7 +182,8 @@ export function computeTourCharge(input: TourChargeInput): TourChargeResult | nu
   // Tarifa por GRUPO (ej. el Edén en el Jardín) o precio por cabeza: lo decide
   // `totalRecorrido`, que es exactamente lo que pinta el carrito y el módulo de
   // la ficha. Una sola cuenta para lo que se enseña y lo que se cobra.
-  const totalTour = totalRecorrido(tour, adults, childrenMid, childrenSmall, promoDiscount, input.eleccion, infants);
+  const totalTour = totalRecorrido(tour, adults, childrenMid, childrenSmall, promoDiscount, input.eleccion, infants, input.abreSalida === true);
+  const cargoSalidaPrivada = cargoSalidaPrivadaDe(tour, personas, input.abreSalida === true);
 
   // ── Add-ons ───────────────────────────────────────────────────────────────
   // El precio se lee SIEMPRE del catálogo del propio tour, nunca del cliente.
@@ -206,6 +216,7 @@ export function computeTourCharge(input: TourChargeInput): TourChargeResult | nu
   return {
     tour, total, charge, saldo: total - charge, pct, promoDiscount, addOns, addOnsTotal,
     viajeroSolo: esViajeroSolo(tour, adults, childrenMid, childrenSmall),
+    cargoSalidaPrivada,
   };
 }
 
@@ -303,6 +314,12 @@ export interface LineaCarrito {
   viajeroSolo?: boolean;
   /** Sale de Ciudad Valles y este recorrido lo cobra (`cargoValles`): lo cobrado, ya dentro de `subtotal`. */
   cargoValles?: number;
+  /**
+   * Dos personas que abren la salida (política del 7 dic 2026): el cargo de
+   * salida privada, ya dentro de `subtotal`. Si después se suma alguien, el
+   * panel lo resta del saldo («convertir en compartida»).
+   */
+  cargoSalidaPrivada?: number;
 }
 
 /** Dónde se hospeda el cliente, cuando un recorrido del carrito lo necesita para cobrar. */
@@ -399,7 +416,15 @@ function motivoSinTarifa(raw: Record<string, unknown>): string | null {
   return null;
 }
 
-export function tarifarRecorridos(items: unknown[], { zona }: { zona?: ZonaHospedaje | null } = {}): TarifaCarrito {
+export function tarifarRecorridos(
+  items: unknown[],
+  { zona, abren }: {
+    zona?: ZonaHospedaje | null;
+    /** Las salidas que este carrito ABRE (`claveSalidaAbierta`): las da `salidasSinGente` en el servidor. */
+    abren?: ReadonlySet<string> | readonly string[] | null;
+  } = {},
+): TarifaCarrito {
+  const abiertas = new Set<string>(abren ?? []);
   const lineItems: LineaCarrito[] = [];
   let total = 0;
 
@@ -545,6 +570,26 @@ export function tarifarRecorridos(items: unknown[], { zona }: { zona?: ZonaHospe
   // reserva, exactos. Metido antes, la Ruta como segundo recorrido cobraba $360.
   // Va dentro del renglón (subtotal + add-on) y no como renglón suelto: así lo
   // llevan el webhook (`items` compacto), el corte y el panel sin tocarlos.
+  // El cargo de salida privada (dos personas que abren la salida). Como el de
+  // Valles: por reserva, fuera del descuento por varios recorridos y como
+  // renglón aparte (`addOns`), para que el cliente, Stripe y el panel lo vean
+  // separado del precio. El precio por persona NO lo trae dentro.
+  for (const linea of lineItems) {
+    if (linea.unidades) continue;
+    const t = TOURS_DB.find((x) => x.slug === linea.tourSlug);
+    const pagan = linea.adults + (linea.childrenMid ?? 0) + (linea.childrenSmall ?? 0);
+    const cargo = t ? cargoSalidaPrivadaDe(t, pagan, abiertas.has(claveSalidaAbierta(linea.tourSlug, linea.tourDate))) : 0;
+    if (cargo <= 0) continue;
+    linea.cargoSalidaPrivada = cargo;
+    linea.subtotal += cargo;
+    if (linea.subtotalSinDescuento !== undefined) linea.subtotalSinDescuento += cargo;
+    linea.addOns = [
+      ...(linea.addOns ?? []),
+      { id: ID_SALIDA_PRIVADA, nombre: "Salida privada (2 personas)", cantidad: 1, precio: cargo, subtotal: cargo },
+    ];
+    total += cargo;
+  }
+
   if (zona === "valles") {
     for (const linea of lineItems) {
       const cargo = cargoVallesDe(TOURS_DB.find((t) => t.slug === linea.tourSlug));

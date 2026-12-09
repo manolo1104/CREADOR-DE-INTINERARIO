@@ -13,7 +13,9 @@ import dynamic from "next/dynamic";
 import { ArrowLeft, BedDouble, CalendarDays, Check, Minus, Plus, Users } from "lucide-react";
 import type { SalidaVista } from "@/lib/viajeCdmx/salidas";
 import { montos, rangoCorto, type SalidaPrecio } from "@/lib/viajeCdmx/precio";
-import { CUARTOS, MAX_POR_APARTADO, precioCuarto, type CompartirCon, type Cuarto, type Locale } from "@/lib/viajeCdmx/config";
+import { LogisticaViaje } from "./LogisticaViaje";
+import { SenalesPago } from "./SenalesPago";
+import { CUARTOS, ESPERA_OTRAS_FECHAS, MAX_POR_APARTADO, precioCuarto, type CompartirCon, type Cuarto, type Locale } from "@/lib/viajeCdmx/config";
 import { textosViaje, type TextosViaje } from "./textos";
 import { waLink } from "@/lib/whatsapp";
 import { ga4ClientId, sessionId } from "@/lib/tourTracker";
@@ -265,6 +267,25 @@ export function ReservaViaje({
         </div>
       )}
 
+      {/* ¿Ninguna le acomoda? (9 dic 2026): antes solo podía irse o escribir por WhatsApp. */}
+      {salidas.length > 0 && paso === "datos" && (
+        <details className="group rounded-2xl max-w-md mx-auto mt-6 border border-white/10 bg-negro/40">
+          <summary className="cursor-pointer list-none px-5 py-4 flex items-center justify-between gap-3 font-dm text-sm text-crema">
+            <span>{locale === "en" ? "Looking for other dates?" : "¿Buscas otra fecha?"} <span className="text-crema/55">{locale === "en" ? "Leave your email and we'll tell you first." : "Deja tu correo y te avisamos primero."}</span></span>
+            <span aria-hidden="true" className="text-dorado transition-transform group-open:rotate-45 text-xl leading-none">+</span>
+          </summary>
+          <div className="px-5 pb-5">
+            <ListaEspera
+              salidaId={ESPERA_OTRAS_FECHAS}
+              pideFechas
+              titulo={locale === "en" ? "Tell us when you can travel" : "Dinos cuándo puedes viajar"}
+              explicacion={locale === "en" ? "We open new dates based on what people ask for. When one opens, you get an email before it's announced." : "Abrimos fechas nuevas según lo que nos piden. Cuando abra una, te llega un correo antes de anunciarla."}
+              locale={locale}
+            />
+          </div>
+        </details>
+      )}
+
       {salidaEspera && (
         <div ref={espera} className="rounded-2xl max-w-md mx-auto mt-8 border border-white/10 bg-negro/50 p-6">
           <ListaEspera
@@ -382,6 +403,8 @@ export function ReservaViaje({
 
               {error && <p className="text-sm font-dm text-terracota" role="alert">{error}</p>}
 
+              <SenalesPago salida={elegida} locale={locale} />
+
               <button type="submit" disabled={enviando} className="w-full min-h-[52px] bg-verde-profundo text-crema hover:bg-verde-selva disabled:opacity-60 text-[12px] tracking-[2px] uppercase font-dm transition-colors">
                 {enviando ? t.apartando : t.apartar(m.anticipo)}
               </button>
@@ -398,12 +421,14 @@ export function ReservaViaje({
             </form>
           )}
 
+          {paso === "pago" && cobro && <div className="mb-5"><SenalesPago salida={elegida} locale={locale} compacto /></div>}
           {paso === "pago" && cobro && (
             <PagoViaje cobro={cobro} datos={{ nombre: datos.nombre, email: datos.email }} onResultado={alResultado} onPerdido={alPerder} locale={locale} />
           )}
 
           {paso === "listo" && resultado && (
-            <Resultado r={resultado} fechas={t.rangoLargo(elegida.fechaSalida, elegida.fechaRegreso)} email={datos.email} t={t} cuarto={CUARTOS[cuarto][locale].titulo} />
+            <Resultado r={resultado} fechas={t.rangoLargo(elegida.fechaSalida, elegida.fechaRegreso)} email={datos.email} t={t} cuarto={CUARTOS[cuarto][locale].titulo}
+              logistica={<LogisticaViaje fechaSalida={elegida.fechaSalida} fechaRegreso={elegida.fechaRegreso} saldoVence={elegida.saldoVence} saldo={resultado.estado === "pagado" ? resultado.saldo : 0} locale={locale} />} />
           )}
         </div>
       )}
@@ -411,7 +436,7 @@ export function ReservaViaje({
   );
 }
 
-function Resultado({ r, fechas, email, t, cuarto }: { r: ResultadoPago; fechas: string; email: string; t: TextosViaje; cuarto: string }) {
+function Resultado({ r, fechas, email, t, cuarto, logistica }: { r: ResultadoPago; fechas: string; email: string; t: TextosViaje; cuarto: string; logistica: React.ReactNode }) {
   if (r.estado === "oxxo") {
     return (
       <div className="space-y-4" role="status">
@@ -448,6 +473,7 @@ function Resultado({ r, fechas, email, t, cuarto }: { r: ResultadoPago; fechas: 
         <div className="flex justify-between px-4 py-3"><dt>{t.restoCorto}</dt><dd>{t.pesos(r.saldo)}</dd></div>
       </dl>
       <p className="text-sm font-dm text-verde-profundo/75">{t.listoTexto(email)}</p>
+      <div className="border-t border-verde-profundo/10 pt-4">{logistica}</div>
     </div>
   );
 }

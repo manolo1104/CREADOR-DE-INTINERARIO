@@ -1,5 +1,6 @@
 "use client";
 
+import { PCT_NINO } from "@/lib/ninos";
 import { descargarArchivo } from "@/lib/admin/descargarArchivo";
 import DescuentoEditor from "@/components/admin/DescuentoEditor";
 import { descuentoDeMeta, historialDeMeta, type Descuento, type EventoDescuento } from "@/lib/admin/descuento";
@@ -14,7 +15,7 @@ import {
   type PackageItem, type LineItem, calcPackageLine, calcTourLine, esTourVehiculo, vehiculoLineName,
   sincronizarNoches, AddOnsLinea, EMPTY_PACKAGE, HUESPEDES_POR_DEFECTO,
   aplicarHabitacion, SelectorHabitacion, ConceptoPersonalizado, NotasInternas,
-  SLUG_PERSONALIZADO, esLineaPersonalizada, lineaCompleta, TrasladoVallesLinea, conTrasladoValles,
+  SLUG_PERSONALIZADO, esLineaPersonalizada, lineaCompleta, TrasladoVallesLinea, conTrasladoValles, SalidaPrivadaLinea,
   EleccionLinea, eleccionPorOmision,
 } from "@/components/admin/ReservaModal";
 import CotizacionDetalle, { ChipPerdido } from "@/components/admin/CotizacionDetalle";
@@ -32,7 +33,9 @@ import {
   fechaLimite, recordadoPorWhatsapp, urlRecordatorio, vigenciaDe,
 } from "@/lib/vencimientoCotizacion";
 import { avisoSoloLectura, mensajeTrasRegresar } from "@/lib/cotizaciones/reglasEnvio";
-import { PAQUETES_PANEL, cargarPaquete } from "@/lib/admin/paquetesPanel";
+import { PAQUETES_PANEL, cargarPaquete, cargarViajeCdmx, type SalidaParaCotizar } from "@/lib/admin/paquetesPanel";
+import { VIAJE_NOMBRE, DURACION_TEXTO } from "@/lib/viajeCdmx/config";
+import { rangoCorto } from "@/lib/viajeCdmx/precio";
 import { Package } from "lucide-react";
 import { grupoDe, grupoParaGuardar, lineasDe, type ConLineas, type LineaTour } from "@/lib/admin/reserva";
 import ExtrasEditor from "@/components/admin/ExtrasEditor";
@@ -282,6 +285,13 @@ export default function CotizacionesClient(
   // El reloj del aviso: uno nuevo reinicia la cuenta (antes, el reloj del anterior lo borraba antes de tiempo).
   const relojAviso = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [step,           setStep]           = useState<1 | 2 | 3>(1);
+  // Las fechas abiertas del viaje desde CDMX, para cotizarlo de un clic.
+  const [salidasCdmx,    setSalidasCdmx]    = useState<SalidaParaCotizar[]>([]);
+  useEffect(() => {
+    fetch("/api/viaje-cdmx/salidas").then(r => (r.ok ? r.json() : null))
+      .then(d => { if (Array.isArray(d?.salidas)) setSalidasCdmx(d.salidas.filter((x: SalidaParaCotizar) => x.disponibles > 0)); })
+      .catch(() => {});
+  }, []);
   const [statusFilter,   setStatusFilter]   = useState<"all" | "borrador" | "enviada" | "por-vencer" | "aceptada" | "expirada" | "perdidas" | "archivada" | "bot">("all");
   const [sortBy,         setSortBy]         = useState<"reciente" | "tourDate" | "monto" | "vence">("reciente");
 
@@ -447,6 +457,27 @@ export default function CotizacionesClient(
             : `✅ ${nombre} cargado · el día ${carga.eleccion.dia} quedó con ${carga.eleccion.elegido}; la otra opción es ${carga.eleccion.alternativa}`)
         : `✅ ${nombre} cargado · revisa fechas y personas`,
     );
+  }
+
+  /**
+   * El viaje grupal desde CDMX de un clic (9 dic 2026): sus tres recorridos,
+   * sus tres noches, transporte y desayunos como incluidos, y el precio de la
+   * fecha por persona. Antes había que armarlo «a la medida».
+   */
+  function cargarViajeCdmxPanel(salida: SalidaParaCotizar) {
+    const personas = Number(numPersonas) || Math.max(...lines.map(l => l.adults || 0), 2);
+    const carga = cargarViajeCdmx(
+      salida, personas,
+      HABITACION_POR_DEFECTO.tarifas[HUESPEDES_POR_DEFECTO] ?? 0, HABITACION_POR_DEFECTO.label, EMPTY_PACKAGE.hotel,
+    );
+    setLines(carga.lineas.map(l => ({ ...l, subtotal: calcLine(l) })));
+    setPackages([{ ...carga.habitacion, huespedes: HUESPEDES_POR_DEFECTO }]);
+    setExtras(carga.extras);
+    setNumPersonas(String(personas));
+    setPriceOverride(String(carga.total));
+    setAnticipoTipo("percent"); setAnticipoValor(String(carga.anticipoPct));
+    setForm(f => ({ ...f, notes: f.notes.includes(VIAJE_NOMBRE) ? f.notes : [f.notes.trim(), carga.nota].filter(Boolean).join("\n") }));
+    flash(`✅ ${VIAJE_NOMBRE} · ${rangoCorto(salida.fechaSalida, salida.fechaRegreso)} · ${personas} persona(s) a $${salida.precioVigente.toLocaleString("es-MX")} = $${carga.total.toLocaleString("es-MX")}. Si cambias las personas, vuelve a tocar la fecha. Su lugar se aparta en Viaje CDMX.`);
   }
 
   /** La habitación nueva entra el día del primer tour y sale a las noches que dure. */
@@ -1506,6 +1537,31 @@ export default function CotizacionesClient(
                   </p>
                 </div>
 
+                {/* El viaje grupal desde CDMX, por fecha abierta */}
+                {salidasCdmx.length > 0 && (
+                  <div className="bg-[#1B4332]/4 border border-[#1B4332]/12 rounded-sm p-3">
+                    <p className="text-[9px] tracking-[2px] uppercase text-[#1B4332]/50 font-dm mb-2 flex items-center gap-1.5">
+                      <Package className="w-3 h-3" />{VIAJE_NOMBRE} · {DURACION_TEXTO}
+                    </p>
+                    <div className="flex gap-1.5 flex-wrap">
+                      {salidasCdmx.map(s => (
+                        <button key={s.fechaSalida} type="button" onClick={() => { playClick(); cargarViajeCdmxPanel(s); }}
+                          className="text-left border border-[#1B4332]/25 text-[#1B4332] px-2.5 py-1.5 rounded-sm hover:bg-[#1B4332]/8 transition-colors">
+                          <span className="block text-xs font-dm font-medium">{rangoCorto(s.fechaSalida, s.fechaRegreso)}</span>
+                          <span className="block text-[10px] font-dm text-[#1B4332]/45">
+                            ${s.precioVigente.toLocaleString("es-MX")} por persona · quedan {s.disponibles}
+                          </span>
+                        </button>
+                      ))}
+                    </div>
+                    <p className="text-[10px] font-dm text-[#1B4332]/40 mt-2">
+                      Pon primero cuántas personas son y toca la fecha: carga los 3 recorridos, las 3 noches, el transporte
+                      y los desayunos, con el precio de esa salida y anticipo del 10 %. La cotización no aparta lugar:
+                      eso se hace en Viaje CDMX cuando el cliente acepta.
+                    </p>
+                  </div>
+                )}
+
                 {/* Tours */}
                 <div>
                   <div className="flex items-center justify-between mb-2">
@@ -1584,7 +1640,7 @@ export default function CotizacionesClient(
                                 </div>
                               </div>
                               <div className="grid grid-cols-2 gap-2">
-                                {/* Regla del 17 nov 2026 (`ninos.ts`): de 4 a 7 al 50 %, de 0 a 3
+                                {/* Regla del 17 nov 2026 (`ninos.ts`): de 4 a 7 al 70 %, de 0 a 3
                                     gratis, de 8 en adelante adulto. El tramo de 6 a 10 solo se
                                     enseña si la cotización vieja lo trae, para bajarlo a 0. */}
                                 {(line.childrenMid ?? 0) > 0 && (
@@ -1594,7 +1650,7 @@ export default function CotizacionesClient(
                                   </div>
                                 )}
                                 <div>
-                                  <label className="block text-[9px] tracking-[2px] uppercase text-[#1B4332]/50 font-dm mb-1 truncate" title="4 a 7 años — 50 % del adulto">Niños 4–7 (50 %)</label>
+                                  <label className="block text-[9px] tracking-[2px] uppercase text-[#1B4332]/50 font-dm mb-1 truncate" title={`4 a 7 años — ${PCT_NINO} % del adulto`}>Niños 4–7 ({PCT_NINO} %)</label>
                                   <input type="number" min={0} max={12} value={line.childrenSmall} onChange={e => updateLine(i, "childrenSmall", Number(e.target.value))} className={inputCls} />
                                 </div>
                                 <div>
@@ -1624,6 +1680,16 @@ export default function CotizacionesClient(
                             />
                           )}
                           {line.tourSlug && <TrasladoVallesLinea line={line} />}
+                          {/* Política del 7 dic 2026: dos personas que abren la salida (+cargo por grupo). */}
+                          {line.tourSlug && (
+                            <SalidaPrivadaLinea
+                              line={line}
+                              onChange={nueva => {
+                                setLines(ls => ls.map((x, idx) => idx === i ? { ...nueva, subtotal: calcLine(nueva) } : x));
+                                soltarPrecioEditado();
+                              }}
+                            />
+                          )}
                           {line.tourSlug && <p className="text-right text-xs font-dm text-[#52B788]">Subtotal: {fmx(calcLine(line))}</p>}
                         </div>
                       </div>

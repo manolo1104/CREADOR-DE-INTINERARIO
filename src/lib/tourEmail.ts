@@ -209,7 +209,7 @@ export function buildTourEmailHtml(data: {
     // Desglose del grupo. Decir solo "4 personas" le escondía al equipo que
     // van menores: cambia el equipo de seguridad que hay que preparar, y hay
     // recorridos con edad mínima. El precio ya cobrado los distingue (de 4 a 7
-    // al 50 %, bebés de 0 a 3 gratis; el tramo viejo de 6 a 10 al 70 %), así
+    // al 70 %, bebés de 0 a 3 gratis; el tramo viejo de 6 a 10 al 70 %), así
     // que el correo también debe.
     const mid   = Number(t.childrenMid) || 0;
     const small = Number(t.childrenSmall) || 0;

@@ -5,11 +5,12 @@
  * imprime el bot) y el PDF del servidor (`pdf/PdfCotizacion.tsx`, el que
  * descarga el panel) digan lo mismo. Aquí no se escapa nada.
  */
+import { PCT_NINO } from "@/lib/ninos";
 import type { TourQuote } from "@prisma/client";
 import { TOURS_LISTA, partesRecogida, cargoVallesDe, opcionDeEleccion, incluyePropioDeTour, claveIncluye, INCLUYE_SIEMPRE, sinLugarDelDesayuno, type Tour } from "@/lib/tours";
 import { resumenSalidas } from "@/lib/recogidaTexto";
 import type { PackageItem, LineItem } from "@/components/admin/ReservaModal";
-import { calcTourLine, calcPackageLine, addOnsDeTour, cantidadAddOn } from "@/lib/admin/lineasPrecio";
+import { calcTourLine, calcPackageLine, addOnsDeTour, cantidadAddOn, desgloseGrupo } from "@/lib/admin/lineasPrecio";
 import { VIGENCIAS, calcularVencimiento, fechaLimite, vigenciaDe } from "@/lib/vencimientoCotizacion";
 import { desgloseCotizacion } from "@/lib/admin/totalesCotizacion";
 import { grupoDe, grupoLargo } from "@/lib/admin/reserva";
@@ -165,7 +166,7 @@ export function datosCotizacion(q: TourQuote, hoy: Date = new Date()): DatosCoti
       : [
           l.adults > 0 ? `${l.adults} adulto${l.adults !== 1 ? "s" : ""}` : "",
           (l.childrenMid ?? 0) > 0 ? `${l.childrenMid} niño${l.childrenMid !== 1 ? "s" : ""} (6-10)` : "",
-          (l.childrenSmall ?? 0) > 0 ? `${l.childrenSmall} niño${l.childrenSmall !== 1 ? "s" : ""} (4-7, 50 %)` : "",
+          (l.childrenSmall ?? 0) > 0 ? `${l.childrenSmall} niño${l.childrenSmall !== 1 ? "s" : ""} (4-7, ${PCT_NINO} %)` : "",
           bebes > 0 ? `${bebes} bebé${bebes !== 1 ? "s" : ""} (0-3, gratis)` : "",
         ].filter(Boolean).join(" · ");
     // Lo que eligió el cliente (Ruta Acuática) y, si suma, por qué cuesta más.
@@ -173,9 +174,12 @@ export function datosCotizacion(q: TourQuote, hoy: Date = new Date()): DatosCoti
     const eleccion = opcion
       ? `Elección: ${opcion.nombre}${opcion.extraPorPersona ? ` (+$${opcion.extraPorPersona.toLocaleString("es-MX")} por persona, incluido)` : ""}`
       : (l.eleccion ? `Elección: ${l.eleccion}` : "");
+    // Política por persona del 7 dic 2026: precio regular, descuento por grupo,
+    // salida privada, ahorro y la nota de 2 personas, en el mismo renglón.
+    const grupo = esVeh ? null : desgloseGrupo(l);
     return {
       nombre: l.tourName,
-      subs: [quienes, eleccion].filter(Boolean),
+      subs: [quienes, eleccion, ...(grupo?.lineas ?? []), grupo?.ahorro ? `★ ${grupo.ahorro}` : "", grupo?.nota ?? ""].filter(Boolean),
       // La actividad opcional se cobra dentro de este renglón: si no se nombra,
       // el cliente ve un importe más alto que el precio del tour sin explicación.
       opcionales: addOnsDeTour(l.tourSlug)

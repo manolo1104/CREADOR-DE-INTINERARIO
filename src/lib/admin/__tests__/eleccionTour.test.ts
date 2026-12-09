@@ -53,7 +53,7 @@ describe("la opción elegida de la Ruta Acuática", () => {
     expect(totalRecorrido(tour(ACU), 2, 0, 0, 0, "siete-cascadas")).toBe(3200);
     expect(totalRecorrido(tour(ACU), 2, 0, 0, 0, "tamasopo")).toBe(3660);           // 1,830 × 2
     expect(totalRecorrido(tour(ACU), 6, 0, 0, 0, "tamasopo")).toBe(10380);           // 1,730 × 6
-    expect(totalRecorrido(tour(ACU), 2, 1, 0, 0, "tamasopo")).toBe(4806);           // 1,780 × 2 + 70 % de 1,780
+    expect(totalRecorrido(tour(ACU), 2, 1, 0, 0, "tamasopo")).toBe(4941);           // 1,830 × 2 + 70 % de 1,830 (3 personas: sin descuento desde el 7 dic 2026)
   });
 
   it("el servidor cobra lo mismo que se pinta, y un valor inventado no suma", () => {
@@ -80,7 +80,7 @@ describe("la opción elegida de la Ruta Acuática", () => {
     expect(calcTourLine(linea({ eleccion: "Hacienda Los Gómez + Siete Cascadas" }))).toBe(3200);
     expect(calcTourLine(linea({ eleccion: "Cascadas de Tamasopo" }))).toBe(3660);
     expect(calcTourLine(linea({ adults: 6, eleccion: "Cascadas de Tamasopo" }))).toBe(10380);
-    expect(calcTourLine(linea({ childrenMid: 1, eleccion: "Cascadas de Tamasopo" }))).toBe(4806);
+    expect(calcTourLine(linea({ childrenMid: 1, eleccion: "Cascadas de Tamasopo" }))).toBe(4941);
     expect(subtotalPanel(linea({ eleccion: "Cascadas de Tamasopo" }))).toBe(3660);
     expect(subtotalPanel(linea({}))).toBe(3200);
   });

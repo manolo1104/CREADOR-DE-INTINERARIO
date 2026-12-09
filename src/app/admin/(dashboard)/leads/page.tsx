@@ -1,6 +1,6 @@
 import { TOURS_LISTA } from "@/lib/tours";
 import { codigoDeTour } from "@/lib/admin/coloresTour";
-import { usuariosAdmin } from "@/lib/admin/usuarios";
+import { nombresResponsables } from "@/lib/admin/usuariosPanel";
 import { sesionActual } from "@/lib/admin/sesion";
 import { listarPipeline, tareasPendientes } from "@/lib/admin/crmDatos";
 import { DIAS_TABLERO_CERRADOS, cerradoHaceMenosDe } from "@/lib/admin/crm";
@@ -18,6 +18,6 @@ export default async function LeadsPage() {
   const ahora = new Date();
   const resenas = await resenasDeLeads(leads.filter(l => l.etapa === "operado" && cerradoHaceMenosDe(l.cerradoEn, ahora, DIAS_TABLERO_CERRADOS)).map(l => l.id));
   const tours = [...TOURS_LISTA.map(t => ({ slug: t.slug, codigo: codigoDeTour(t.slug), nombre: t.nombre })), { slug: "__personalizado", codigo: "OTR", nombre: "Salida a medida" }];
-  const responsables = usuariosAdmin().filter(u => u.rol !== "guia").map(u => u.nombre);
+  const responsables = await nombresResponsables();
   return <LeadsClient leads={leads} tareas={tareas.filter(t => t.estado !== "hecha")} tours={tours} responsables={responsables} quien={sesion?.nombre ?? ""} hoy={hoyMX()} resenas={resenas} />;
 }

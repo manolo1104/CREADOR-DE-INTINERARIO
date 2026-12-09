@@ -26,6 +26,7 @@
  * que el cliente lo pregunta, en español y en inglés). Después se regenera
  * `data.json` y se vuelve a desplegar el bot.
  */
+import { PCT_NINO } from "@/lib/ninos";
 import { TOURS_DB, partesRecogida, recogidaDeTour, cargoVallesDe, type Tour } from "@/lib/tours";
 import { enAuto } from "@/lib/tiemposDeViaje";
 import { TRASLADOS } from "@/lib/traslados";
@@ -251,7 +252,7 @@ export const POLITICAS_BOT: PoliticaBot[] = [
     tema: "ninos-y-edades",
     titulo: "Niños y edades",
     texto:
-      "En los tours que se cobran por persona: niños de 4 a 7 años pagan el 50 % del precio de adulto; de 3 años o menos van GRATIS (ocupan lugar en la camioneta, pero no cuentan para el mínimo de personas); de 8 años en adelante pagan como adulto. Sin descuento de niños en los rappeles, el RZR, la Travesía del Café, El Edén en el Jardín ni la Gruta de Xilo: ahí todos pagan el precio completo. " +
+      `En los tours que se cobran por persona: niños de 4 a 7 años pagan el ${PCT_NINO} % del precio de adulto; de 3 años o menos van GRATIS (ocupan lugar en la camioneta, pero no cuentan para el mínimo de personas); de 8 años en adelante pagan como adulto. Sin descuento de niños en los rappeles, el RZR, la Travesía del Café, El Edén en el Jardín ni la Gruta de Xilo: ahí todos pagan el precio completo. ` +
       "En las herramientas: los de 8 en adelante van en `adultos`, los de 4 a 7 en `ninosSmall` y los de 0 a 3 en `bebes`. " +
       "Cada tour tiene su edad mínima en su ficha (`edadMinima` y `edadNota`): rafting, rappel, Gruta de Xilo, Amanecer de Nubes y Olla de la Luz son desde 8 años, así que ahí no hay precio de niño. " +
       "En el RZR los niños van según el vehículo (cada unidad dice cuántos adultos y niños lleva). " +

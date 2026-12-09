@@ -7,6 +7,7 @@ import { formatMXN } from "@/lib/tourBooking";
 import { precioHotelDesde } from "@/components/carrito/carritoComun";
 import type { CarritoCheckout } from "@/components/carrito/useCarritoCheckout";
 import { BOTON_CONTADOR } from "@/components/checkout/estilos";
+import { useHabitacionesOcupadas } from "@/lib/useHabitacionesOcupadas";
 
 /** Hospedaje opcional en el Hotel Paraíso Encantado, dentro del carrito. */
 export function HospedajeCarrito({ c }: { c: CarritoCheckout }) {
@@ -15,6 +16,11 @@ export function HospedajeCarrito({ c }: { c: CarritoCheckout }) {
     setCheckin, checkout, setCheckout, minDate, noches, huespedes, hotelQuote,
     totalHotel,
   } = c;
+  // Lo que el hotel ya tiene ocupado en esas noches (8 dic 2026): se dice en la
+  // tarjeta y no se deja elegir; una ya elegida se puede quitar.
+  const ocupadas = useHabitacionesOcupadas(conHotel ? checkin : "", noches);
+  const en = locale === "en";
+  const elegidasOcupadas = habs.filter((x) => ocupadas.has(x.habitacionId)).map((x) => HABITACIONES_HOTEL.find((h) => h.id === x.habitacionId)?.nombre ?? x.habitacionId);
   return (
     <>
       {/* ── HOSPEDAJE OPCIONAL ─────────────────────────────────────────
@@ -92,10 +98,12 @@ export function HospedajeCarrito({ c }: { c: CarritoCheckout }) {
               {HABITACIONES_HOTEL.map((h) => {
                 const idx    = habs.findIndex((x) => x.habitacionId === h.id);
                 const activa = idx >= 0;
+                const ocupada = ocupadas.has(h.id);
                 return (
-                  <div key={h.id} className={`rounded-xl border overflow-hidden transition-colors ${activa ? "border-verde-selva" : "border-negro/12"}`}>
+                  <div key={h.id} className={`rounded-xl border overflow-hidden transition-colors ${ocupada ? "border-terracota/40" : activa ? "border-verde-selva" : "border-negro/12"}`}>
                     <button
                       type="button"
+                      disabled={ocupada && !activa}
                       onClick={() => {
                         setCobro(null);
                         setHabs((prev) =>
@@ -111,6 +119,11 @@ export function HospedajeCarrito({ c }: { c: CarritoCheckout }) {
                         {activa && (
                           <span className="absolute inset-0 bg-verde-selva/25 flex items-center justify-center">
                             <span className="rounded-full bg-verde-selva text-crema text-[9px] tracking-[2px] uppercase font-dm px-2 py-1">{t.elegida}</span>
+                          </span>
+                        )}
+                        {ocupada && (
+                          <span className="absolute inset-0 bg-negro/55 flex items-center justify-center">
+                            <span className="rounded-full bg-terracota text-crema text-[9px] tracking-[2px] uppercase font-dm px-2 py-1">{en ? "Taken on your dates" : "Ocupada en tus fechas"}</span>
                           </span>
                         )}
                         {h.vistaMontana && (
@@ -200,6 +213,14 @@ export function HospedajeCarrito({ c }: { c: CarritoCheckout }) {
             {checkin && checkout && noches <= 0 && (
               <p className="font-dm text-[12px] text-terracota">
                 {t.salidaDespuesDeEntrada}
+              </p>
+            )}
+
+            {elegidasOcupadas.length > 0 && (
+              <p className="font-dm text-[12px] text-terracota">
+                {en
+                  ? `Already taken on some of those nights: ${elegidasOcupadas.join(", ")}. Pick another room or other dates.`
+                  : `Ya ${elegidasOcupadas.length === 1 ? "está ocupada" : "están ocupadas"} alguna de esas noches: ${elegidasOcupadas.join(", ")}. Elige otra habitación u otras fechas.`}
               </p>
             )}
 

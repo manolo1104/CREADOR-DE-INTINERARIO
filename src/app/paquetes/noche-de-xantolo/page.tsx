@@ -123,7 +123,7 @@ export default async function NocheXantoloPage() {
 
   const preguntas: { q: string; a: string; enlace?: { texto: string; href: string } }[] = [
     { q: "¿Dónde nos recogen?", a: `En tu hospedaje en Xilitla, a las ${NOCHE_XANTOLO.horaRecogida}, sin costo extra. Si todavía no tienes hospedaje, al reservar eliges «Todavía no tengo hospedaje» y nos vemos en el centro de Xilitla; te confirmamos el punto exacto por WhatsApp. Si duermes en Ciudad Valles, pasamos por ti ${haciaLa(NOCHE_XANTOLO.desdeValles.recogidaNoche)} y te regresamos ${haciaLa(NOCHE_XANTOLO.desdeValles.regreso)}, con ${mxn(NOCHE_XANTOLO.desdeValles.cargoPorGrupo)} de traslado por grupo (no por persona).` },
-    { q: "¿Pueden ir niños?", a: `Sí. De 6 a 10 años pagan ${mxn(precioNinoNoche("medio"))}, los menores de 6 pagan ${mxn(precioNinoNoche("chico"))} y los bebés menores de 3 no pagan. Avísanos de los bebés en una nota para contarlos en la camioneta.` },
+    { q: "¿Pueden ir niños?", a: `Sí. Los niños de 3 a 10 años pagan ${mxn(precioNinoNoche("chico"))} (30 % de descuento) y los bebés menores de 3 no pagan. Avísanos de los bebés en una nota para contarlos en la camioneta.` },
     { q: "Somos un grupo, ¿caben?", a: `Cada noche hay ${NOCHE_XANTOLO.noches[0].cupo} lugares. Si son más de los que quedan, escríbenos por WhatsApp y vemos cómo acomodarlos.` },
     { q: "¿Todavía no tenemos hospedaje?", a: "No importa para reservar: eliges «Todavía no tengo hospedaje» y nos vemos en el centro de Xilitla. Si quieres que te busquemos dónde dormir, escríbenos: Xilitla se llena en Xantolo, así que mejor pronto." },
     ...(NOCHE_XANTOLO.tourOpcional
@@ -285,7 +285,7 @@ export default async function NocheXantoloPage() {
           ))}
         </div>
         <p className="xan-num mt-6 font-dm text-[14px] text-crema/60">
-          Niños de 6 a 10 años: {mxn(precioNinoNoche("medio"))}. Menores de 6: {mxn(precioNinoNoche("chico"))}. Bebés menores de 3: no pagan. Apartas con el {pctMinimo} %.
+          Niños de 3 a 10 años: {mxn(precioNinoNoche("chico"))}. Bebés menores de 3: no pagan. Apartas con el {pctMinimo} %.
         </p>
       </section>
 

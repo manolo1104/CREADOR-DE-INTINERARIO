@@ -19,7 +19,9 @@ import { barrerApartados } from "./apartar";
 import { confirmarPasaje } from "./confirmar";
 import { libres, ocupacionDeVarias } from "./cupo";
 import { fechaLarga, rangoCorto, saldoVence, seVende } from "./precio";
-import { correoBajoMinimo, correoListaEspera, correoLiquidacion } from "./correos";
+import { correoBajoMinimo, correoInvitacionFechas, correoListaEspera, correoLiquidacion, correoSeguimiento } from "./correos";
+import { ESPERA_OTRAS_FECHAS, ESTADOS_SECUENCIA, SECUENCIA_ACTIVA, SECUENCIA_DIAS } from "./config";
+import { aVista } from "./salidas";
 import { VIAJE_NOMBRE } from "./config";
 
 /** Días antes del vencimiento del saldo en que sale la liga. */
@@ -176,14 +178,89 @@ export async function avisarListaDeEspera(
   }
   // Los de «la siguiente que abra»: la primera fecha con lugar.
   if (!opciones.soloSalida && avisados < limite) {
-    const { s, disponibles } = conLugar[0];
+    // Con TODAS las fechas abiertas en un solo correo (8 dic 2026), no solo la primera.
+    const vistas = conLugar.map(({ s }) => aVista(s, occ.get(s.id)!, ahora));
     const siguientes = await prisma.listaEspera.findMany({ where: { salidaId: "", estado: "esperando" }, take: limite - avisados });
     for (const e of siguientes) {
-      if (await correoListaEspera(e, s, disponibles)) avisados++;
+      if (await correoInvitacionFechas(e, vistas)) avisados++;
+      await prisma.listaEspera.update({ where: { id: e.id }, data: { estado: "avisado", avisadoEl: ahora } });
+    }
+  }
+  // Quien busca OTRA fecha: solo cuando abre una que no existía cuando se anotó.
+  if (!opciones.soloSalida && avisados < limite) {
+    const otras = await prisma.listaEspera.findMany({ where: { salidaId: ESPERA_OTRAS_FECHAS, estado: "esperando" }, take: limite - avisados });
+    for (const e of otras) {
+      const nuevas = conLugar.filter(({ s }) => s.createdAt > e.createdAt).map(({ s }) => aVista(s, occ.get(s.id)!, ahora));
+      if (!nuevas.length) continue;
+      if (await correoInvitacionFechas(e, nuevas)) avisados++;
       await prisma.listaEspera.update({ where: { id: e.id }, data: { estado: "avisado", avisadoEl: ahora } });
     }
   }
   return { avisados };
+}
+
+/**
+ * La secuencia de seguimiento (9 dic 2026): a quien ya recibió las fechas y no
+ * ha apartado, tres correos espaciados (`SECUENCIA_DIAS`). El paso vive en
+ * `estado` (avisado → seguimiento1 → 2 → 3) para no migrar la tabla. Se corta
+ * sola: quien ya tiene reserva del viaje pasa a `aparto`; quien se dio de baja
+ * no recibe nada. 🔴 No corre mientras `SECUENCIA_ACTIVA` sea false.
+ */
+export async function secuenciaListaDeEspera(ahora: Date = new Date(), limite = 40): Promise<{ enviados: number; apartaron: number }> {
+  if (!SECUENCIA_ACTIVA) return { enviados: 0, apartaron: 0 };
+  const abiertas = (await prisma.salidaGrupal.findMany({
+    where: { estado: "publicada", fechaSalida: { gte: hoyMX() } }, orderBy: { fechaSalida: "asc" },
+  })).filter((s) => seVende(s, ahora));
+  if (!abiertas.length) return { enviados: 0, apartaron: 0 };
+  const occ = await ocupacionDeVarias(abiertas.map((s) => s.id), ahora);
+  const vistas = abiertas.map((s) => aVista(s, occ.get(s.id)!, ahora)).filter((v) => v.disponibles > 0);
+  if (!vistas.length) return { enviados: 0, apartaron: 0 };
+
+  let enviados = 0, apartaron = 0;
+  for (let i = 0; i < SECUENCIA_DIAS.length && enviados < limite; i++) {
+    const antes = new Date(ahora.getTime() - SECUENCIA_DIAS[i] * 86_400_000);
+    const toca = await prisma.listaEspera.findMany({
+      where: { estado: ESTADOS_SECUENCIA[i], avisadoEl: { lte: antes } }, orderBy: { avisadoEl: "asc" }, take: limite - enviados,
+    });
+    for (const e of toca) {
+      const yaAparto = await prisma.tourBooking.count({ where: { salidaId: { not: null }, customerEmail: e.email, status: { notIn: ["cancelled", "borrador"] } } });
+      if (yaAparto) {
+        await prisma.listaEspera.update({ where: { id: e.id }, data: { estado: "aparto" } });
+        apartaron++;
+        continue;
+      }
+      if (await correoSeguimiento((i + 1) as 1 | 2 | 3, e, vistas)) enviados++;
+      await prisma.listaEspera.update({ where: { id: e.id }, data: { estado: ESTADOS_SECUENCIA[i + 1], avisadoEl: ahora } });
+    }
+  }
+  return { enviados, apartaron };
+}
+
+/**
+ * La invitación del 8 dic 2026: al abrir las fechas del viaje nuevo, se invita
+ * a TODA la lista de espera —también a quien esperaba una fecha que ya pasó o
+ * a quien ya se le había avisado de otra—, una vez por correo. No toca a quien
+ * se dio de baja ni a quien ya apartó. Sin `enviar` solo cuenta (ensayo).
+ */
+export async function invitarListaDeEspera(
+  opciones: { enviar?: boolean } = {}, ahora: Date = new Date(),
+): Promise<{ fechas: string[]; personas: number; enviados: number; deBaja: number }> {
+  const abiertas = (await prisma.salidaGrupal.findMany({
+    where: { estado: "publicada", fechaSalida: { gte: hoyMX() } }, orderBy: { fechaSalida: "asc" },
+  })).filter((s) => seVende(s, ahora));
+  const occ = await ocupacionDeVarias(abiertas.map((s) => s.id), ahora);
+  const vistas = abiertas.map((s) => aVista(s, occ.get(s.id)!, ahora)).filter((v) => v.disponibles > 0);
+  const lista = await prisma.listaEspera.findMany({ where: { estado: { in: ["esperando", ...ESTADOS_SECUENCIA] } }, orderBy: { createdAt: "asc" } });
+  const porCorreo = new Map<string, typeof lista>();
+  for (const e of lista) porCorreo.set(e.email, [...(porCorreo.get(e.email) ?? []), e]);
+  let enviados = 0, deBaja = 0;
+  if (opciones.enviar && vistas.length) {
+    for (const filas of Array.from(porCorreo.values())) {
+      if (await correoInvitacionFechas(filas[0], vistas)) enviados++; else deBaja++;
+      await prisma.listaEspera.updateMany({ where: { id: { in: filas.map((f) => f.id) } }, data: { estado: "avisado", avisadoEl: ahora } });
+    }
+  }
+  return { fechas: vistas.map((v) => v.fechaSalida), personas: porCorreo.size, enviados, deBaja };
 }
 
 /** Un aviso al día por cada salida que va bajo el mínimo a 3 días (o menos) de su corte. */
@@ -213,6 +290,7 @@ export async function correrTareas(ahora: Date = new Date()) {
     conciliacion: await paso("conciliar", () => conciliarDesdeLaBase(ahora)),
     liquidaciones: await paso("liquidaciones", () => liquidaciones()),
     listaEspera: await paso("lista_espera", () => avisarListaDeEspera({}, ahora)),
+    secuencia: await paso("secuencia", () => secuenciaListaDeEspera(ahora)),
     bajoMinimo: await paso("bajo_minimo", () => avisosBajoMinimo(ahora)),
   };
 }

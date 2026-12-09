@@ -328,7 +328,7 @@ export default function ToursEnXilitlaPage() {
         </div>
       </section>
 
-      {/* El viaje de cada mes desde la CDMX: duerme en Xilitla y hace los dos recorridos de aquí. */}
+      {/* El viaje desde la CDMX: duerme en Xilitla y hace los recorridos de aquí. */}
       <div className="px-6 pb-16">
         <TarjetaViajeCdmx origen={t.tarjetaOrigen} className="max-w-5xl mx-auto" locale={locale} />
       </div>

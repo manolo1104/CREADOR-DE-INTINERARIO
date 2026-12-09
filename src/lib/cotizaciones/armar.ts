@@ -21,6 +21,8 @@
 // `calcularCotizacionBot` es PURA (no toca la base): la usa `/api/bot/precio`,
 // que solo pregunta. `guardarCotizacionBot` la llama y guarda.
 
+import { cargoSalidaPrivadaDe } from "@/lib/tourBooking";
+import { ID_SALIDA_PRIVADA } from "@/lib/precios/reglas";
 import { recargoUnaPersonaDe } from "@/lib/tourBooking";
 import { FACTOR_NINO, FACTOR_NINO_ANTERIOR } from "@/lib/ninos";
 import { randomInt } from "crypto";
@@ -189,7 +191,7 @@ function promoDeTour(t: Tour, fecha: string): PromoLinea {
 /**
  * Lo que vale un renglón para EL PANEL: copia exacta de `calcTourLine`
  * (ReservaModal.tsx, que es "use client" y no se puede importar aquí). Precio
- * de lista de `TOURS_LISTA`, 50 % de 4 a 7 años (bebés gratis), matriz flota × ruta en
+ * de lista de `TOURS_LISTA`, 70 % de 4 a 7 años (bebés gratis), matriz flota × ruta en
  * el RZR, actividades opcionales a precio de catálogo y, en los conceptos a
  * mano, su precio por persona.
  *
@@ -248,7 +250,11 @@ export function subtotalPanel(l: LineItem): number {
   // Igual que `calcAddOnsLinea` del panel: el traslado desde Valles es el
   // `cargoValles` del recorrido (por reserva), no un add-on del catálogo.
   const valles = (l.addOns ?? []).some((a) => a.id === ID_TRASLADO_VALLES) ? cargoVallesDe(t) : 0;
-  return base + addOns + valles;
+  // Y el cargo de salida privada de dos personas (política del 7 dic 2026).
+  const privada = (l.addOns ?? []).some((a) => a.id === ID_SALIDA_PRIVADA)
+    ? cargoSalidaPrivadaDe(t, (l.adults || 0) + (l.childrenMid ?? 0) + (l.childrenSmall ?? 0), true)
+    : 0;
+  return base + addOns + valles + privada;
 }
 
 /** Lo que vale una habitación para el panel (`calcPackageLine`). */
@@ -736,7 +742,7 @@ function armarPaquete(paq: PaqueteCotizacionBot): Resultado<PaqueteArmado> {
     const hay = [...PAQUETES_DB, ...paquetesEventoALaVenta()].map((x) => x.slug).join(", ");
     return falla(`No existe el paquete «${slug}». Paquetes: ${hay}.`);
   }
-  // Regla del 17 nov 2026 (`ninos.ts`): de 4 a 7 al 50 %; el tramo viejo de 6 a
+  // Regla del 17 nov 2026 (`ninos.ts`): de 4 a 7 al 70 %; el tramo viejo de 6 a
   // 10 que llegue todavía se cuenta como adulto; los bebés de 0 a 3 no se cuentan.
   const a = entero(paq.adultos) + entero(paq.ninosMid), m = 0, s = entero(paq.ninosSmall ?? paq.ninos4a7);
   const personas = a + m + s;

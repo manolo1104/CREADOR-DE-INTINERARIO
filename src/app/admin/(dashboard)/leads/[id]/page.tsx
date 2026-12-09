@@ -2,7 +2,7 @@ import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { TOURS_LISTA } from "@/lib/tours";
 import { codigoDeTour } from "@/lib/admin/coloresTour";
-import { usuariosAdmin } from "@/lib/admin/usuarios";
+import { nombresResponsables } from "@/lib/admin/usuariosPanel";
 import { sesionActual } from "@/lib/admin/sesion";
 import { seccionesDe } from "@/lib/admin/permisos";
 import { fichaOportunidad } from "@/lib/admin/crmDatos";
@@ -50,7 +50,7 @@ export default async function FichaLeadPage({ params }: { params: { id: string }
     ficha.cotizaciones.length ? reservasDeSusCotizaciones(ficha.id) : Promise.resolve({} as Record<string, string>),
   ]);
   const tours = [...TOURS_LISTA.map(t => ({ slug: t.slug, codigo: codigoDeTour(t.slug), nombre: t.nombre })), { slug: "__personalizado", codigo: "OTR", nombre: "Salida a medida" }];
-  const responsables = usuariosAdmin().filter(u => u.rol !== "guia").map(u => u.nombre);
+  const responsables = await nombresResponsables();
   return (
     <div className="mx-auto max-w-6xl p-4 pb-16 sm:p-6 md:p-8">
       <Link href="/admin/leads" className="panel-foco text-[12.5px] font-dm text-[var(--panel-tinta-media)] hover:text-[var(--panel-tinta)]">← Leads</Link>

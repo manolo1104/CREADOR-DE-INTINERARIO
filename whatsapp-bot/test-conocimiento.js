@@ -52,8 +52,8 @@ async function prueba(nombre, fn) {
     assert.match(prompt, /Cómo piensa Erick/);
   });
 
-  await prueba("regla de niños nueva en el prompt (4 a 7 al 50 %, 3 o menos gratis)", () => {
-    assert.match(prompt, /4 a 7 años pagan el 50 %/);
+  await prueba("regla de niños nueva en el prompt (4 a 7 al 70 %, 3 o menos gratis)", () => {
+    assert.match(prompt, /4 a 7 años pagan el 70 %/);
     assert.match(prompt, /3 años o menos van gratis/);
   });
 
@@ -90,12 +90,12 @@ async function prueba(nombre, fn) {
     assert.match(textos, /cuesta lo mismo/);
   });
 
-  await prueba("calcular_precio: bebés gratis y niños de 4 a 7 al 50 % (Tamul sin fecha, referencia)", async () => {
+  await prueba("calcular_precio: bebés gratis y niños de 4 a 7 al 70 % (Tamul sin fecha, referencia)", async () => {
     const r = await agente.executeTool("calcular_precio", { slug: "expedicion-tamul", adultos: 2, ninosSmall: 1, bebes: 1 }, "conocimiento@c.us");
     assert.ok(!r.error, r.error);
     assert.strictEqual(r.bebes, 1);
     assert.strictEqual(r.ninos4a7, 1);
-    assert.strictEqual(r.precioNino4a7, Math.round(r.precioAdulto * 0.5));
+    assert.strictEqual(r.precioNino4a7, Math.round(r.precioAdulto * 0.7));
     assert.strictEqual(r.total, r.precioAdulto * 2 + r.precioNino4a7);
   });
 

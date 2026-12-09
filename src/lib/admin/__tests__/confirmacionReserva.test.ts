@@ -94,9 +94,10 @@ describe("último día del viaje (ultimoDiaReserva)", () => {
       lineItems: [{ _meta: true, locale: "es" }, { tourSlug: "tamul", tourDate: "2026-11-27" }, { tourSlug: "ruta-surrealista", tourDate: "2026-11-29" }],
     })).toBe("2026-11-29");
   });
-  it("🔴 el viaje CDMX regresa el domingo: su viernes de salida + 2", () => {
-    expect(ultimoDiaReserva({ tourDate: "2026-11-27", tourSlug: "viaje-cdmx-xilitla", lineItems: [{ _meta: true }, { tourSlug: "viaje-cdmx-xilitla", tourDate: "2026-11-27" }] }))
-      .toBe("2026-11-29");
+  // 8 dic 2026: el viaje pasó de 2 a 4 días (cita el jueves, regreso el lunes). Antes: viernes + 2 = domingo.
+  it("🔴 el viaje CDMX regresa el lunes: su jueves de salida + 4", () => {
+    expect(ultimoDiaReserva({ tourDate: "2026-11-26", tourSlug: "viaje-cdmx-xilitla", lineItems: [{ _meta: true }, { tourSlug: "viaje-cdmx-xilitla", tourDate: "2026-11-26" }] }))
+      .toBe("2026-11-30");
   });
   it("sin fechas que sirvan: null", () => {
     expect(ultimoDiaReserva({ tourDate: "", tourSlug: "tamul", lineItems: [{ _meta: true, tourDate: "2026-12-01" }] })).toBeNull();

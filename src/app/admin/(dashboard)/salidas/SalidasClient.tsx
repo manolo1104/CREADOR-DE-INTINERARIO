@@ -5,7 +5,7 @@ import { AlertTriangle, ArrowRightLeft, BedDouble, Bell, ExternalLink, MessageCi
 import CobroModal from "@/components/admin/CobroModal";
 import type { DatosPanel, PasajeroPanel, SalidaPanel } from "@/lib/viajeCdmx/admin";
 import { rangoCorto, rangoLargo } from "@/lib/viajeCdmx/precio";
-import { LIDER_PERSONAS, VIAJE_NOMBRE, VIAJE_RUTA } from "@/lib/viajeCdmx/config";
+import { DURACION_TEXTO, LIDER_PERSONAS, PRECIO_INICIAL, VIAJE_NOMBRE, VIAJE_RUTA } from "@/lib/viajeCdmx/config";
 
 const fmx = (n: number) => `$${Math.round(n ?? 0).toLocaleString("es-MX")}`;
 const tinta = "text-[#16362a]";
@@ -50,7 +50,7 @@ export default function SalidasClient({ inicial, puedeEditar, quien }: { inicial
       <div className="flex flex-wrap items-start justify-between gap-3 mb-6">
         <div>
           <h1 className={`font-cormorant ${tinta} text-[28px] leading-none font-light mb-1`}>{VIAJE_NOMBRE}</h1>
-          <p className={`${media} text-sm`}>Las salidas grupales de cada mes. Todo lo que se vende aquí gasta lugar en la camioneta, igual que en el sitio.</p>
+          <p className={`${media} text-sm`}>Las salidas de {VIAJE_NOMBRE} ({DURACION_TEXTO}): la fecha de salida es el día de la cita (jueves en puente, miércoles en Semana Santa) y el regreso, cuatro días después. Todo lo que se vende aquí gasta lugar en la camioneta, igual que en el sitio.</p>
         </div>
         <div className="flex gap-2">
           <a href={VIAJE_RUTA} target="_blank" rel="noopener noreferrer" className={botonSecundario}><ExternalLink className="w-3.5 h-3.5" /> Ver la página</a>
@@ -64,7 +64,7 @@ export default function SalidasClient({ inicial, puedeEditar, quien }: { inicial
         <div className="panel-card panel-card-alta p-5 mb-6">
           <h2 className={`font-cormorant ${tinta} text-lg font-light mb-4`}>Nueva salida</h2>
           <FormSalida
-            valores={{ ...datos.omision, fechaSalida: "", precio: "", precioPreventa: "", estado: "borrador", hotelBloqueado: false, notas: "" }}
+            valores={{ ...datos.omision, fechaSalida: "", precio: PRECIO_INICIAL, precioPreventa: "", estado: "borrador", hotelBloqueado: false, notas: "" }}
             onGuardar={async (v) => {
               await post("/api/admin/salidas", v);
               setNueva(false);

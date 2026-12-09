@@ -275,7 +275,7 @@ function contenidoEs(): SobreContent {
       },
       {
         q: "¿Cómo llegar a la Huasteca Potosina desde la CDMX?",
-        a: `En auto son ${enAuto("cdmx", "valles")} hasta Ciudad Valles y ${enAuto("cdmx")} hasta Xilitla. En autobús, ${enAutobus("cdmx", "valles")} hasta Ciudad Valles (hay corridas nocturnas desde la Terminal del Norte) y ${enAutobus("cdmx", "xilitla")} hasta Xilitla. Y cada mes sale un viaje en grupo desde la CDMX con transporte, hotel, desayunos, Las Pozas y Tamul incluidos.`,
+        a: `En auto son ${enAuto("cdmx", "valles")} hasta Ciudad Valles y ${enAuto("cdmx")} hasta Xilitla. En autobús, ${enAutobus("cdmx", "valles")} hasta Ciudad Valles (hay corridas nocturnas desde la Terminal del Norte) y ${enAutobus("cdmx", "xilitla")} hasta Xilitla. Y en los puentes sale un viaje en grupo desde la CDMX con transporte, hotel, desayunos, Las Pozas, Tamul y el Meco incluidos.`,
       },
       {
         q: "¿Conviene hospedarse en Xilitla o en Ciudad Valles?",
@@ -418,7 +418,7 @@ function contenidoEn(): SobreContent {
       },
       {
         q: "How do I get to Huasteca Potosina from Mexico City?",
-        a: `By car it's ${enAuto("cdmx", "valles", true)} to Ciudad Valles and ${enAuto("cdmx", "xilitla", true)} to Xilitla. By bus, ${enAutobus("cdmx", "valles", true)} to Ciudad Valles (there are overnight departures from the Terminal del Norte) and ${enAutobus("cdmx", "xilitla", true)} to Xilitla. And every month there's a small-group trip from Mexico City with transport, hotel, breakfasts, Las Pozas and Tamul included.`,
+        a: `By car it's ${enAuto("cdmx", "valles", true)} to Ciudad Valles and ${enAuto("cdmx", "xilitla", true)} to Xilitla. By bus, ${enAutobus("cdmx", "valles", true)} to Ciudad Valles (there are overnight departures from the Terminal del Norte) and ${enAutobus("cdmx", "xilitla", true)} to Xilitla. And on long weekends there's a small-group trip from Mexico City with transport, hotel, breakfasts, Las Pozas, Tamul and Meco included.`,
       },
       {
         q: "Should I stay in Xilitla or Ciudad Valles?",

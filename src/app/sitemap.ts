@@ -119,7 +119,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...bilingual("/",                 { changeFrequency: "weekly",  priority: 1.0, ...CAT }),
     ...bilingual("/tours",            { changeFrequency: "weekly",  priority: 0.9, ...CAT }),
     // /viaje-septiembre salió del sitemap el 11 oct 2026 y desde el 15 oct
-    // redirige al viaje mensual CDMX–Xilitla (que es solo en español: va abajo).
+    // redirige al viaje desde CDMX (que es solo en español: va abajo).
     ...bilingual("/destinos",         { changeFrequency: "monthly", priority: 0.8, ...CAT }),
     // El catálogo del motor. Es de conversión, no un paso del checkout: tiene
     // canonical y metadata propios en los dos idiomas. El carrito y la
@@ -195,7 +195,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     // un solo enlace entrante: 0 impresiones en 117 días. Una página que nadie
     // declara y nadie enlaza no existe para Google.
     { url: `${BASE}/guia`,          changeFrequency: "monthly", priority: 0.7 },
-    // El viaje mensual CDMX–Xilitla (15 oct 2026). Sin `CAT`: sus precios y
+    // El viaje desde CDMX (15 oct 2026). Sin `CAT`: sus precios y
     // lugares cambian en cada visita, no con el catálogo.
     // Con su gemela en inglés (16 oct 2026), con otro slug: se declaran juntas.
     {

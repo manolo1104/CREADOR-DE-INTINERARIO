@@ -105,6 +105,11 @@ export function useApartado(lineas: LineaParaApartar[], { activo, locale }: { ac
   const [sinCupo, setSinCupo] = useState<{ slug: string; fecha: string }[]>([]);
   /** Hay una petición en camino. */
   const [ocupado, setOcupado] = useState(false);
+  /**
+   * Las salidas donde este carrito es el primero («slug|fecha»): con dos
+   * personas llevan el cargo de salida privada (política del 7 dic 2026).
+   */
+  const [abren, setAbren] = useState<string[]>([]);
   /** El id vigente en esta pestaña ("" si no hay): lo manda el cobro (`carrito-payment-intent`). */
   const apartadoId = useApartadoId();
 
@@ -153,6 +158,7 @@ export function useApartado(lineas: LineaParaApartar[], { activo, locale }: { ac
         // adelantado, la cuenta no puede enseñar 12 minutos donde quedan 15.
         setVence(d.vence - (typeof d.ahora === "number" ? d.ahora - Date.now() : 0));
         if (typeof d.minutos === "number") setMinutos(d.minutos);
+        setAbren(Array.isArray(d.abren) ? d.abren.filter((x: unknown): x is string => typeof x === "string") : []);
         setMensajes([]);
         setSinCupo([]);
         setEstado("apartado");
@@ -256,7 +262,7 @@ export function useApartado(lineas: LineaParaApartar[], { activo, locale }: { ac
     setEstado("apartado");
   }, []);
 
-  return { estado, vence, minutos, mensajes, sinCupo, ocupado, apartadoId, reapartar, renovado };
+  return { estado, vence, minutos, mensajes, sinCupo, ocupado, apartadoId, reapartar, renovado, abren };
 }
 
 export type ApartadoCarrito = ReturnType<typeof useApartado>;

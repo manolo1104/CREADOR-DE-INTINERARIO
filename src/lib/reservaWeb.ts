@@ -160,6 +160,8 @@ export function notasEquipoWeb(meta: Meta, lineas: LineaRecuperada[]): string[] 
     // Ruta Surrealista desde Ciudad Valles (+$400 por reserva): ya va dentro
     // del subtotal del renglón; aquí, para que el equipo sepa ir por él allá.
     Number(meta.cargoValles) > 0 ? `🚐 SE HOSPEDA EN CIUDAD VALLES: traslado cobrado +$${Number(meta.cargoValles).toLocaleString("es-MX")}.` : "",
+    // Dos personas que abrieron la salida (política del 7 dic 2026).
+    Number(meta.cargoSalidaPrivada) > 0 ? `🔒 SALIDA PRIVADA DE 2: cargo cobrado +$${Number(meta.cargoSalidaPrivada).toLocaleString("es-MX")}. Si se suma alguien, convertir en compartida (se resta del saldo). Confirmar al cliente un día antes a las 8 pm.` : "",
     // Eventos de Xantolo (4 oct 2026): lo que se opera esa noche y, en la
     // noche sin hotel, dónde pasar por el cliente.
     meta.recogida   ? `RECOGER EN: ${meta.recogida}` : "",

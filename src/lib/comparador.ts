@@ -21,7 +21,7 @@ export interface Grupo {
   adultos:    number;
   /** Tramo viejo 6–10 (70 %): ya no se elige (17 nov 2026, `ninos.ts`); queda en 0. */
   ninosMid:   number;
-  /** De 4 a 7 años: pagan el 50 %. */
+  /** De 4 a 7 años: pagan el 70 %. */
   ninosSmall: number;
 }
 

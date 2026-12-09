@@ -112,14 +112,15 @@ describe("¿ya pasó el viaje? (fechasDelViaje; 19 nov 2026: manda el último to
     // Una reserva sin fecha válida cuenta como si no hubiera reserva.
     expect(fechasDelViaje(["", null], ["2026-11-15"], "2026-11-03")).toEqual(["2026-11-15"]);
   });
-  it("🔴 el viaje CDMX sale el viernes y regresa el domingo: pasa a Operado el lunes, no el sábado a media estancia (revisión del 20 nov 2026)", () => {
-    // La reserva guarda solo el viernes de salida (en la cabecera y en su renglón).
-    const cdmx = { tourDate: "2026-12-04", tourSlug: "viaje-cdmx-xilitla", lineItems: [{ _meta: true, numPersonas: 2 }, { tourSlug: "viaje-cdmx-xilitla", tourDate: "2026-12-04" }] };
-    const fechas = fechasDelViaje([ultimoDiaReserva(cdmx)], [], "2026-12-04");
-    expect(fechas).toEqual(["2026-12-06"]);
-    expect(viajeYaPaso(fechas, "2026-12-05").paso).toBe(false); // sábado, primer día en Xilitla
-    expect(viajeYaPaso(fechas, "2026-12-06").paso).toBe(false); // domingo, día del regreso
-    expect(viajeYaPaso(fechas, "2026-12-07")).toEqual({ paso: true, ultima: "2026-12-06" }); // lunes
+  // 8 dic 2026: el viaje pasó de 2 a 4 días. Antes: viernes → domingo, Operado el lunes.
+  it("🔴 el viaje CDMX sale el jueves y regresa el lunes: pasa a Operado el martes, no el sábado a media estancia (revisión del 20 nov 2026)", () => {
+    // La reserva guarda solo el jueves de la cita (en la cabecera y en su renglón).
+    const cdmx = { tourDate: "2026-12-03", tourSlug: "viaje-cdmx-xilitla", lineItems: [{ _meta: true, numPersonas: 2 }, { tourSlug: "viaje-cdmx-xilitla", tourDate: "2026-12-03" }] };
+    const fechas = fechasDelViaje([ultimoDiaReserva(cdmx)], [], "2026-12-03");
+    expect(fechas).toEqual(["2026-12-07"]);
+    expect(viajeYaPaso(fechas, "2026-12-05").paso).toBe(false); // sábado, día de Tamul
+    expect(viajeYaPaso(fechas, "2026-12-07").paso).toBe(false); // lunes, día del regreso
+    expect(viajeYaPaso(fechas, "2026-12-08")).toEqual({ paso: true, ultima: "2026-12-07" }); // martes
     // Un Operado que paga algo el sábado sigue «con viaje por delante» y vuelve a Confirmado.
     expect(etapaPorHechos({ etapa: "operado", reservas: [r(1000, 3000, ultimoDiaReserva(cdmx))], hoy: "2026-12-05", revivir: true })).toBe("confirmado");
     // Un tour de un día no cambia: el día siguiente ya pasó.

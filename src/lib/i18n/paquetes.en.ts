@@ -1,3 +1,4 @@
+import { PCT_NINO } from "@/lib/ninos";
 import type { Locale } from "./config";
 import { PAQUETES_DB, HABITACIONES, LOGISTICA, FAQS_PAQUETES, precioVisible, horasDeTour, galeriaPaquete, type Paquete, type Habitacion } from "@/lib/paquetes";
 import { TOURS_DB, esPorPersona } from "@/lib/tours";
@@ -570,7 +571,7 @@ function faqsExtra(locale: Locale): { q: string; a: string }[] {
       },
       {
         q: "Can I bring children? How much do they pay?",
-        a: "Yes. The published package price covers two adults; from the third person on, we add what that person actually uses — a bed and a ticket for each tour. Kids aged 4 to 7 pay 50% of each tour ticket, babies 3 and under ride free, and from 8 on they pay as adults — worked out automatically when you book. Up to 4 people sleep in one room; from the fifth on a second room is needed. Groups of more than 12 people we quote by hand on WhatsApp.",
+        a: `Yes. The published package price covers two adults; from the third person on, we add what that person actually uses — a bed and a ticket for each tour. Kids aged 4 to 7 pay ${PCT_NINO} % of each tour ticket, babies 3 and under ride free, and from 8 on they pay as adults — worked out automatically when you book. Up to 4 people sleep in one room; from the fifth on a second room is needed. Groups of more than 12 people we quote by hand on WhatsApp.`,
       },
       {
         q: "Can I change the dates of my package?",
@@ -593,7 +594,7 @@ function faqsExtra(locale: Locale): { q: string; a: string }[] {
     },
     {
       q: "¿Puedo llevar niños? ¿Cuánto pagan los menores?",
-      a: "Sí. El precio publicado del paquete cubre a dos adultos; desde la tercera persona se suma lo que de verdad ocupa: su lugar para dormir y un boleto de cada tour. Los niños de 4 a 7 años pagan el 50 % del boleto de cada recorrido, los bebés de 3 años o menos van gratis y de 8 en adelante pagan como adulto; el descuento se calcula solo al reservar. En una habitación duermen hasta 4 personas; desde la quinta hace falta una segunda habitación. Los grupos de más de 12 personas los cotizamos a mano por WhatsApp.",
+      a: `Sí. El precio publicado del paquete cubre a dos adultos; desde la tercera persona se suma lo que de verdad ocupa: su lugar para dormir y un boleto de cada tour. Los niños de 4 a 7 años pagan el ${PCT_NINO} % del boleto de cada recorrido, los bebés de 3 años o menos van gratis y de 8 en adelante pagan como adulto; el descuento se calcula solo al reservar. En una habitación duermen hasta 4 personas; desde la quinta hace falta una segunda habitación. Los grupos de más de 12 personas los cotizamos a mano por WhatsApp.`,
     },
     {
       q: "¿Puedo cambiar la fecha de mi paquete?",
@@ -1518,7 +1519,7 @@ const CHK_ES: PaqueteCheckoutUI = {
   ninos610: "Niños 6–10 años (tarifa anterior)",
   ninos610Nota: "70 % del tour",
   menores6: "Niños de 4 a 7 años",
-  menores6Nota: "50 % del tour",
+  menores6Nota: `${PCT_NINO} % del tour`,
   menosDe: (label) => `Menos ${label}`,
   masDe: (label) => `Más ${label}`,
   bebesNota: "Los bebés de 0 a 3 años no pagan tour; de 8 en adelante pagan como adulto. Los menores sí ocupan lugar en la habitación.",
@@ -1672,7 +1673,7 @@ const CHK_EN: PaqueteCheckoutUI = {
   ninos610: "Children 6–10 (old rate)",
   ninos610Nota: "70 % of the tour",
   menores6: "Kids 4–7",
-  menores6Nota: "50 % of the tour",
+  menores6Nota: `${PCT_NINO} % of the tour`,
   menosDe: (label) => `Fewer ${label}`,
   masDe: (label) => `More ${label}`,
   bebesNota: "Babies 0–3 don't pay for the tour; 8 and up pay the adult price. Children do take up a place in the room.",

@@ -1,4 +1,5 @@
 // Solo servidor: lee la base (las reservas y `Config`).
+import { claveSalidaAbierta } from "./precios/reglas";
 import { prisma } from "./prisma";
 import { TOURS_DB, type Tour } from "./tours";
 import type { Paquete } from "./paquetes";
@@ -476,6 +477,32 @@ export function explicarSinLugar(s: Pick<SinCupo, "slug" | "fecha" | "personas" 
     ? "fecha cerrada"
     : t && esPrivadaDelDia(t) ? "ese día ya es de otro grupo" : "sin lugar";
   return `${t?.nombreCorto || s.slug} el ${s.fecha} (${s.personas} pers., ${por})`;
+}
+
+/**
+ * De estas salidas, cuáles NO tienen a nadie todavía (ni reservas ni apartados
+ * de otros): quien reserve ahí ABRE la salida. Devuelve claves
+ * `claveSalidaAbierta(slug, fecha)`.
+ *
+ * Lo usa la política del 7 dic 2026 (`precios/reglas.ts`): dos personas que
+ * abren la salida pagan el cargo de salida privada. La pregunta se hace con la
+ * misma cuenta que el cupo, para que el calendario («libre») y el cobro digan
+ * lo mismo. `excluirApartado`: los lugares del propio carrito no cuentan.
+ */
+export async function salidasSinGente(
+  pedidos: { slug: string; fecha: string }[],
+  { excluirApartado }: { excluirApartado?: string } = {},
+): Promise<Set<string>> {
+  const conCupo = pedidos.filter((p) => p.fecha && tourConCupo(p.slug));
+  const abiertas = new Set<string>();
+  if (!conCupo.length) return abiertas;
+  const fechas = conCupo.map((p) => p.fecha).sort();
+  const reservas = await reservasEntre(fechas[0], fechas[fechas.length - 1], { excluirApartado });
+  const ocupacion = ocupacionDe(reservas);
+  for (const p of conCupo) {
+    if ((ocupacion.get(p.slug)?.get(p.fecha) ?? 0) <= 0) abiertas.add(claveSalidaAbierta(p.slug, p.fecha));
+  }
+  return abiertas;
 }
 
 /** ¿Cabe este grupo en ese recorrido ese día? Sin cupo que contar (el RZR), sí. */

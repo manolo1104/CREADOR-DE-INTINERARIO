@@ -7,7 +7,8 @@
  * productos reales que vendemos:
  *
  *   1. los paquetes de `PAQUETES_DB` (precio por pareja → `precioVisible`),
- *   2. el viaje CDMX–Xilitla (2 días; el precio sale de la base),
+ *   2. el viaje desde CDMX (2 días hasta el 8 dic 2026; hoy 4 días y 3 noches: sus
+ *      días salen de `config.ts` y el precio, de la base),
  *   3. los tours de un día de `TOURS_DB` (llevan a su ficha).
  *
  * Las categorías son una TABLA, como `etiquetasTour.ts`: no tocan la base ni el
@@ -21,8 +22,8 @@ import { precioVisible, type Paquete } from "@/lib/paquetes";
 import { TOURS_DB, etiquetaUnidad, privadoDe, tourDurTexto, type Tour } from "@/lib/tours";
 import { localizeTour } from "@/lib/i18n/localize";
 import { getLocalizedPaquetes, formatoMXN } from "@/lib/i18n/paquetes.en";
-import { DIAS as VIAJE_DIAS, NOCHES_TEXTO, VIAJE_RUTA } from "@/lib/viajeCdmx/config";
-import { NOCHES_TEXTO_EN, VIAJE_RUTA_EN } from "@/lib/viajeCdmx/en";
+import { DIAS as VIAJE_DIAS, NOCHES_TEXTO, VIAJE_NOMBRE, VIAJE_RUTA } from "@/lib/viajeCdmx/config";
+import { NOCHES_TEXTO_EN, VIAJE_NOMBRE_EN, VIAJE_RUTA_EN } from "@/lib/viajeCdmx/en";
 
 export type CategoriaTienda = "aventura" | "naturaleza" | "escapadas" | "privadas" | "multidia";
 export const CATEGORIAS_TIENDA: CategoriaTienda[] = ["aventura", "naturaleza", "escapadas", "privadas", "multidia"];
@@ -84,10 +85,10 @@ const T = {
     lugarPaquete: "Base en Xilitla",
     modalidadPaquete: "Con hotel · itinerario armado",
     lugarViaje: "Desde CDMX a Xilitla",
-    modalidadViaje: "Salida grupal mensual",
-    nombreViaje: "Viaje CDMX–Xilitla",
-    resumenViaje: "Sales el viernes en la noche desde la CDMX y despiertas en Xilitla. Transporte, hotel, desayunos y dos recorridos guiados.",
-    actividadesViaje: ["Ruta Surrealista", "Expedición Tamul", "Transporte redondo"],
+    modalidadViaje: "Salida grupal en puentes",
+    nombreViaje: VIAJE_NOMBRE,
+    resumenViaje: "Sales el jueves en la noche desde la CDMX y despiertas en Xilitla. Transporte, hotel, desayunos y tres recorridos guiados.",
+    actividadesViaje: ["Ruta Surrealista", "Expedición Tamul", "Cascadas del Meco", "Transporte redondo"],
     duracionViaje: `${VIAJE_DIAS} días / ${NOCHES_TEXTO}`,
     porPersona: "por persona",
     modalidadTour: "Tour guiado de un día",
@@ -97,16 +98,16 @@ const T = {
     waPaquete: (nombre: string, dur: string, slug: string) =>
       `Hola, me interesa el paquete «${nombre}» (${dur}, ref. ${slug}). ¿Qué fechas tienen disponibles?`,
     waTour: (nombre: string) => `Hola, me interesa el tour «${nombre}». ¿Qué fechas tienen disponibles?`,
-    waViaje: "Hola, me interesa el viaje CDMX–Xilitla. ¿Cuándo es la próxima salida?",
+    waViaje: `Hola, me interesa el ${VIAJE_NOMBRE}. ¿Cuándo es la próxima salida?`,
   },
   en: {
     lugarPaquete: "Based in Xilitla",
     modalidadPaquete: "With hotel · day-by-day itinerary",
     lugarViaje: "Mexico City to Xilitla",
-    modalidadViaje: "Monthly small-group departure",
-    nombreViaje: "Mexico City–Xilitla trip",
-    resumenViaje: "Leave Mexico City on Friday night and wake up in Xilitla. Transport, hotel, breakfasts and two guided tours.",
-    actividadesViaje: ["Surrealist Route", "Tamul Expedition", "Round-trip transport"],
+    modalidadViaje: "Small-group departure on long weekends",
+    nombreViaje: VIAJE_NOMBRE_EN,
+    resumenViaje: "Leave Mexico City on Thursday night and wake up in Xilitla. Transport, hotel, breakfasts and three guided tours.",
+    actividadesViaje: ["Surrealist Route", "Tamul Expedition", "Meco Waterfalls", "Round-trip transport"],
     duracionViaje: `${VIAJE_DIAS} days / ${NOCHES_TEXTO_EN}`,
     porPersona: "per person",
     modalidadTour: "Guided day tour",
@@ -116,7 +117,7 @@ const T = {
     waPaquete: (nombre: string, dur: string, slug: string) =>
       `Hi, I'm interested in the "${nombre}" package (${dur}, ref. ${slug}). Which dates are available?`,
     waTour: (nombre: string) => `Hi, I'm interested in the "${nombre}" tour. Which dates are available?`,
-    waViaje: "Hi, I'm interested in the Mexico City–Xilitla trip. When is the next departure?",
+    waViaje: `Hi, I'm interested in the ${VIAJE_NOMBRE_EN} trip. When is the next departure?`,
   },
 } as const;
 
@@ -168,7 +169,8 @@ function itemViaje(locale: Locale, precio: number | null): ItemTienda {
     precio,
     unidad: t.porPersona,
     incluyeHotel: true,
-    categorias: ["escapadas", "multidia", "naturaleza"],
+    // Sin «escapadas» desde el 8 dic 2026: esa pestaña son fines de semana de 2 y 3 días, y el viaje ya dura 4.
+    categorias: ["multidia", "naturaleza"],
     href: locale === "en" ? VIAJE_RUTA_EN : VIAJE_RUTA,
     waMsg: t.waViaje,
   };
@@ -188,7 +190,9 @@ function itemTour(base: Tour, locale: Locale): ItemTienda {
   const notaPrecio = priv
     ? priv.tipo === "regla"
       ? t.privadoRegla(formatoMXN(priv.porPersona, locale))
-      : t.privadoPropio(formatoMXN(priv.precio, locale))
+      : priv.tipo === "cotizar"
+        ? (en ? "Private: quoted on WhatsApp" : "Privado: se cotiza por WhatsApp")
+        : t.privadoPropio(formatoMXN(priv.precio, locale))
     : undefined;
   return {
     id: `tour-${tour.slug}`,

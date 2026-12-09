@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { disponibilidadDeTour, disponibilidadDePaquete, CUPO_DIARIO, RANGO_MAX_DIAS } from "@/lib/cupoTour";
-import { getPaquete } from "@/lib/paquetes";
+import { getPaquete, habitacionesDePaquete } from "@/lib/paquetes";
+import { estanciaDePaquete, hayHabitacion, leerCalendarioHotel } from "@/lib/hotelCalendario";
 import { TOURS_DB } from "@/lib/tours";
 import { addDaysYMD, diffDiasYMD, hoyMX } from "@/lib/dates";
 import { rateLimit } from "@/lib/rateLimit";
@@ -21,7 +22,8 @@ function fechaReal(f: string | null): f is string {
 
 /**
  * GET /api/tours/disponibilidad?slug=&desde=&hasta=&personas=&apartado=
- *   → { dias: { "AAAA-MM-DD": "libre" | "con-reservas" | "casi-lleno" | "sin-cupo" | "no-cabe" | "cerrada" } }
+ *   → { dias: { "AAAA-MM-DD": "libre" | "con-reservas" | "casi-lleno" | "sin-cupo" | "no-cabe" | "cerrada" },
+ *       hotel: ["AAAA-MM-DD", …] }   ← solo paquetes: inicios sin cuarto en el hotel (&habitacion= &vispera=1)
  *
  * El color de cada día para el calendario del sitio (ver `lib/cupoTour.ts`).
  * Público, así que devuelve SOLO estados, nunca cuántas personas van: la
@@ -73,8 +75,31 @@ export async function GET(req: NextRequest) {
     const dias = esPaquete
       ? await disponibilidadDePaquete(paquete!, desde, hasta, personas)
       : await disponibilidadDeTour(slug, desde, hasta, personas, esIdApartado(apartado) ? apartado : undefined);
+
+    // Un paquete con hotel no arranca un día en que el hotel no tiene cuarto
+    // para todas sus noches (8 dic 2026, `lib/hotelCalendario.ts`). Con
+    // `habitacion=` cuenta solo esa; sin ella, basta una de las que ofrece.
+    // `vispera=1` es la noche extra: se entra un día antes. Lo que el hotel
+    // tiene lleno sale «sin-cupo» y además en `hotel`, para decir por qué.
+    const hotel: string[] = [];
+    if (esPaquete && paquete!.noches > 0) {
+      const cal = await leerCalendarioHotel();
+      if (cal) {
+        const ofrecidas = habitacionesDePaquete(paquete!).map((h) => h.id);
+        const pedida = q.get("habitacion") ?? "";
+        const ids = ofrecidas.includes(pedida) ? [pedida] : ofrecidas;
+        const vispera = q.get("vispera") === "1";
+        for (const inicio of Object.keys(dias)) {
+          const { checkin, noches } = estanciaDePaquete(inicio, paquete!.noches, vispera);
+          if (hayHabitacion(cal, ids, checkin, noches) === false) {
+            if (dias[inicio] !== "cerrada") dias[inicio] = "sin-cupo";
+            hotel.push(inicio);
+          }
+        }
+      }
+    }
     return NextResponse.json(
-      { dias },
+      { dias, hotel },
       // Corto a propósito: un minuto viejo no le cambia la vida a nadie y el
       // cobro vuelve a contar; más, y un día recién lleno seguiría verde.
       { headers: { "Cache-Control": "public, s-maxage=60, stale-while-revalidate=60" } },

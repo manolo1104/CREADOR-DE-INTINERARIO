@@ -1,4 +1,4 @@
-import { usuariosAdmin } from "@/lib/admin/usuarios";
+import { nombresResponsables } from "@/lib/admin/usuariosPanel";
 import { sesionActual } from "@/lib/admin/sesion";
 import { tareasPendientes } from "@/lib/admin/crmDatos";
 import { hoyMX } from "@/lib/dates";
@@ -9,6 +9,6 @@ export const metadata = { title: "Seguimientos — Admin" };
 
 export default async function SeguimientosPage() {
   const [tareas, sesion] = await Promise.all([tareasPendientes(), sesionActual()]);
-  const responsables = usuariosAdmin().filter(u => u.rol !== "guia").map(u => u.nombre);
+  const responsables = await nombresResponsables();
   return <SeguimientosClient tareas={tareas} responsables={responsables} quien={sesion?.nombre ?? ""} hoy={hoyMX()} />;
 }

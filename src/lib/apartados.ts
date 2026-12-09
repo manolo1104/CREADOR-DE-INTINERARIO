@@ -2,7 +2,7 @@
 import { TOURS_DB } from "./tours";
 import { MAX_ITEMS } from "./carrito";
 import { addDaysYMD, hoyMX } from "./dates";
-import { cupoDeTour, mensajeSinCupo, pedidosSinCupo, RANGO_MAX_DIAS, type SinCupo } from "./cupoTour";
+import { cupoDeTour, mensajeSinCupo, pedidosSinCupo, salidasSinGente, RANGO_MAX_DIAS, type SinCupo } from "./cupoTour";
 import {
   apartadosVigentes, esIdApartado, guardarApartado, huellaIp, liberarApartado, nuevoIdApartado,
   type LineaApartada,
@@ -33,7 +33,8 @@ const FECHA = /^\d{4}-\d{2}-\d{2}$/;
 type Linea = LineaApartada & { cupo: number };
 
 export type ResultadoApartar =
-  | { ok: true; id: string; vence: number }
+  /** `abren`: las salidas donde este carrito es el primero (`claveSalidaAbierta`), para el cargo de salida privada. */
+  | { ok: true; id: string; vence: number; abren: string[] }
   | { ok: false; sinCupo: SinCupo[]; mensajes: string[] }
   | { ok: false; error: string; status: number };
 
@@ -117,10 +118,15 @@ export async function apartar({ id, lineas: crudas, ip, locale = "es" }: {
       return { ok: false, error: "No se pudo apartar. Intenta de nuevo.", status: 503 };
     }
 
+    // Antes de guardar el apartado: en cuáles de estas salidas no hay nadie
+    // más. Con dos personas ahí va el cargo de salida privada (7 dic 2026); el
+    // carrito lo pinta con esto y el cobro lo vuelve a preguntar.
+    const abren = Array.from(await salidasSinGente(n.lineas, { excluirApartado: propio }).catch(() => new Set<string>()));
+
     const nuevo = propio ?? nuevoIdApartado();
     const vence = await guardarApartado(nuevo, n.lineas.map(({ slug, fecha, personas }) => ({ slug, fecha, personas })), huella);
     return vence
-      ? { ok: true, id: nuevo, vence }
+      ? { ok: true, id: nuevo, vence, abren }
       : { ok: false, error: "No se pudo apartar. Intenta de nuevo.", status: 503 };
   });
 }

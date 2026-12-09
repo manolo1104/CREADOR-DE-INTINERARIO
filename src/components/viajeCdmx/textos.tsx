@@ -4,7 +4,7 @@
  * `config.ts`; las fechas y el dinero, de los formateadores de `precio.ts`.
  */
 import {
-  ANTICIPO_PCT, CAMBIO_SOLO_DIAS_ANTES, CAPACIDAD_INICIAL, CORTE_DIAS_ANTES, DESAYUNOS, DURACION_TEXTO, MAX_POR_APARTADO, NOCHES_TEXTO,
+  ANTICIPO_PCT, CAMBIO_SOLO_DIAS_ANTES, CAPACIDAD_INICIAL, CORTE_DIAS_ANTES, DESAYUNOS, DURACION_TEXTO, HORA_CITA, HORA_SALIDA, MAX_POR_APARTADO, NOCHES_TEXTO,
   PUNTO_SALIDA, SALDO_DIAS_ANTES, mensajeWhatsApp, type Locale,
 } from "@/lib/viajeCdmx/config";
 import { DURACION_TEXTO_EN, NOCHES_TEXTO_EN, mensajeWhatsAppEn } from "@/lib/viajeCdmx/en";
@@ -19,7 +19,7 @@ const ES = {
   cargandoPago: "Cargando el pago seguro…",
   proximas: "Próximas salidas",
   elige: "Elige tu", fecha: "fecha",
-  subtitulo: `Una salida al mes · ${DURACION_TEXTO} · ${CAPACIDAD_INICIAL} lugares por camioneta`,
+  subtitulo: `Salidas en puentes · ${DURACION_TEXTO} · máximo ${CAPACIDAD_INICIAL} viajeros por salida`,
   estaSemana: (n: number) => `${n} ${n === 1 ? "persona apartó" : "personas apartaron"} su lugar esta semana`,
   conLider: (c: string) => <>Vienes con el grupo <strong>{c}</strong>: tu lugar cuenta para tu líder.</>,
   seLleno: "Esa fecha se acaba de llenar. Elige otra o anótate en su lista de espera.",
@@ -30,7 +30,7 @@ const ES = {
   esperaAbreTexto: "Te llega un correo el día que abra, cuando corre el precio de preventa.",
   esperaListaTexto: "Si alguien libera su lugar te llega un correo al momento. Avisamos a toda la lista a la vez: el lugar es de quien aparte primero.",
   tuViaje: "Tu viaje",
-  salesEl: (ymd: string) => `Sales el ${fechaLarga(ymd)} a la medianoche, del ${PUNTO_SALIDA.nombre}`,
+  salesEl: (ymd: string) => `Cita: ${fechaLarga(ymd)} a las ${HORA_CITA} en el ${PUNTO_SALIDA.nombre}. La camioneta sale a las ${HORA_SALIDA}.`,
   cambiar: "Cambiar",
   cuantos: "¿Cuántos viajan?",
   menos: "Una persona menos", mas: "Una persona más",
@@ -40,7 +40,7 @@ const ES = {
   cuartoPregunta: "¿Cómo quieres dormir?",
   compartirPregunta: "Viajas solo: compartes cuarto con",
   mujeres: "Mujeres", hombres: "Hombres",
-  incluye: ["Transporte redondo", `${NOCHES_TEXTO} de hotel`, `${DESAYUNOS} desayunos`, "Ruta Surrealista", "Expedición Tamul", "Guías, entradas y seguro"],
+  incluye: ["Transporte redondo", `${NOCHES_TEXTO} de hotel`, `${DESAYUNOS} desayunos`, "Ruta Surrealista", "Expedición Tamul", "Cascadas del Meco", "Guías, entradas y equipo"],
   total: "Total del viaje, todo incluido",
   hoyPagas: `Hoy pagas (${ANTICIPO_PCT} %)`,
   resto: (ymd: string) => `Resto, antes del ${diaYMD(ymd)}`,
@@ -109,7 +109,7 @@ const EN: TextosViaje = {
   cargandoPago: "Loading secure payment…",
   proximas: "Upcoming departures",
   elige: "Pick your", fecha: "date",
-  subtitulo: `One departure a month · ${DURACION_TEXTO_EN} · ${CAPACIDAD_INICIAL} seats per van`,
+  subtitulo: `Long-weekend departures · ${DURACION_TEXTO_EN} · ${CAPACIDAD_INICIAL} travelers at most per departure`,
   estaSemana: (n: number) => `${n} ${n === 1 ? "person" : "people"} booked this week`,
   conLider: (c: string) => <>You're coming with group <strong>{c}</strong>: your spot counts for your organizer.</>,
   seLleno: "That date just filled up. Pick another one or join its waitlist.",
@@ -120,7 +120,7 @@ const EN: TextosViaje = {
   esperaAbreTexto: "You'll get an email the day it opens, while the early-bird price runs.",
   esperaListaTexto: "If someone frees a spot you get an email right away. We tell the whole list at once: the spot goes to whoever books first.",
   tuViaje: "Your trip",
-  salesEl: (ymd: string) => `You leave ${fechaLargaEn(ymd)} at midnight, from the Angel of Independence`,
+  salesEl: (ymd: string) => `Meet: ${fechaLargaEn(ymd)} at ${HORA_CITA}, at the Angel of Independence. The van leaves at ${HORA_SALIDA}.`,
   cambiar: "Change",
   cuantos: "How many are traveling?",
   menos: "One person less", mas: "One person more",
@@ -130,7 +130,7 @@ const EN: TextosViaje = {
   cuartoPregunta: "Pick your room",
   compartirPregunta: "Traveling solo: share your room with",
   mujeres: "Women", hombres: "Men",
-  incluye: ["Round-trip transport", `${NOCHES_TEXTO_EN} at the hotel`, `${DESAYUNOS} breakfasts`, "Surrealist Route", "Tamul Expedition", "Guides, fees and insurance"],
+  incluye: ["Round-trip transport", `${NOCHES_TEXTO_EN} at the hotel`, `${DESAYUNOS} breakfasts`, "Surrealist Route", "Tamul Expedition", "Meco Waterfalls", "Guides, entry fees and gear"],
   total: "Trip total, all included",
   hoyPagas: `Pay today (${ANTICIPO_PCT}%)`,
   resto: (ymd: string) => `Balance, due by ${diaYMDEn(ymd)}`,

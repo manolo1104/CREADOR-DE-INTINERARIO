@@ -1,5 +1,5 @@
 import { PAQUETES_DB } from "@/lib/paquetes";
-import { DESAYUNOS, NOCHES_TEXTO, REGRESO_TEXTO } from "@/lib/viajeCdmx/config";
+import { DESAYUNOS, DURACION_TEXTO, NOCHES_TEXTO, REGRESO_TEXTO, SALIDA_TEXTO } from "@/lib/viajeCdmx/config";
 import { enAuto, enAutobus, MINUTOS_VALLES_XILITLA, horasEnPalabras, tiempoDesde, distancia } from "@/lib/tiemposDeViaje";
 import { DESTINOS_DB } from "@/lib/destinos";
 import { TOURS_DB } from "@/lib/tours";
@@ -120,10 +120,10 @@ export const CIUDADES_ORIGEN: CiudadOrigen[] = [
     paqueteSugerido: "inmersion-huasteca",
     faqs: [
       {
-        // El viaje grupal de cada mes (16 oct 2026). Sin precio ni fecha: esta
+        // El viaje grupal desde el Ángel (16 oct 2026; en puentes desde el 8 dic). Sin precio ni fecha: esta
         // página es estática y la cifra viva está en /viaje-cdmx-xilitla.
         q: "¿Hay tours a la Huasteca Potosina desde CDMX?",
-        a: `Sí. Cada mes sale nuestro viaje grupal del Ángel de la Independencia: el viernes a la medianoche en Urvan, ${NOCHES_TEXTO} en nuestro hotel en Xilitla, ${DESAYUNOS} desayunos, Las Pozas de Edward James y la cascada de Tamul con guía, y regresas ${REGRESO_TEXTO}. Las fechas y el precio están en la página del viaje.`,
+        a: `Sí. En puentes con lunes festivo y en Semana Santa sale nuestro viaje grupal del Ángel de la Independencia: ${SALIDA_TEXTO} en Urvan, ${NOCHES_TEXTO} en nuestro hotel en Xilitla, ${DESAYUNOS} desayunos y tres recorridos con guía (Las Pozas de Edward James, la cascada de Tamul y las Cascadas del Meco), y regresas ${REGRESO_TEXTO}. Las fechas y el precio están en la página del viaje.`,
       },
       {
         q: "¿Pierdo un día viajando desde CDMX?",
@@ -131,7 +131,7 @@ export const CIUDADES_ORIGEN: CiudadOrigen[] = [
       },
       {
         q: "¿Cuántos días necesito viniendo desde CDMX?",
-        a: `Con 3 días y 2 noches alcanzas para dos o tres recorridos completos sin sentir que solo estuviste en la carretera. Si quieres cubrir tanto el lado de Xilitla como el de Ciudad Valles, mejor 4 o 5. Si solo tienes el fin de semana, nuestro viaje grupal hace dos recorridos completos: sales el viernes a la medianoche y regresas ${REGRESO_TEXTO}.`,
+        a: `Con 3 días y 2 noches alcanzas para dos o tres recorridos completos sin sentir que solo estuviste en la carretera. Si quieres cubrir tanto el lado de Xilitla como el de Ciudad Valles, mejor 4 o 5. Si tienes un puente, nuestro viaje grupal hace tres recorridos completos en ${DURACION_TEXTO}: sales ${SALIDA_TEXTO} y regresas ${REGRESO_TEXTO}.`,
       },
       {
         q: "¿Conviene manejar desde CDMX?",

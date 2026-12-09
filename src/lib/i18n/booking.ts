@@ -1,3 +1,4 @@
+import { PCT_NINO } from "@/lib/ninos";
 import type { Locale } from "./config";
 import { CONFIRMA_SALIDA_DIAS } from "@/lib/tourBooking";
 // El número de reseñas sale de resenas.ts (constante pura): escrito a mano en
@@ -142,7 +143,7 @@ export interface BookingMessages {
     adulto: string;
     /** «adultos (8+ años)»: desde los 8 pagan como adulto (`ninos.ts`). */
     adultos8: string;
-    /** Niños de 4 a 7 años (50 %). */
+    /** Niños de 4 a 7 años (70 %). */
     ninos4a7: string;
     nino4a7: string;
     /** Bebés de 0 a 3 años (gratis). */
@@ -151,7 +152,7 @@ export interface BookingMessages {
     gratis: string;
     /**
      * Etiqueta del contador cuando el recorrido se cobra por GRUPO: ahí no hay
-     * tramos de menor que mostrar, porque un niño no paga el 50 % de una tarifa
+     * tramos de menor que mostrar, porque un niño no paga el 70 % de una tarifa
      * plana. Ver `precioUnidad: "grupo"` en tours.ts.
      */
     personaSing: string;
@@ -1317,7 +1318,7 @@ const es: BookingMessages = {
     pagoTarjeta: "Con tarjeta de crédito o débito, y con Apple Pay o Google Pay si tu teléfono los tiene.",
     pagoMsi: "Y a 3, 6 o 9 meses sin intereses con tarjetas participantes, si eliges pagar el viaje completo hoy.",
     pagoAlterno: "¿Prefieres transferencia SPEI o pagar en OXXO? Se arma por WhatsApp: te mandamos los datos y apartamos tus lugares al recibir el comprobante.",
-    edadNinos: "Sí. De 4 a 7 años pagan el 50 %; de 3 años o menos van gratis (ocupan lugar), y de 8 en adelante pagan como adulto.",
+    edadNinos: `Sí. De 4 a 7 años pagan el ${PCT_NINO} %; de 3 años o menos van gratis (ocupan lugar), y de 8 en adelante pagan como adulto.`,
     edadMinima: (tour, edad) => `${tour}: desde ${edad} años.`,
     soloAdultos: (tour) => `${tour} es solo para adultos.`,
     nadoSinSaber: "No necesitas saber nadar: llevas chaleco salvavidas todo el recorrido y vas con guía certificado.",
@@ -1954,7 +1955,7 @@ const en: BookingMessages = {
     pagoTarjeta: "By credit or debit card, and with Apple Pay or Google Pay if your phone has them.",
     pagoMsi: "And in 3, 6 or 9 interest-free monthly payments with participating Mexican cards, if you choose to pay for the whole trip today.",
     pagoAlterno: "Prefer a SPEI transfer or paying in cash at OXXO? We set it up on WhatsApp: we send you the details and hold your spots once we get the receipt.",
-    edadNinos: "Yes. Kids aged 4 to 7 pay 50%; ages 3 and under ride free (they still take a seat), and 8 and up pay the adult price.",
+    edadNinos: `Yes. Kids aged 4 to 7 pay ${PCT_NINO} %; ages 3 and under ride free (they still take a seat), and 8 and up pay the adult price.`,
     edadMinima: (tour, edad) => `${tour}: ages ${edad} and up.`,
     soloAdultos: (tour) => `${tour} is adults only.`,
     nadoSinSaber: "You don't need to swim: you wear a life jacket the whole way and go with a certified guide.",

@@ -1,5 +1,6 @@
 "use client";
 
+import { PCT_NINO } from "@/lib/ninos";
 import { useState, useMemo } from "react";
 import { Plus, X, Save, Calculator, AlertTriangle, Users, Percent, Truck, Wallet } from "lucide-react";
 import { TOURS_LISTA, etiquetaUnidad } from "@/lib/tours";
@@ -51,7 +52,7 @@ const LINEA_VACIA: SimLinea = { tourSlug: "", adultos: 4, bebes: 0, ninosSmall: 
 function aLineItem(l: SimLinea): LineItem {
   return {
     tourSlug: l.tourSlug, tourName: "", tourDate: "",
-    // Regla del 17 nov 2026 (`ninos.ts`): de 4 a 7 al 50 %, bebés de 0 a 3 gratis.
+    // Regla del 17 nov 2026 (`ninos.ts`): de 4 a 7 al 70 %, bebés de 0 a 3 gratis.
     adults: l.adultos, childrenMid: 0, childrenSmall: l.ninosSmall, infants: l.bebes,
     subtotal: 0, ruta: l.ruta, vehiculo: l.vehiculo, unidades: l.unidades,
     // La versión del proveedor ES la opción del catálogo (Ruta Acuática:
@@ -820,7 +821,7 @@ export default function CotizadorClient(
                           onChange={e => up("bebes", Math.max(0, Number(e.target.value) || 0))} className={inputCls} />
                       </div>
                       <div>
-                        <label className="block text-[9px] tracking-[2px] uppercase text-[#1B4332]/50 font-dm mb-1 truncate" title={sinDesc ? "4 a 7 años: en este recorrido pagan completo" : "4 a 7 años: pagan el 50%"}>{sinDesc ? "Niños 4–7 · completo" : "Niños 4–7 · 50 %"}</label>
+                        <label className="block text-[9px] tracking-[2px] uppercase text-[#1B4332]/50 font-dm mb-1 truncate" title={sinDesc ? "4 a 7 años: en este recorrido pagan completo" : `4 a 7 años: pagan el ${PCT_NINO} %`}>{sinDesc ? "Niños 4–7 · completo" : `Niños 4–7 · ${PCT_NINO} %`}</label>
                         <input type="number" min={0} max={20} value={l.ninosSmall}
                           onChange={e => up("ninosSmall", Math.max(0, Number(e.target.value) || 0))} className={inputCls} />
                       </div>

@@ -391,9 +391,9 @@ export default function InfoPracticaPage() {
         </div>
       </Section>
 
-      {/* El viaje de cada mes desde la CDMX (17 oct 2026): CTA donde se habla de viajes de varios días. */}
+      {/* El viaje desde la CDMX (17 oct 2026): CTA donde se habla de viajes de varios días. */}
       <div className="mx-auto max-w-4xl px-6 pb-16">
-        <TarjetaViajeCdmx origen={`info-practica${locale === "en" ? "-en" : ""}`} locale={locale === "en" ? "en" : "es"} titulo={locale === "en" ? "In Mexico City? The easiest way: our monthly trip with transport" : "¿Sales de la CDMX? La forma más fácil: el viaje del mes con transporte"} />
+        <TarjetaViajeCdmx origen={`info-practica${locale === "en" ? "-en" : ""}`} locale={locale === "en" ? "en" : "es"} titulo={locale === "en" ? "In Mexico City? The easiest way: our long-weekend trip with transport" : "¿Sales de la CDMX? La forma más fácil: el viaje de puente con transporte"} />
       </div>
 
       {/* ── CUÁNDO VIAJAR ── */}

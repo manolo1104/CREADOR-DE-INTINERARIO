@@ -47,7 +47,7 @@ export async function POST(req: NextRequest) {
       }
       case "espera-estado": {
         const estado = String(b.estado ?? "");
-        if (!["esperando", "avisado", "aparto", "baja"].includes(estado)) return NextResponse.json({ error: "Estado inválido" }, { status: 400 });
+        if (!["esperando", "avisado", "seguimiento1", "seguimiento2", "seguimiento3", "aparto", "baja"].includes(estado)) return NextResponse.json({ error: "Estado inválido" }, { status: 400 });
         await prisma.listaEspera.update({ where: { id: String(b.id ?? "") }, data: { estado } });
         return NextResponse.json({ ok: true });
       }

@@ -1,3 +1,4 @@
+import { PCT_NINO } from "@/lib/ninos";
 import type { Locale } from "./config";
 import { TOURS_DB, esPorPersona, etiquetaUnidad, type Tour } from "@/lib/tours";
 import { incluyeDesayuno, rangoPorPersona } from "@/lib/catalogoResumen";
@@ -571,7 +572,7 @@ export function getQueHacer(locale: Locale): QueHacerContent {
       btnPaquetes: `See ${DIAS_MIN}- to ${DIAS_MAX}-day packages`,
       btnPrecios: "See all prices",
 
-      tarjetaTitulo: "Coming from Mexico City? The monthly trip fits two tours into one weekend",
+      tarjetaTitulo: "Coming from Mexico City? Our trip fits three tours into one long weekend",
 
       faqTitulo: "Frequently asked questions",
       faqs: [
@@ -585,7 +586,7 @@ export function getQueHacer(locale: Locale): QueHacerContent {
         },
         {
           q: "Is the Huasteca Potosina good for kids?",
-          a: "Yes. There are low-difficulty activities that work very well for families: the Micos waterfalls, Minas Viejas, the Edward James Surrealist Route and the spring-fed swimming spots. Kids pay less on our tours: ages 4–7 pay 50 %, ages 3 and under ride free (they still take a seat) and 8 and up pay the adult price. No children's discount on the rappels, the RZR, the Coffee Route, El Edén en el Jardín or the Xilo Cave: everyone pays the full price there.",
+          a: `Yes. There are low-difficulty activities that work very well for families: the Micos waterfalls, Minas Viejas, the Edward James Surrealist Route and the spring-fed swimming spots. Kids pay less on our tours: ages 4–7 pay ${PCT_NINO} %, ages 3 and under ride free (they still take a seat) and 8 and up pay the adult price. No children's discount on the rappels, the RZR, the Coffee Route, El Edén en el Jardín or the Xilo Cave: everyone pays the full price there.`,
         },
         {
           q: "How much do these activities cost?",
@@ -648,7 +649,7 @@ export function getQueHacer(locale: Locale): QueHacerContent {
     btnPaquetes: `Ver paquetes de ${DIAS_MIN} a ${DIAS_MAX} días`,
     btnPrecios: "Ver todos los precios",
 
-    tarjetaTitulo: "¿Sales de la CDMX? El viaje del mes hace dos recorridos en un fin de semana",
+    tarjetaTitulo: "¿Sales de la CDMX? El viaje hace tres recorridos en un puente",
 
     faqTitulo: "Preguntas frecuentes",
     faqs: [
@@ -662,7 +663,7 @@ export function getQueHacer(locale: Locale): QueHacerContent {
       },
       {
         q: "¿La Huasteca Potosina es para ir con niños?",
-        a: "Sí. Hay actividades de dificultad baja muy aptas para familias: las cascadas de Micos, Minas Viejas, la Ruta Surrealista de Edward James y los balnearios de nacimientos. Los niños pagan con descuento en nuestros tours: de 4 a 7 años, el 50 %; de 3 años o menos van gratis (ocupan lugar), y de 8 en adelante pagan como adulto. Sin descuento de niños en los rappeles, el RZR, la Travesía del Café, El Edén en el Jardín ni la Gruta de Xilo: ahí todos pagan el precio completo.",
+        a: `Sí. Hay actividades de dificultad baja muy aptas para familias: las cascadas de Micos, Minas Viejas, la Ruta Surrealista de Edward James y los balnearios de nacimientos. Los niños pagan con descuento en nuestros tours: de 4 a 7 años, el ${PCT_NINO} %; de 3 años o menos van gratis (ocupan lugar), y de 8 en adelante pagan como adulto. Sin descuento de niños en los rappeles, el RZR, la Travesía del Café, El Edén en el Jardín ni la Gruta de Xilo: ahí todos pagan el precio completo.`,
       },
       {
         q: "¿Cuánto cuesta hacer estas actividades?",

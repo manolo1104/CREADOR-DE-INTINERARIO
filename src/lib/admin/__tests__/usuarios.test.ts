@@ -5,15 +5,15 @@ import {
 
 describe("menú por áreas (rediseño, 3 nov 2026)", () => {
   it("los grupos van en el orden del prompt y cada pestaña tiene página propia", () => {
-    // 4 nov 2026: por frente de medición del plan As Is / To Be.
-    expect(GRUPOS_MENU).toEqual(["Hoy", "Demanda", "Comercial", "Operación", "Producto y precio", "Servicio", "Dinero", "Agente", "Control"]);
+    // 8 dic 2026: por categoría (la reserva, la operación, los datos, el dinero).
+    expect(GRUPOS_MENU).toEqual(["Hoy", "Reservas y ventas", "Operación", "Datos, análisis y metas", "Dinero", "Control"]);
     const paginas = PESTANAS.map(p => p.pagina);
     expect(new Set(paginas).size).toBe(paginas.length);
     expect(new Set(PESTANAS.map(p => p.seccion)).size).toBe(PESTANAS.length);
   });
   it("las secciones nuevas llevan la marca «Nuevo»; las de siempre no", () => {
     const nuevas = PESTANAS.filter(p => p.nueva).map(p => p.seccion);
-    expect(nuevas).toEqual(["metas", "demanda", "bandeja", "leads", "seguimientos", "score", "embudo", "salidas-dia", "rutas", "proveedores", "ocupacion", "portafolio", "precios", "experiencia", "rentabilidad", "agente"]);
+    expect(nuevas).toEqual(["bandeja", "leads", "seguimientos", "salidas-dia", "rutas", "proveedores", "metas", "demanda", "embudo", "score", "ocupacion", "portafolio", "precios", "experiencia", "rentabilidad", "agente"]);
   });
   it("las pestañas de indicadores: el socio ve todas; operación solo Experiencia; el guía ninguna", () => {
     const kpis = ["metas", "demanda", "embudo", "ocupacion", "portafolio", "precios", "experiencia"] as const;

@@ -1,3 +1,4 @@
+import { PCT_NINO } from "@/lib/ninos";
 import { TOURS_DB, tourDurRange, GRUPO_MAX, esPorPersona, fmtHora12, partesRecogida, recogidaDeTour, salidaCorta } from "@/lib/tours";
 import { excepcionesSalida } from "@/lib/recogidaTexto";
 import { TOUR_REQUISITOS } from "@/lib/tourRequisitos";
@@ -343,7 +344,7 @@ export function getToursFaqs(locale: Locale): FaqTour[] {
       },
       {
         q: "Can I bring children?",
-        a: `Yes. On tours priced per person, kids 4–7 pay 50 %; ages 3 and under ride free (they still take a seat); 8 and up pay the adult price.${ninosGrupo} Several low-difficulty routes work very well for families — El Meco Waterfalls, the Stepped Paradise (Minas Viejas and Micos) and the Edward James Surrealist Route.${ninosEdadMin}${ninosConsultar} On the RZR ride, children travel according to the vehicle (the RZR 500 seats 2 adults + 1 child; the Family Defender, 6 adults + 2 kids), so tell us their ages when you book.`,
+        a: `Yes. On tours priced per person, kids 4–7 pay ${PCT_NINO} %; ages 3 and under ride free (they still take a seat); 8 and up pay the adult price.${ninosGrupo} Several low-difficulty routes work very well for families — El Meco Waterfalls, the Stepped Paradise (Minas Viejas and Micos) and the Edward James Surrealist Route.${ninosEdadMin}${ninosConsultar} On the RZR ride, children travel according to the vehicle (the RZR 500 seats 2 adults + 1 child; the Family Defender, 6 adults + 2 kids), so tell us their ages when you book.`,
       },
       {
         q: "What happens if it rains or the tour is called off?",
@@ -379,7 +380,7 @@ export function getToursFaqs(locale: Locale): FaqTour[] {
     },
     {
       q: "¿Se puede ir con niños?",
-      a: `Sí. En los recorridos que se cobran por persona, los niños de 4 a 7 años pagan el 50 %; los de 3 años o menos van gratis (ocupan lugar), y de 8 en adelante pagan como adulto.${ninosGrupo} Los recorridos de dificultad baja más aptos para ir en familia son las Cascadas del Meco, el Paraíso Escalonado (Minas Viejas y Micos) y la Ruta Surrealista de Edward James.${ninosEdadMin}${ninosConsultar} En el Recorrido en RZR los niños viajan según el vehículo (el RZR 500 lleva 2 adultos y 1 niño; el Defender Familiar, 6 adultos y 2 niños), así que avísanos las edades al reservar.`,
+      a: `Sí. En los recorridos que se cobran por persona, los niños de 4 a 7 años pagan el ${PCT_NINO} %; los de 3 años o menos van gratis (ocupan lugar), y de 8 en adelante pagan como adulto.${ninosGrupo} Los recorridos de dificultad baja más aptos para ir en familia son las Cascadas del Meco, el Paraíso Escalonado (Minas Viejas y Micos) y la Ruta Surrealista de Edward James.${ninosEdadMin}${ninosConsultar} En el Recorrido en RZR los niños viajan según el vehículo (el RZR 500 lleva 2 adultos y 1 niño; el Defender Familiar, 6 adultos y 2 niños), así que avísanos las edades al reservar.`,
     },
     {
       q: "¿Qué pasa si llueve o se suspende el tour?",

@@ -48,11 +48,13 @@ import { slugEnDe, urlBlogEn } from "@/lib/blogEn";
 /** Los destinos que recorre el viaje CDMX–Xilitla, con el titular de su tarjeta. */
 const DESTINOS_DEL_VIAJE_CDMX: Record<string, string> = {
   "xilitla-pueblo-magico": "¿Sales de la CDMX? Duerme en Xilitla, todo incluido",
-  "las-pozas-jardin-surrealista": "¿Sales de la CDMX? Las Pozas va incluido en el viaje del mes",
-  "cascada-de-tamul": "¿Sales de la CDMX? Tamul va incluido en el viaje del mes",
-  "nacimiento-huichihuayan": "¿Sales de la CDMX? Huichihuayán va incluido en el viaje del mes",
+  "las-pozas-jardin-surrealista": "¿Sales de la CDMX? Las Pozas va incluido en el viaje de puente",
+  "cascada-de-tamul": "¿Sales de la CDMX? Tamul va incluido en el viaje de puente",
+  "nacimiento-huichihuayan": "¿Sales de la CDMX? Huichihuayán va incluido en el viaje de puente",
   "castillo-de-la-salud": "¿Sales de la CDMX? El Castillo de la Salud va incluido en el viaje",
-  "sotano-de-las-huahuas": "¿Sales de la CDMX? Las Huahuas van incluidas en el viaje del mes",
+  "sotano-de-las-huahuas": "¿Sales de la CDMX? Las Huahuas van incluidas en el viaje de puente",
+  "cascada-el-meco": "¿Sales de la CDMX? El Meco va incluido en el viaje de puente",
+  "cascada-el-salto": "¿Sales de la CDMX? El Salto va incluido en el viaje de puente",
 };
 
 // Los precios de la promo de temporada baja se apagan solos al terminar (ver
@@ -733,7 +735,7 @@ export function Pagina({ params, locale }: Props & { locale: Locale }) {
         {DESTINOS_DEL_VIAJE_CDMX[destino.slug] && (
           <div className="max-w-4xl mx-auto px-6 pt-12">
             {en
-              ? <TarjetaViajeCdmx origen={`destino-${destino.slug}-en`} locale="en" titulo="In Mexico City? It's on our weekend trip, all included" />
+              ? <TarjetaViajeCdmx origen={`destino-${destino.slug}-en`} locale="en" titulo="In Mexico City? It's on our long-weekend trip, all included" />
               : <TarjetaViajeCdmx origen={`destino-${destino.slug}`} titulo={DESTINOS_DEL_VIAJE_CDMX[destino.slug]} />}
           </div>
         )}

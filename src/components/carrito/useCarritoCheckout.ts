@@ -19,6 +19,8 @@ import { getBooking } from "@/lib/i18n/booking";
 import { trackTourEvent, sessionId, ga4ClientId } from "@/lib/tourTracker";
 import { nombreCorto, type Cobro } from "@/components/carrito/carritoComun";
 import { useApartado } from "@/components/carrito/useApartado";
+import { cargoSalidaPrivadaDe } from "@/lib/tourBooking";
+import { claveSalidaAbierta } from "@/lib/precios/reglas";
 
 /**
  * Todo lo que el carrito SABE y HACE, sin lo que pinta: el estado, la
@@ -385,7 +387,21 @@ export function useCarritoCheckout() {
   const cargoValles = zona === "valles"
     ? items.reduce((s, i) => s + cargoVallesDe(TOURS_DB.find((x) => x.slug === i.tourSlug)), 0)
     : 0;
-  const total    = resumen.total + totalHotel + totalTraslado + cargoValles;
+  // El cargo de salida privada (política del 7 dic 2026): dos personas que
+  // abren la salida. Qué salidas abre este carrito lo dice el servidor al
+  // apartar (`apartado.abren`); el cobro lo vuelve a preguntar y es quien manda.
+  const cargoPrivadaDe = (i: { tourSlug: string; tourDate: string; adults: number; childrenMid?: number; childrenSmall?: number; unidades?: number }): number => {
+    if (i.unidades || !i.tourDate) return 0;
+    const cat = TOURS_DB.find((x) => x.slug === i.tourSlug);
+    if (!cat) return 0;
+    return cargoSalidaPrivadaDe(
+      cat,
+      (i.adults || 0) + (i.childrenMid || 0) + (i.childrenSmall || 0),
+      apartado.abren.includes(claveSalidaAbierta(i.tourSlug, i.tourDate)),
+    );
+  };
+  const cargoSalidaPrivada = items.reduce((s, i) => s + cargoPrivadaDe(i), 0);
+  const total    = resumen.total + totalHotel + totalTraslado + cargoValles + cargoSalidaPrivada;
   // El anticipo es el 30 % (`pctACobrar`, regla del 29 sep 2026). El servidor
   // aplica exactamente la misma regla en `carrito-payment-intent`.
   /**
@@ -549,7 +565,7 @@ export function useCarritoCheckout() {
    * Suma o resta gente de un tramo concreto y recalcula el subtotal.
    *
    * `totalRecorrido` es la MISMA cuenta que hace el servidor, así que el
-   * tramo de menor (4 a 7 años al 50 %; los bebés de 0 a 3 gratis, ver
+   * tramo de menor (4 a 7 años al 70 %; los bebés de 0 a 3 gratis, ver
    * `ninos.ts`), la tarifa de viajero solo y la del grupo completo salen igual
    * aquí que al cobrar.
    */
@@ -866,7 +882,7 @@ export function useCarritoCheckout() {
     guardando, setGuardando, guardado, setGuardado, errorGuardar, setErrorGuardar,
     hidratarDesdeUrl, minDate, noches, huespedes, rutaTraslado, precioDelTraslado,
     totalTraslado, hotelQuote, totalHotel, resumen, dias, total, pctHoy, anticipo,
-    zona, cambiarZona, pideZona, cargoValles, errorZona,
+    zona, cambiarZona, pideZona, cargoValles, errorZona, cargoSalidaPrivada, cargoPrivadaDe,
     saldo, toursCarrito, lineasSalida, respuestaSalidas, horaDe, conCancelPropia,
     todosCancelPropia, nombreCat, cancelacionDe, respuestaCancelar,
     cancelPropiaEnCarrito, waRescate, quitar, cambiar, cambiarAddOn,

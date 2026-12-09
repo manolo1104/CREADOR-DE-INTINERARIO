@@ -21,6 +21,7 @@ import { PackageRouteMap } from "@/components/paquete/PackageRouteMap";
 import { PackageItinerary } from "@/components/paquete/PackageItinerary";
 import { BookingWidget } from "@/components/paquete/BookingWidget";
 import { StickyBookingBar } from "@/components/paquete/StickyBookingBar";
+import { SenalesUrgencia } from "@/components/paquete/SenalesUrgencia";
 import { RoomOptions } from "@/components/paquete/RoomOptions";
 import {
   Encabezado, PackageSummary, PackageHighlights, InclusionsExclusions, PricingSection,
@@ -220,6 +221,7 @@ export function Pagina({ params, locale }: Props & { locale: Locale }) {
               <span className="whitespace-nowrap font-cormorant text-[44px] leading-none text-dorado">{m(f.precio)}</span>
               <span className="whitespace-nowrap font-dm text-[13px] text-crema/60">MXN {f.precioLabel}</span>
             </p>
+            <SenalesUrgencia slug={f.slug} locale={locale} className="mt-4" />
             <div className="mt-4 grid gap-2">
               <a href="#cotizador" className="tactil inline-flex min-h-[52px] items-center justify-center gap-2 rounded-xl bg-dorado px-4 font-dm text-[12px] font-medium uppercase tracking-[1.5px] text-negro hover:bg-crema">
                 {t.consultarDisponibilidad} <ArrowDown className="h-4 w-4" aria-hidden="true" />
@@ -282,6 +284,7 @@ export function Pagina({ params, locale }: Props & { locale: Locale }) {
         {/* Cotizador: columna fija en escritorio; en el celular, aquí. */}
         <aside className="lg:col-start-2 lg:row-span-2 lg:row-start-1" aria-label={t.cotTitulo}>
           <div className="scrollbar-none lg:sticky lg:top-[calc(var(--navbar-offset,65px)+16px)] lg:max-h-[calc(100vh-var(--navbar-offset,65px)-32px)] lg:overflow-y-auto">
+            <SenalesUrgencia slug={f.slug} locale={locale} className="mb-3 hidden lg:block" />
             <BookingWidget
               slug={f.slug}
               nombre={f.nombre}

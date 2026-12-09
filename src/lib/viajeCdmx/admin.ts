@@ -15,7 +15,7 @@ import { metaDe } from "@/lib/admin/reserva";
 import { conSalidaBloqueada, ErrorViaje, libres, ocupacion, ocupacionDeVarias } from "./cupo";
 import { estadoSalida, precioVigente, saldoVence } from "./precio";
 import {
-  CAPACIDAD_INICIAL, CORTE_DIAS_ANTES, LIDER_PERSONAS, MINIMO_INICIAL, PREVENTA_DIAS, REGRESO_DIAS_DESPUES, SALDO_DIAS_ANTES,
+  CAPACIDAD_INICIAL, CORTE_DIAS_ANTES, ESTADOS_SECUENCIA, LIDER_PERSONAS, MINIMO_INICIAL, PREVENTA_DIAS, REGRESO_DIAS_DESPUES, SALDO_DIAS_ANTES,
 } from "./config";
 
 const YMD = /^\d{4}-\d{2}-\d{2}$/;
@@ -172,7 +172,7 @@ export async function datosDelPanel(ahora: Date = new Date()) {
     ocupacionDeVarias(ids, ahora),
     prisma.tourBooking.findMany({ where: { salidaId: { in: ids } }, orderBy: { createdAt: "asc" } }),
     prisma.apartadoSalida.findMany({ where: { salidaId: { in: ids }, estado: "activo", expiraEl: { gt: ahora } }, orderBy: { createdAt: "asc" } }),
-    prisma.listaEspera.findMany({ where: { estado: { in: ["esperando", "avisado"] } }, orderBy: { createdAt: "asc" } }),
+    prisma.listaEspera.findMany({ where: { estado: { in: ["esperando", ...ESTADOS_SECUENCIA] } }, orderBy: { createdAt: "asc" } }),
     prisma.liderGrupo.findMany({ orderBy: { createdAt: "desc" }, take: 200 }),
   ]);
 

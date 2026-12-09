@@ -2,6 +2,7 @@
 
 import { extraDeEleccion, precioGrupo, precioPorCabeza, type Tour } from "./tours";
 import { FACTOR_NINO, FACTOR_NINO_ANTERIOR } from "./ninos";
+import { PERSONAS_SALIDA_PRIVADA } from "./precios/reglas";
 
 export interface TourBookingState {
   tourId:        string;
@@ -15,7 +16,7 @@ export interface TourBookingState {
   children:      number; // total menores (childrenMid + childrenSmall + infants)
   /** Tramo VIEJO 6–10 años al 70 %: solo reservas anteriores al 17 nov 2026 (ver `ninos.ts`). */
   childrenMid:   number;
-  childrenSmall: number; // 4 a 7 años → 50 % del precio adulto
+  childrenSmall: number; // 4 a 7 años → 70 % del precio adulto
   /** 3 años o menos: gratis; ocupan lugar pero no cuentan para el mínimo ni el escalón. */
   infants?:      number;
   promoCode:     string;
@@ -65,7 +66,7 @@ export function formatMXN(n: number) {
 // ── Precios ──────────────────────────────────────────────────
 
 /**
- * Lo que paga cada tramo. La regla vive en `ninos.ts`: de 4 a 7 años el 50 %,
+ * Lo que paga cada tramo. La regla vive en `ninos.ts`: de 4 a 7 años el 70 %,
  * de 3 o menos gratis (no entran aquí: cuestan $0), de 8 en adelante adulto.
  * `childrenMid` (6–10 al 70 %) solo llega de reservas y cotizaciones viejas.
  */
@@ -73,7 +74,7 @@ export function calcTourTotal(
   priceAdult:    number,
   adults:        number,
   childrenMid:   number, // tramo viejo 6–10 años → 70 % (solo registros anteriores al 17 nov 2026)
-  childrenSmall: number, // 4 a 7 años → 50 %
+  childrenSmall: number, // 4 a 7 años → 70 %
   promoDiscount: number
 ) {
   const childPriceMid   = Math.round(priceAdult * FACTOR_NINO_ANTERIOR);
@@ -157,8 +158,16 @@ export function recargoUnaPersonaDe(tour: { recargoUnaPersona?: number }, pagan:
   return tour.recargoUnaPersona && pagan === 1 ? tour.recargoUnaPersona : 0;
 }
 
+/**
+ * El cargo por GRUPO cuando dos personas que pagan abren la salida (política
+ * del 7 dic 2026, `precios/reglas.ts`). 0 si el recorrido no lo lleva, si no
+ * son dos, o si se suman a una salida que ya tiene gente.
+ */
+export function cargoSalidaPrivadaDe(tour: { cargoSalidaPrivada?: number }, pagan: number, abreSalida: boolean): number {
+  return tour.cargoSalidaPrivada && abreSalida && pagan === PERSONAS_SALIDA_PRIVADA ? tour.cargoSalidaPrivada : 0;
+}
 export function totalRecorrido(
-  tour: Pick<Tour, "precio" | "precioLista" | "tarifaGrupo" | "escalaPersona" | "groupMin" | "precioUnidad" | "eleccion"> & { sinDescuentoNinos?: boolean; recargoUnaPersona?: number },
+  tour: Pick<Tour, "precio" | "precioLista" | "tarifaGrupo" | "escalaPersona" | "groupMin" | "precioUnidad" | "eleccion"> & { sinDescuentoNinos?: boolean; recargoUnaPersona?: number; cargoSalidaPrivada?: number },
   adults: number,
   childrenMid = 0,
   childrenSmall = 0,
@@ -170,6 +179,13 @@ export function totalRecorrido(
    * —la regla de niños no aplica ahí—; por cabeza no pagan ni mueven el escalón.
    */
   infants = 0,
+  /**
+   * ¿Esta reserva ABRE la salida (nadie más ese día en ese recorrido)? Solo
+   * cambia algo con dos personas en los recorridos con `cargoSalidaPrivada`.
+   * Lo decide quien tiene la ocupación: el servidor al cobrar, el calendario
+   * al pintar. Sin decirlo, no hay cargo.
+   */
+  abreSalida = false,
 ): number {
   const delGrupo = precioGrupo(tour, adults + childrenMid + childrenSmall + (Number(infants) || 0));
   if (delGrupo !== null) return delGrupo - Math.round(delGrupo * promoDiscount / 100);
@@ -178,10 +194,10 @@ export function totalRecorrido(
   // salida no corre bajo el mínimo, no cobrarle el doble.
   // El escalón lo decide el total de cabezas QUE PAGAN —los bebés de 0 a 3 van
   // gratis y no entran (17 nov 2026)— y después cada quien paga lo suyo sobre
-  // ESE precio: el adulto completo y el niño de 4 a 7 el 50 % (el tramo viejo
+  // ESE precio: el adulto completo y el niño de 4 a 7 el 70 % (el tramo viejo
   // de 6 a 10 al 70 % solo existe en registros anteriores).
   // El extra de la opción elegida (Ruta Acuática → Tamasopo, +$230) va DENTRO
-  // del precio por cabeza: el menor paga su 50 % también de él.
+  // del precio por cabeza: el menor paga su 70 % también de él.
   const porCabeza = precioPorCabeza(tour, adults + childrenMid + childrenSmall) + extraDeEleccion(tour, eleccion);
   // Sin descuento de menores (27 nov 2026: rappeles, RZR, Café, Edén, Gruta):
   // el niño de 4 a 7 paga como adulto.
@@ -190,7 +206,10 @@ export function totalRecorrido(
     : calcTourTotal(porCabeza, adults, childrenMid, childrenSmall, promoDiscount).total;
   // Una sola persona que paga (rappeles, 27 nov 2026): su precio + el cargo.
   // Va después de la promo: el cargo no se descuenta.
-  return total + recargoUnaPersonaDe(tour, adults + childrenMid + childrenSmall);
+  // Dos personas que abren la salida: + el cargo de salida privada, también
+  // después de la promo (el cargo no se descuenta).
+  const pagan = adults + childrenMid + childrenSmall;
+  return total + recargoUnaPersonaDe(tour, pagan) + cargoSalidaPrivadaDe(tour, pagan, abreSalida);
 }
 
 // ── Códigos promo ────────────────────────────────────────────

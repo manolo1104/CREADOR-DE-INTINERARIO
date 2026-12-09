@@ -1217,14 +1217,14 @@ const tools = [
   },
   {
     name: "calcular_precio",
-    description: "Precio EXACTO de un tour por persona (o por grupo, el Edén), el mismo de la cotización: promo según la FECHA del tour y niños (de 4 a 7 años 50 %; bebés de 0 a 3 gratis; de 8 en adelante adulto). Devuelve total, anticipo (30 %) y saldo. No sirve para el RZR: cotizar_rzr.",
+    description: "Precio EXACTO de un tour por persona (o por grupo, el Edén), el mismo de la cotización: promo según la FECHA del tour y niños (de 4 a 7 años 70 %, o sea 30 % de descuento; bebés de 0 a 3 gratis; de 8 en adelante adulto). Devuelve total, anticipo (30 %) y saldo. No sirve para el RZR: cotizar_rzr.",
     input_schema: {
       type: "object",
       properties: {
         slug: { type: "string" },
         tourDate: { type: "string", description: "AAAA-MM-DD. Pásala SIEMPRE que la sepas: el precio depende de ella." },
         adultos: { type: "number", description: "personas de 8 años en adelante (pagan como adulto)" },
-        ninosSmall: { type: "number", description: "niños de 4 a 7 años: pagan el 50 % (default 0)" },
+        ninosSmall: { type: "number", description: "niños de 4 a 7 años: pagan el 70 % (default 0)" },
         bebes: { type: "number", description: "bebés de 0 a 3 años: gratis, pero ocupan lugar (default 0)" },
       },
       required: ["slug", "adultos"],
@@ -1255,7 +1255,7 @@ const tools = [
         slug: { type: "string" },
         tourDate: { type: "string", description: "Fecha en formato YYYY-MM-DD" },
         adultos: { type: "number", description: "personas de 8 años en adelante" },
-        ninosSmall: { type: "number", description: "niños de 4 a 7 años (50 %)" },
+        ninosSmall: { type: "number", description: "niños de 4 a 7 años (70 %)" },
         bebes: { type: "number", description: "bebés de 0 a 3 años (gratis)" },
         nombre: { type: "string", description: "Nombre completo, tal como quiere que aparezca" },
         email: { type: "string", description: "Correo del cliente: la cotización y la confirmación le llegan también por correo" },
@@ -1282,7 +1282,7 @@ const tools = [
               slug:       { type: "string", description: "slug del tour" },
               tourDate:   { type: "string", description: "fecha AAAA-MM-DD" },
               adultos:    { type: "number", description: "solo en tours por persona: personas de 8 años en adelante" },
-              ninosSmall: { type: "number", description: "niños de 4 a 7 años (50 %)" },
+              ninosSmall: { type: "number", description: "niños de 4 a 7 años (70 %)" },
               bebes:      { type: "number", description: "bebés de 0 a 3 años (gratis, ocupan lugar)" },
               ruta:       { type: "string", description: "(RZR) Nanacatli, Miradores, Nacimiento o Trinidad" },
               vehiculo:   { type: "string", description: "(RZR) unidad de la flota, ej: 'RZR 500'" },
@@ -1336,7 +1336,7 @@ const tools = [
         checkin: { type: "string", description: "(paquete) DÍA 1 del paquete AAAA-MM-DD: el del primer tour. Con nocheExtra NO le restes un día: el sistema agrega la noche anterior" },
         checkout: { type: "string", description: "(paquete) salida AAAA-MM-DD" },
         adultos: { type: "number", description: "(paquete) los de 8 años en adelante cuentan como adultos" },
-        ninosSmall: { type: "number", description: "(paquete) niños de 4 a 7 años (50 %); los bebés de 0 a 3 no pagan ni se cuentan" },
+        ninosSmall: { type: "number", description: "(paquete) niños de 4 a 7 años (70 %); los bebés de 0 a 3 no pagan ni se cuentan" },
         vistaMontana: { type: "boolean", description: "(paquete) eligió vista a la montaña (Jungla)" },
         nocheExtra: { type: "boolean", description: "(paquete) agrega la noche anterior" },
         notas: { type: "string", description: "Peticiones del cliente (pueden salir en su cotización)" },
@@ -1444,7 +1444,7 @@ const tools = [
         id: { type: "string", description: "id (de listar_paquetes) o 'xantolo'" },
         fecha: { type: "string", description: "DÍA 1 del paquete AAAA-MM-DD (el del primer tour). Con nocheExtra NO le restes un día" },
         adultos: { type: "number", description: "Los de 8 años en adelante cuentan como adultos" },
-        ninosSmall: { type: "number", description: "niños de 4 a 7 años (50 %); los bebés de 0 a 3 no pagan ni se cuentan" },
+        ninosSmall: { type: "number", description: "niños de 4 a 7 años (70 %); los bebés de 0 a 3 no pagan ni se cuentan" },
         vistaMontana: { type: "boolean" },
         nocheExtra: { type: "boolean", description: "agrega la noche anterior" },
       },
@@ -1682,7 +1682,7 @@ async function ejecutarHerramienta(name, input, phone) {
       if (esPorVehiculo(t)) {
         return { error: "El RZR se cobra por vehículo, no por persona. Usa cotizar_rzr con la ruta y el vehículo." };
       }
-      // Regla de niños (17 nov 2026, `src/lib/ninos.ts`): de 4 a 7 al 50 %, bebés
+      // Regla de niños (17 nov 2026, `src/lib/ninos.ts`; 70 % desde el 7 dic 2026): de 4 a 7 al 70 %, bebés
       // de 0 a 3 gratis (ocupan lugar, no cuentan para el mínimo), 8+ adulto.
       const adultos = entero(input.adultos);
       const mid = 0;
@@ -2477,7 +2477,7 @@ function lineaDeTour(t, l, d) {
     fecha: l.tourDate,
     cobro: l.cobro === "grupo" ? "por grupo (tarifa del grupo completo, no por persona)" : "por persona",
     ...(porPersona != null
-      ? { precioAdulto: porPersona, precioNino4a7: Math.round(porPersona * 0.5), precioBebe0a3: 0 }
+      ? { precioAdulto: porPersona, precioNino4a7: Math.round(porPersona * 0.7), precioBebe0a3: 0 }
       : {}),
     adultos: l.adultos, ninos4a7: l.ninosSmall, bebes: l.bebes || 0, totalPersonas: l.personas,
     total: l.total,

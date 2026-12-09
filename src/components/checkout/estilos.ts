@@ -46,7 +46,7 @@ export const BOTON_CONTADOR =
  * (ReservaFichaTour, RzrBookingForm), 20 nov 2026: antes medían 28 px y no
  * hacían juego (el − cuadrado y el + redondo). 44 px en el teléfono, lo mínimo
  * para el dedo; 36 en la columna de escritorio, como el checkout, para que las
- * etiquetas largas («niños de 4 a 7 · 50 %») no se partan.
+ * etiquetas largas («niños de 4 a 7 · 70 %») no se partan.
  */
 export const BOTON_CONTADOR_OSCURO =
   "grid h-11 w-11 place-items-center rounded-full border border-crema/20 font-dm text-base leading-none text-crema/70 " +

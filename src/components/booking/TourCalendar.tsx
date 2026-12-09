@@ -103,6 +103,8 @@ interface TextosCupo {
   conReservas: string;
   casiLleno:   string;
   sinCupo:     string;
+  /** Paquete: el hotel no tiene cuarto para todas las noches desde ese día. */
+  hotelLleno:  string;
   cerrada:     string;
   noCabe:      (personas: number) => string;
   revisando:   string;
@@ -126,6 +128,7 @@ const TEXTOS_CUPO: Record<Locale, TextosCupo> = {
     conReservas: "Con reservas",
     casiLleno:   "Casi lleno",
     sinCupo:     "Sin cupo",
+    hotelLleno:  "El hotel está lleno alguna de esas noches",
     cerrada:     "Fecha cerrada",
     noCabe:      (n) => (n === 1 ? "No cabe 1 persona ese día" : `No caben ${n} personas ese día`),
     revisando:   "Revisando los lugares de cada día…",
@@ -141,6 +144,7 @@ const TEXTOS_CUPO: Record<Locale, TextosCupo> = {
     conReservas: "Some booked",
     casiLleno:   "Almost full",
     sinCupo:     "Full",
+    hotelLleno:  "The hotel is full on some of those nights",
     cerrada:     "Closed",
     noCabe:      (n) => (n === 1 ? "No room for 1 person that day" : `No room for ${n} people that day`),
     revisando:   "Checking each day's availability…",
@@ -214,7 +218,8 @@ function Leyenda({ tc }: { tc: TextosCupo }) {
 }
 
 /** Lo ya consultado: reabrir la hoja, o el mismo tour en otro renglón del carrito, no vuelve a preguntar. */
-const CONSULTADOS = new Map<string, { dias: Record<string, EstadoDia>; en: number }>();
+const CONSULTADOS = new Map<string, { dias: Record<string, EstadoDia>; hotel: Set<string>; en: number }>();
+const SIN_HOTEL: Set<string> = new Set();
 /** Lo mismo que guarda la ruta en caché: más, y un día recién lleno seguiría verde. */
 const VIGENCIA_MS = 60_000;
 
@@ -224,13 +229,15 @@ const VIGENCIA_MS = 60_000;
  * no mes por mes: así pasar de mes no vuelve a enseñar el esqueleto. `{}` si
  * no aplica o si falló; entonces no se pinta nada.
  */
-function useDisponibilidad(slug: string | undefined, personas: number, activo: boolean) {
+function useDisponibilidad(slug: string | undefined, personas: number, activo: boolean, habitacion = "", vispera = false) {
   // Los lugares que ESTE carrito tiene apartados no le cuentan a él
   // (`useApartado`): sin esto, la fecha recién apartada se le pintaría «no
   // caben» a su propio grupo. Va en la clave: con otro apartado es otra cuenta.
   const apartado = useApartadoId();
-  const clave = slug ? `${slug}|${personas}|${apartado}` : "";
+  const clave = slug ? `${slug}|${personas}|${apartado}|${habitacion}|${vispera ? 1 : 0}` : "";
   const [dias, setDias] = useState<Record<string, EstadoDia> | null>(null);
+  // Paquetes: los inicios que el HOTEL tiene llenos (`lib/hotelCalendario.ts`).
+  const [hotel, setHotel] = useState<Set<string>>(SIN_HOTEL);
   const [cargando, setCargando] = useState(false);
 
   useEffect(() => {
@@ -238,6 +245,7 @@ function useDisponibilidad(slug: string | undefined, personas: number, activo: b
     const guardado = CONSULTADOS.get(clave);
     if (guardado && Date.now() - guardado.en < VIGENCIA_MS) {
       setDias(guardado.dias);
+      setHotel(guardado.hotel);
       setCargando(false);
       return;
     }
@@ -249,6 +257,7 @@ function useDisponibilidad(slug: string | undefined, personas: number, activo: b
     const espera = setTimeout(async () => {
       const tope = setTimeout(() => ctrl.abort(), 8000);
       let nuevos: Record<string, EstadoDia> = {};
+      let delHotel = SIN_HOTEL;
       try {
         const qs = new URLSearchParams({
           slug,
@@ -257,11 +266,14 @@ function useDisponibilidad(slug: string | undefined, personas: number, activo: b
           hasta: formatYMD(ultimoDiaReservable()),
         });
         if (apartado) qs.set("apartado", apartado);
+        if (habitacion) qs.set("habitacion", habitacion);
+        if (vispera) qs.set("vispera", "1");
         const r = await fetch(`/api/tours/disponibilidad?${qs}`, { signal: ctrl.signal });
         const d = r.ok ? await r.json() : null;
         if (d?.dias && typeof d.dias === "object") {
           nuevos = d.dias;
-          CONSULTADOS.set(clave, { dias: nuevos, en: Date.now() });
+          if (Array.isArray(d.hotel) && d.hotel.length) delHotel = new Set<string>(d.hotel);
+          CONSULTADOS.set(clave, { dias: nuevos, hotel: delHotel, en: Date.now() });
         }
       } catch {
         // Sin respuesta no se pinta nada: se elige como siempre y el cobro cuenta.
@@ -270,6 +282,7 @@ function useDisponibilidad(slug: string | undefined, personas: number, activo: b
       }
       if (!vigente) return;
       setDias(nuevos);
+      setHotel(delHotel);
       setCargando(false);
     }, 200);
     return () => {
@@ -277,9 +290,9 @@ function useDisponibilidad(slug: string | undefined, personas: number, activo: b
       clearTimeout(espera);
       ctrl.abort();
     };
-  }, [slug, personas, apartado, clave, activo]);
+  }, [slug, personas, apartado, clave, activo, habitacion, vispera]);
 
-  return { dias, cargando };
+  return { dias, cargando, hotel };
 }
 
 // ── MonthGrid ─────────────────────────────────────────────────────────────────
@@ -294,6 +307,8 @@ interface DiaProps {
   onGris:     (aviso: string) => void;
   locale:     Locale;
   dias:       Record<string, EstadoDia> | null;
+  /** Inicios que el hotel tiene llenos: cambian el motivo del día gris. */
+  hotel:      Set<string>;
   cargando:   boolean;
   personas:   number;
 }
@@ -311,7 +326,9 @@ function estadoDeDia(ymd: string, p: DiaProps): { estado?: EstadoDia; gris: bool
   return {
     estado,
     gris: !SE_ELIGE.has(estado),
-    motivo: etiquetaEstado(estado, p.personas, TEXTOS_CUPO[p.locale]),
+    motivo: p.hotel.has(ymd) && estado === "sin-cupo"
+      ? TEXTOS_CUPO[p.locale].hotelLleno
+      : etiquetaEstado(estado, p.personas, TEXTOS_CUPO[p.locale]),
     delCarrito: false,
   };
 }
@@ -407,8 +424,9 @@ function MonthGrid({ year, month, ...p }: { year: number; month: number } & DiaP
 function CalendarInner({
   value, monthStart, bloqueadas, motivoBloqueo,
   puedeRetroceder, puedeAvanzar, onPrev, onNext, onSelect, locale,
-  dias, cargando, personas, conProximosDias = true, unMes = false,
+  dias, hotel, cargando, personas, conProximosDias = true, unMes = false,
 }: {
+  hotel: Set<string>;
   conProximosDias?: boolean;
   /** Un solo mes en todos los tamaños: la columna de la ficha mide ~250 px (13 nov 2026). */
   unMes?: boolean;
@@ -434,7 +452,7 @@ function CalendarInner({
   const conCupo = !cargando && !!dias && Object.keys(dias).length > 0;
 
   const diaProps: DiaProps = {
-    selected: value, bloqueadas, motivoBloqueo, locale, dias, cargando, personas,
+    selected: value, bloqueadas, motivoBloqueo, locale, dias, hotel, cargando, personas,
     onSelect: (ymd) => { setAviso(""); onSelect(ymd); },
     onGris: setAviso,
   };
@@ -697,6 +715,19 @@ interface Props {
    * pintaba aquí y el botón de abajo seguía mandando al carrito.
    */
   onSinLugar?: (sinLugar: boolean) => void;
+  /**
+   * El estado del día elegido («libre» = nadie ha reservado todavía), o `null`
+   * sin fecha o mientras carga. La ficha lo usa para el cargo de salida
+   * privada de dos personas (política del 7 dic 2026).
+   */
+  onEstadoElegido?: (estado: string | null) => void;
+  /**
+   * Solo paquetes con hotel: la habitación elegida y si se entra la víspera.
+   * Con ellas el calendario apaga los días en que el Hotel Paraíso Encantado
+   * no tiene ESE cuarto libre todas las noches (`lib/hotelCalendario.ts`).
+   */
+  habitacion?: string;
+  vispera?: boolean;
 }
 
 export function TourCalendar({
@@ -718,6 +749,9 @@ export function TourCalendar({
   disparadorSinCaja = false,
   hojaVidrio = false,
   onSinLugar,
+  onEstadoElegido,
+  habitacion,
+  vispera,
 }: Props) {
   const { locale } = useLocale();
   const t = getBooking(locale).calendario;
@@ -738,11 +772,12 @@ export function TourCalendar({
   // Se pregunta cuando hace falta: al abrir la hoja, o si ya hay fecha (para
   // avisar si dejó de caber). Así la ficha de un tour no consulta la base en
   // cada visita, solo cuando alguien va a elegir.
-  const { dias, cargando } = useDisponibilidad(slug, personas, !!slug && (abierto || modo === "inline" || modo === "abierto" || !!value));
+  const { dias, cargando, hotel } = useDisponibilidad(slug, personas, !!slug && (abierto || modo === "inline" || modo === "abierto" || !!value), habitacion, vispera);
   const cajaRef = useRef<HTMLDivElement | null>(null);
   const estadoElegido = value && !cargando ? dias?.[value] : undefined;
   const elegidaSinLugar = !!estadoElegido && !SE_ELIGE.has(estadoElegido);
   useEffect(() => { onSinLugar?.(!!value && elegidaSinLugar); }, [value, elegidaSinLugar, onSinLugar]);
+  useEffect(() => { onEstadoElegido?.(value ? estadoElegido ?? null : null); }, [value, estadoElegido, onEstadoElegido]);
 
   // «Ver fechas disponibles», «Elegir fecha» de la barra y «Reservar» del menú
   // piden abrir ESTE calendario (ver `abrirCalendario` en `lib/anclas.ts`).
@@ -823,7 +858,7 @@ export function TourCalendar({
       bloqueadas={bloqueadas} motivoBloqueo={motivoBloqueo}
       puedeRetroceder={puedeRetroceder} puedeAvanzar={puedeAvanzar}
       onPrev={prev} onNext={next} onSelect={handleSelect} locale={locale}
-      dias={dias} cargando={cargando} personas={personas}
+      dias={dias} hotel={hotel} cargando={cargando} personas={personas}
     />
   );
 
@@ -835,7 +870,7 @@ export function TourCalendar({
       tema === "oscuro" ? "text-dorado" : "text-terracota"
     }`}>
       <TriangleAlert className="w-3 h-3 flex-shrink-0 mt-px" aria-hidden="true" />
-      <span>{tc.yaNoHayLugar(estadoElegido!, personas)}</span>
+      <span>{value && hotel.has(value) && estadoElegido === "sin-cupo" ? `${tc.hotelLleno}.` : tc.yaNoHayLugar(estadoElegido!, personas)}</span>
     </p>
   ) : estadoElegido === "casi-lleno" ? (
     /*

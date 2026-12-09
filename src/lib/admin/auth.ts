@@ -20,13 +20,15 @@ function getSecret(): Uint8Array {
 export async function createToken(usuario: UsuarioAdmin, secciones: SeccionAdmin[], expira?: number): Promise<string> {
   // La sesión del guía lleva la huella de su contraseña (lote 8, 10 nov 2026):
   // al cambiarla en Railway, las sesiones abiertas dejan de valer.
-  const clave = ROLES_CON_HUELLA.includes(usuario.rol) ? claveConfigurada(usuario) : "";
+  const clave = !usuario.creado && ROLES_CON_HUELLA.includes(usuario.rol) ? claveConfigurada(usuario) : "";
   return new SignJWT({
     role:   "admin",
     user:   usuario.user,
     rol:    usuario.rol,
     nombre: usuario.nombre,
     secciones,
+    // Persona creada desde el panel: su versión de acceso (`usuariosPanel.ts`).
+    ...(usuario.creado ? { creado: true, v: usuario.creado.v } : {}),
     ...(clave ? { huella: await huellaDeClave(getSecret(), clave) } : {}),
   })
     .setProtectedHeader({ alg: "HS256" })

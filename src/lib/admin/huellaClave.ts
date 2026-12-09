@@ -51,6 +51,10 @@ export async function huellaHoyDe(user: unknown, secreto: Uint8Array): Promise<s
 /** Lo que revisan el middleware y `sesionActual` con la sesión ya verificada. */
 export async function huellaDeSesionVigente(payload: Record<string, unknown>, secreto: Uint8Array): Promise<boolean> {
   const rol = rolDesdeToken(payload.rol);
+  // Las personas creadas desde el panel (8 dic 2026) no tienen contraseña en
+  // Railway: su sesión lleva una versión que se revisa contra la base en el
+  // servidor (`sesionCreadaVigente`), no aquí. La marca va firmada.
+  if (payload.creado === true) return true;
   if (!ROLES_CON_HUELLA.includes(rol)) return true;
   return sesionVigente(rol, payload.huella, await huellaHoyDe(payload.user, secreto));
 }

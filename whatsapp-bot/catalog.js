@@ -5,7 +5,7 @@
 //     npx tsx src/scripts/export-bot-data.ts
 // NO edites los datos aquí — cambia el sitio y regenera data.json.
 // Precios POR PERSONA (MXN), salvo el RZR (por vehículo).
-// Niños de 4 a 7 = 50 %; bebés de 0 a 3 gratis; de 8 en adelante adulto
+// Niños de 4 a 7 = 70 % (30 % de descuento, 7 dic 2026; antes 50 %); bebés de 0 a 3 gratis; de 8 en adelante adulto
 // (src/lib/ninos.ts, 17 nov 2026). El tramo viejo de 6 a 10 al 70 % solo
 // queda para leer cotizaciones anteriores.
 //
@@ -41,7 +41,7 @@ function esPorVehiculo(t) {
 /** Precio total por persona (misma lógica de dos niveles que el sitio). */
 function calcPrecio(precioAdulto, adultos, ninosMid = 0, ninosSmall = 0) {
   const mid = Math.round(precioAdulto * 0.7);
-  const small = Math.round(precioAdulto * 0.5);
+  const small = Math.round(precioAdulto * 0.7);
   const total = precioAdulto * adultos + mid * ninosMid + small * ninosSmall;
   return { total, precioMid: mid, precioSmall: small };
 }

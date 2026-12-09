@@ -3,7 +3,7 @@ import { opcionesMsi, MSI_DESDE } from "@/lib/stripeMsi";
 import type Stripe from "stripe";
 import { stripe } from "@/lib/stripe";
 import { tarifarRecorridos, zonaValida, nombreZona, carritoPideZona } from "@/lib/tourPricing";
-import { mensajeSinCupo, pedidosSinCupo, toursDePaquete } from "@/lib/cupoTour";
+import { mensajeSinCupo, pedidosSinCupo, salidasSinGente, toursDePaquete } from "@/lib/cupoTour";
 import { metadataPaquete, validarPedidoPaquete } from "@/lib/cobroPaquete";
 import { esIdApartado, renovarApartado } from "@/lib/apartadosAlmacen";
 import { rateLimit } from "@/lib/rateLimit";
@@ -11,6 +11,7 @@ import { logger, actividad, mxn, nombreParaLog } from "@/lib/logger";
 import { peticionDelEquipo, trackServerEvent } from "@/lib/serverTrack";
 import { MAX_ITEMS, ANTICIPO_PCT, pctACobrar } from "@/lib/carrito";
 import { cotizarHabitaciones } from "@/lib/habitaciones";
+import { hospedajeOcupado, paqueteSinHabitacion } from "@/lib/hotelPaquete";
 import { getTraslado, tarifaTraslado } from "@/lib/traslados";
 import { metadataDeRenglones } from "@/lib/webhookRecuperacion";
 import { metadataDelEquipo } from "@/lib/equipoInterno";
@@ -71,7 +72,17 @@ export async function POST(req: NextRequest) {
 
     // La MISMA función que usa `guardar-carrito` para la cotización por correo:
     // si divergieran, el correo prometería un precio que el cobro no respeta.
-    const tarifa = tarifarRecorridos(items, { zona });
+    // Qué salidas ABRE este carrito (nadie más ese día): dos personas pagan el
+    // cargo de salida privada (política del 7 dic 2026). Se pregunta a la base,
+    // nunca al navegador, y sin contar su propio apartado.
+    const abren = await salidasSinGente(
+      (items as unknown[]).map((i) => {
+        const r = i as Record<string, unknown>;
+        return { slug: String(r?.tourSlug ?? ""), fecha: String(r?.tourDate ?? "") };
+      }),
+      { excluirApartado: esIdApartado(apartadoId) ? apartadoId : undefined },
+    ).catch(() => new Set<string>());
+    const tarifa = tarifarRecorridos(items, { zona, abren });
     if (!tarifa.ok) {
       return NextResponse.json({ error: tarifa.error }, { status: 400 });
     }
@@ -102,6 +113,17 @@ export async function POST(req: NextRequest) {
         checkout:   typeof hospedaje.checkout === "string" ? hospedaje.checkout : "",
       };
       total += q.total;
+
+      // Contra el calendario del propio hotel (8 dic 2026): no se cobra un
+      // cuarto que ya está ocupado alguna de esas noches.
+      const ocupado = await hospedajeOcupado(
+        hospedaje.habitaciones.map((h: { habitacionId?: unknown }) => String(h?.habitacionId ?? "")),
+        hotel.checkin, hotel.noches, locale === "en",
+      );
+      if (ocupado) {
+        logger.warn("carrito_hotel_ocupado", { checkin: hotel.checkin, noches: hotel.noches });
+        return NextResponse.json({ error: ocupado }, { status: 409 });
+      }
     }
 
     // ── Traslado desde la ciudad de origen ───────────────────────────────
@@ -269,6 +291,9 @@ export async function POST(req: NextRequest) {
         // `send-confirmation` como el webhook.
         zonaHospedaje: zona ? nombreZona(zona) : "",
         cargoValles:   String(lineItems.reduce((s, l) => s + (l.cargoValles ?? 0), 0)),
+        // Lo cobrado por abrir salidas con dos personas: el panel lo resta del
+        // saldo si la salida pasa a compartida.
+        cargoSalidaPrivada: String(lineItems.reduce((s, l) => s + (l.cargoSalidaPrivada ?? 0), 0)),
         // 🔴 Lo que el compacto no lleva de cada recorrido (elección, actividades,
         // menores por tramo, Valles, RZR), en `linea1`…`linea8` (lote 5, 5 nov
         // 2026). La pantalla y el webhook arman la reserva con ESTO, no con lo
@@ -360,6 +385,14 @@ async function cobrarPaquete(cuerpo: Record<string, unknown>) {
   if (sinLugar.length) {
     logger.warn("paquete_sin_cupo", { slug: v.paquete.slug, dias: sinLugar.map((x) => `${x.slug} ${x.fecha}`).join("; ") });
     return NextResponse.json({ error: sinLugar.map((x) => mensajeSinCupo(x, locale === "en" ? "en" : "es")).join(" ") }, { status: 409 });
+  }
+
+  // Y su cuarto, contra el calendario del hotel (`lib/hotelPaquete.ts`).
+  const pedido = cuerpo.paquete as { habitacionId?: unknown } | undefined;
+  const ocupado = await paqueteSinHabitacion(v.paquete, v.fecha, !!v.cobro.nocheExtra, typeof pedido?.habitacionId === "string" ? pedido.habitacionId : undefined, locale === "en");
+  if (ocupado) {
+    logger.warn("paquete_hotel_ocupado", { slug: v.paquete.slug, fecha: v.fecha });
+    return NextResponse.json({ error: ocupado }, { status: 409 });
   }
 
   const sidCorto = typeof sid === "string" ? sid.slice(0, 60) : "";

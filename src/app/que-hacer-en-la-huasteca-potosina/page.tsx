@@ -190,7 +190,7 @@ export default function QueHacerPage() {
         </div>
       </section>
 
-      {/* El viaje de cada mes desde la CDMX (17 oct 2026): CTA donde se habla de viajes de varios días. */}
+      {/* El viaje desde la CDMX (17 oct 2026): CTA donde se habla de viajes de varios días. */}
       <div className="max-w-4xl mx-auto px-6 py-10">
         <TarjetaViajeCdmx origen={en ? "que-hacer-en" : "que-hacer"} titulo={t.tarjetaTitulo} locale={locale} />
       </div>

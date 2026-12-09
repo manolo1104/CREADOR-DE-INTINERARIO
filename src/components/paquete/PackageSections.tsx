@@ -71,11 +71,17 @@ export function PackageHighlights({ f, t }: { f: FichaPaquete; t: TextosFicha })
   return (
     <section aria-labelledby="h-mejor">
       <Encabezado eyebrow={t.mejorEyebrow} titulo={t.mejorTitulo} em={t.mejorTituloEm} id="h-mejor" />
-      <ul className="mt-8 grid gap-4 sm:grid-cols-2">
+      {/* TODOS los lugares, en orden de visita (8 dic 2026): el número va a la
+          vista para que nadie tenga que contarlos. */}
+      <p className="mt-3 font-dm text-[15px] text-crema/70">
+        <span className="font-cormorant text-[26px] leading-none text-dorado">{f.destinos}</span>{" "}
+        {t.destinosValor(f.destinos).replace(/^\d+\s*/, "")} · {t.diasValor(f.dias)}
+      </p>
+      <ul className="mt-6 grid gap-4 sm:grid-cols-2">
         {f.destacados.map((d, k) => (
-          <li key={d.slug} className={k === 0 ? "sm:col-span-2" : ""}>
+          <li key={d.slug} className={k === 0 || (k === f.destacados.length - 1 && k % 2 === 1) ? "sm:col-span-2" : ""}>
             <Link href={d.href} className="group relative block overflow-hidden rounded-2xl">
-              <div className={`relative ${k === 0 ? "aspect-[16/8]" : "aspect-[4/3]"}`}>
+              <div className={`relative ${k === 0 || (k === f.destacados.length - 1 && k % 2 === 1) ? "aspect-[4/3] sm:aspect-[16/8]" : "aspect-[4/3]"}`}>
                 <Image src={d.foto} alt={d.nombre} fill sizes={k === 0 ? "(max-width: 1024px) 100vw, 760px" : "(max-width: 640px) 100vw, 380px"} className="zoom-foto object-cover" />
                 <span aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-negro/90 via-negro/25 to-transparent" />
               </div>

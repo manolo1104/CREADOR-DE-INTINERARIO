@@ -562,7 +562,7 @@ const tours = TOURS_DB.map((t) => ({
   soloAdultos: Boolean(t.soloAdultos),
   privateAvailable: Boolean(t.privateAvailable),
   // El privado es el precio normal MÁS un recargo por cabeza, no una tarifa aparte…
-  privateExtraPorPersona: t.privateAvailable && !t.privadoPropio ? PRIVADO_EXTRA_POR_PERSONA : null,
+  privateExtraPorPersona: t.privateAvailable && !t.privadoPropio && !t.privadoPorCotizar ? PRIVADO_EXTRA_POR_PERSONA : null,
   // …salvo los de tarifa PROPIA (19 nov 2026, Golondrinas: $2,100 para 1 persona
   // + $1,000 por cada adicional). `precio` es del grupo de `personas`.
   privadoTarifa: t.privateAvailable && t.privadoPropio ? t.privadoPropio : null,
@@ -884,7 +884,7 @@ function xantolo() {
       precioAdulto: NOCHE_XANTOLO.precioAdulto,
       precioNinoMedio: precioNinoNoche("medio"),
       precioNinoChico: precioNinoNoche("chico"),
-      ninos: `Niños de 6 a 10 años: $${precioNinoNoche("medio")}; menores de 6: $${precioNinoNoche("chico")}; los bebés menores de 3 no pagan.`,
+      ninos: `Niños de 3 a 10 años: $${precioNinoNoche("chico")} (30 % de descuento); los bebés menores de 3 no pagan.`,
       horario: NOCHE_XANTOLO.horario,
       horaRecogida: NOCHE_XANTOLO.horaRecogida,
       regreso: NOCHE_XANTOLO.regreso,

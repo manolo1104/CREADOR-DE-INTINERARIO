@@ -28,7 +28,7 @@ export interface ItemTourBot {
   adultos:     number;
   /** Tramo viejo 6–10 años al 70 %. Ya no se llena: al leer la entrada pasa a adultos. */
   ninosMid?:   number;
-  /** De 4 a 7 años: pagan el 50 %. */
+  /** De 4 a 7 años: pagan el 70 %. */
   ninosSmall?: number;
   /** Bebés de 0 a 3 años: gratis; ocupan lugar pero no cuentan para el mínimo. */
   bebes?:      number;
@@ -86,7 +86,7 @@ export interface PaqueteCotizacionBot {
   fecha:         string;
   adultos:       number;
   ninosMid?:     number;
-  /** De 4 a 7 años (50 %). Los bebés de 0 a 3 no pagan ni se cuentan en paquetes. */
+  /** De 4 a 7 años (70 %). Los bebés de 0 a 3 no pagan ni se cuentan en paquetes. */
   ninosSmall?:   number;
   /** Alias de `ninosSmall`. */
   ninos4a7?:     number;

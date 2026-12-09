@@ -1,5 +1,6 @@
 "use client";
 
+import { PCT_NINO } from "@/lib/ninos";
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
@@ -22,6 +23,8 @@ import { validarContacto, type CampoContacto, type ErroresContacto } from "@/lib
 import { leerExtras } from "@/lib/carritoExtras";
 import { cotizarPedido, guardarPedido, leerPedido, olvidarPedido, pedidoInicial, type PedidoPaquete } from "@/lib/paqueteCarrito";
 import { TourCalendar } from "@/components/booking/TourCalendar";
+import { estanciaDePaquete } from "@/lib/hotelCalendario";
+import { useHabitacionesOcupadas } from "@/lib/useHabitacionesOcupadas";
 import { ReservasRecientes } from "@/components/booking/ReservasRecientes";
 import { PagoCarrito } from "@/components/carrito/PagoCarrito";
 import { RescatePopup } from "@/components/carrito/RescatePopup";
@@ -148,6 +151,19 @@ export function CheckoutPaquete({ slug }: { slug: string }) {
   }, [paso]);
 
   const habitacion = habitaciones.find((h) => h.id === pedido.habitacionId) ?? null;
+  // Las habitaciones que el hotel YA tiene ocupadas en las noches de este viaje
+  // (8 dic 2026): salen apagadas, y si la elegida se ocupó al cambiar de fecha
+  // se suelta para que el cliente escoja otra y no pague un cuarto tomado.
+  const estancia = pedido.fecha && paquete && paquete.noches > 0 && !paquete.evento
+    ? estanciaDePaquete(pedido.fecha, paquete.noches, pedido.nocheExtra) : null;
+  const ocupadas = useHabitacionesOcupadas(estancia?.checkin ?? "", estancia?.noches ?? 0);
+  const [seOcupo, setSeOcupo] = useState("");
+  useEffect(() => {
+    if (habitaciones.length < 2 || !pedido.habitacionId || !ocupadas.has(pedido.habitacionId)) return;
+    setSeOcupo(habitaciones.find((h) => h.id === pedido.habitacionId)?.nombre ?? "");
+    setPedido((x) => ({ ...x, habitacionId: "" }));
+    setCobro(null);
+  }, [ocupadas, pedido.habitacionId, habitaciones]);
   const cuenta = cotizarPedido(pedido, vistaMontana(habitacion?.id), pagarTodo);
   const personas = pedido.adultos + pedido.childrenMid + pedido.childrenSmall;
   const dinero = (n: number) => `$${n.toLocaleString(en ? "en-US" : "es-MX")}`;
@@ -343,7 +359,7 @@ export function CheckoutPaquete({ slug }: { slug: string }) {
                 <p className={`flex items-center gap-2 mb-3 ${ETIQUETA_GRUPO}`}><CalendarDays className="w-3.5 h-3.5" aria-hidden="true" />{en ? "Day 1 of your trip" : "Día 1 de tu viaje"}</p>
                 {/* El mismo calendario de los tours, con la disponibilidad de TODOS
                     los recorridos del paquete (el peor día manda). */}
-                <TourCalendar value={pedido.fecha} onChange={(f) => cambiar({ fecha: f })} modo="abierto" tema="claro" slug={slug} personas={personas} titulo={p.nombre} permitirLimpiar />
+                <TourCalendar value={pedido.fecha} onChange={(f) => cambiar({ fecha: f })} modo="abierto" tema="claro" slug={slug} personas={personas} titulo={p.nombre} permitirLimpiar vispera={pedido.nocheExtra} />
                 {pedido.fecha && (
                   <p className="mt-3 flex items-center gap-2 rounded-xl bg-verde-selva/[0.06] px-3.5 py-2.5 font-dm text-[13px] text-verde-profundo">
                     <Check className="w-4 h-4 flex-shrink-0 text-verde-selva" strokeWidth={2.5} aria-hidden="true" />
@@ -354,35 +370,43 @@ export function CheckoutPaquete({ slug }: { slug: string }) {
               <div className="border-t border-negro/[0.07] pt-5">
                 <p className={`mb-2 ${ETIQUETA_GRUPO}`}>{en ? "How many of you?" : "¿Cuántos van?"}</p>
                 <Contador etiqueta={t.adultos8} valor={pedido.adultos} set={(n) => cambiar({ adultos: n })} min={2} />
-                {/* Regla del 17 nov 2026 (`ninos.ts`): de 4 a 7 al 50 %; los de 8+ son
+                {/* Regla del 17 nov 2026 (`ninos.ts`): de 4 a 7 al 70 %; los de 8+ son
                     adultos y los bebés de 0 a 3 no pagan ni se cuentan. Un pedido
                     viejo con el tramo de 6 a 10 lo sigue enseñando para bajarlo a 0. */}
                 {pedido.childrenMid > 0 && (
                   <Contador etiqueta={en ? "kids 6–10 (old rate)" : "niños de 6 a 10 (tarifa anterior)"} valor={pedido.childrenMid} set={(n) => cambiar({ childrenMid: n })} min={0} />
                 )}
-                <Contador etiqueta={`${t.ninos4a7} · 50 %`} valor={pedido.childrenSmall} set={(n) => cambiar({ childrenSmall: n })} min={0} />
+                <Contador etiqueta={`${t.ninos4a7} · ${PCT_NINO} %`} valor={pedido.childrenSmall} set={(n) => cambiar({ childrenSmall: n })} min={0} />
                 <p className="mt-1 font-dm text-[12px] text-negro/50">{en ? "Babies 0–3 travel free and aren't counted." : "Los bebés de 0 a 3 años van gratis y no se cuentan."}</p>
                 <p className="mt-2 font-dm text-[12px] text-negro/50">{en ? "The price is for two people sharing a room; extra people are added automatically." : "El precio es por pareja; las personas extra se suman solas."}</p>
               </div>
               {habitaciones.length > 0 && (
                 <div className="border-t border-negro/[0.07] pt-5">
                   <p className={`flex items-center gap-2 mb-3 ${ETIQUETA_GRUPO}`}><BedDouble className="w-3.5 h-3.5" aria-hidden="true" />{en ? "Your room" : "Tu habitación"}</p>
+                  {seOcupo && !pedido.habitacionId && (
+                    <p className="mb-3 rounded-xl border border-terracota/40 bg-terracota/8 px-3.5 py-2.5 font-dm text-[12px] text-terracota">
+                      {en ? `${seOcupo} is taken on those nights. Pick another room or another date.` : `${seOcupo} está ocupada esas noches. Elige otra habitación u otra fecha.`}
+                    </p>
+                  )}
                   <div className="grid sm:grid-cols-2 gap-2.5">
                     {habitaciones.map((h) => {
+                      const ocupada = ocupadas.has(h.id);
                       const c = cotizarPedido({ ...pedido, habitacionId: h.id }, vistaMontana(h.id), false);
                       const dif = c && cuenta ? c.completo.total - cotizarPedido({ ...pedido, habitacionId: "" }, false, false)!.completo.total : 0;
                       const elegida = pedido.habitacionId === h.id;
                       return (
-                        <button key={h.id} type="button" onClick={() => cambiar({ habitacionId: h.id })} aria-pressed={elegida}
+                        <button key={h.id} type="button" onClick={() => { setSeOcupo(""); cambiar({ habitacionId: h.id }); }} aria-pressed={elegida} disabled={ocupada}
                           className={`relative flex items-center gap-3 rounded-xl border p-2 pr-3 text-left transition-[border-color,background-color,box-shadow] duration-150 ${
-                            elegida ? "border-verde-selva bg-verde-selva/[0.06] shadow-[0_0_0_3px_rgba(58,107,26,0.1)]" : "border-negro/10 bg-white hover:border-verde-selva/50"
+                            ocupada ? "cursor-not-allowed border-negro/10 bg-negro/[0.03] opacity-60" : elegida ? "border-verde-selva bg-verde-selva/[0.06] shadow-[0_0_0_3px_rgba(58,107,26,0.1)]" : "border-negro/10 bg-white hover:border-verde-selva/50"
                           }`}>
                           <span className="relative h-16 w-20 flex-shrink-0 overflow-hidden rounded-lg bg-negro/5">
                             <Image src={h.imagen} alt={h.nombre} fill sizes="80px" className="object-cover" />
                           </span>
                           <span className="min-w-0 flex-1">
                             <span className="block font-dm text-[14px] font-medium text-negro">{h.nombre}</span>
-                            <span className={`block font-dm text-[12px] ${dif > 0 ? "text-negro/60" : "text-verde-selva"}`}>{dif > 0 ? `+${dinero(dif)} MXN` : (en ? "Included" : "Incluida")}</span>
+                            {ocupada
+                              ? <span className="block font-dm text-[12px] text-terracota">{en ? "Taken on your dates" : "Ocupada en tus fechas"}</span>
+                              : <span className={`block font-dm text-[12px] ${dif > 0 ? "text-negro/60" : "text-verde-selva"}`}>{dif > 0 ? `+${dinero(dif)} MXN` : (en ? "Included" : "Incluida")}</span>}
                           </span>
                           <span className={`grid h-5 w-5 flex-shrink-0 place-items-center rounded-full border transition-colors ${elegida ? "border-verde-selva bg-verde-selva text-crema" : "border-negro/20"}`} aria-hidden="true">
                             {elegida && <Check className="h-3 w-3" strokeWidth={3} />}

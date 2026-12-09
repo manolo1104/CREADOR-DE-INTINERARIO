@@ -1,3 +1,4 @@
+import { CARGO_SALIDA_PRIVADA, ESCALA_GRUPO } from "./precios/reglas";
 export interface GalleryImage {
   src: string;
   alt: string;
@@ -566,6 +567,20 @@ export interface Tour {
    * más 700»). Lo suma `totalRecorrido` (web, carrito, cobro) y el panel.
    */
   recargoUnaPersona?: number;
+  /**
+   * Cargo por GRUPO (MXN) cuando DOS personas que pagan abren la salida: no hay
+   * nadie más ese día en ese recorrido y va como recorrido privado (política
+   * del 7 dic 2026, `precios/reglas.ts`). Si después se suma alguien, la salida
+   * pasa a compartida y el cargo se descuenta del saldo. Lo suma
+   * `totalRecorrido` cuando se le dice que la reserva abre la salida.
+   */
+  cargoSalidaPrivada?: number;
+  /**
+   * El privado de este recorrido NO tiene precio publicado: se cotiza por
+   * WhatsApp (Manolo, 7 dic 2026). Las pantallas que anunciaban «privado +$250
+   * por persona» pintan «cotízalo por WhatsApp» para estos recorridos.
+   */
+  privadoPorCotizar?: boolean;
   /** true = actividad solo para adultos/edad mínima alta (oculta selectores de niños en la reserva). */
   soloAdultos?:     boolean;
   gallery:          GalleryImage[];
@@ -1822,8 +1837,12 @@ const TOURS_RAW: Tour[] = [
     // llevan a la cascada; la tarjeta tiene que decir POR QUÉ este vale más.
     tagline:          "Tres maravillas en un día: Tamul en canoa, el cenote de la Cueva del Agua y las Huahuas al atardecer",
     precio:           1550,
-    // Por persona, según el tamaño del grupo: 1,550 · 1,500 · 1,450 · 1,400 MXN.
-    escalaPersona:    [{ desde: 3, menos: 50 }, { desde: 6, menos: 100 }, { desde: 8, menos: 150 }],
+    // Política por persona del 7 dic 2026 (`precios/reglas.ts`): de 1 a 3 base;
+    // −$50 por persona en 4, 6, 8, 10 y 12 (tope −$250). Dos personas que abren
+    // la salida pagan el cargo de salida privada; el privado se cotiza aparte.
+    escalaPersona:    ESCALA_GRUPO,
+    cargoSalidaPrivada: CARGO_SALIDA_PRIVADA,
+    privadoPorCotizar: true,
     // 🔴 El 7 oct se quitó la `urgencia` porque decía «El más reservado — se
     // llena los fines de semana»: escasez inventada y fija, mientras el
     // calendario ya dice con datos qué días se están llenando. Pero dejarla
@@ -1974,8 +1993,12 @@ const TOURS_RAW: Tour[] = [
     tagline:          "Arte, agua y misterio en un recorrido de contrastes únicos",
     // +$100 por persona (Manolo, 5 nov 2026): era 1,400 · 1,350 · 1,300.
     precio:           1500,
-    // Por persona, según el tamaño del grupo: 1,500 · 1,450 · 1,400 MXN.
-    escalaPersona:    [{ desde: 3, menos: 50 }, { desde: 6, menos: 100 }],
+    // Política por persona del 7 dic 2026 (`precios/reglas.ts`): de 1 a 3 base;
+    // −$50 por persona en 4, 6, 8, 10 y 12 (tope −$250). Dos personas que abren
+    // la salida pagan el cargo de salida privada; el privado se cotiza aparte.
+    escalaPersona:    ESCALA_GRUPO,
+    cargoSalidaPrivada: CARGO_SALIDA_PRIVADA,
+    privadoPorCotizar: true,
     urgencia:         "Cuatro paradas con entradas incluidas — reserva con anticipación",
     descripcion:
       "El jardín escultórico más enigmático del mundo, las aguas cristalinas del Nacimiento de Huichihuayán, la penumbra viva de la Cueva de las Quilas y el Castillo de la Salud de Don Beto Ramón, el otro surrealismo de la Huasteca. Cultura y naturaleza que se funden en un solo día extraordinario.",
@@ -2235,8 +2258,12 @@ const TOURS_RAW: Tour[] = [
     articulo:         "las",
     tagline:          "Tres caídas de agua, tres emociones distintas",
     precio:           1700,
-    // Por persona, según el tamaño del grupo: 1,700 · 1,650 · 1,600 · 1,550 MXN.
-    escalaPersona:    [{ desde: 3, menos: 50 }, { desde: 6, menos: 100 }, { desde: 8, menos: 150 }],
+    // Política por persona del 7 dic 2026 (`precios/reglas.ts`): de 1 a 3 base;
+    // −$50 por persona en 4, 6, 8, 10 y 12 (tope −$250). Dos personas que abren
+    // la salida pagan el cargo de salida privada; el privado se cotiza aparte.
+    escalaPersona:    ESCALA_GRUPO,
+    cargoSalidaPrivada: CARGO_SALIDA_PRIVADA,
+    privadoPorCotizar: true,
     urgencia:         "Favorito de fotógrafos — tres paradas en un solo día",
     descripcion:
       "Recorre las pozas turquesa de la Cascada del Meco, asciende al mirador panorámico para una perspectiva que te dejará sin aliento y cierra el día ante la imponente Cascada del Salto. El recorrido más fotogénico y accesible de toda la región.",
@@ -2344,8 +2371,12 @@ const TOURS_RAW: Tour[] = [
     articulo:         "el",
     tagline:          "Dos joyas naturales, un día perfecto para desconectar",
     precio:           1600,
-    // Por persona, según el tamaño del grupo: 1,600 · 1,500 · 1,450 · 1,400 MXN.
-    escalaPersona:    [{ desde: 3, menos: 100 }, { desde: 6, menos: 150 }, { desde: 8, menos: 200 }],
+    // Política por persona del 7 dic 2026 (`precios/reglas.ts`): de 1 a 3 base;
+    // −$50 por persona en 4, 6, 8, 10 y 12 (tope −$250). Dos personas que abren
+    // la salida pagan el cargo de salida privada; el privado se cotiza aparte.
+    escalaPersona:    ESCALA_GRUPO,
+    cargoSalidaPrivada: CARGO_SALIDA_PRIVADA,
+    privadoPorCotizar: true,
     urgencia:         "Ideal para familias — reserva con anticipación",
     descripcion:
       "Minas Viejas despliega sus terrazas de travertino color jade que parecen pintadas a mano; las Cascadas de Micos encadenan pozas turquesa entre la selva tropical. El tour ideal para quienes buscan belleza auténtica, aguas cristalinas y momentos de paz lejos del ruido.",
@@ -2443,8 +2474,12 @@ const TOURS_RAW: Tour[] = [
     articulo:         "la",
     tagline:          "El recorrido más refrescante y completo de la región",
     precio:           1600,
-    // Por persona, según el tamaño del grupo: 1,600 · 1,550 · 1,500 · 1,450 MXN.
-    escalaPersona:    [{ desde: 3, menos: 50 }, { desde: 6, menos: 100 }, { desde: 8, menos: 150 }],
+    // Política por persona del 7 dic 2026 (`precios/reglas.ts`): de 1 a 3 base;
+    // −$50 por persona en 4, 6, 8, 10 y 12 (tope −$250). Dos personas que abren
+    // la salida pagan el cargo de salida privada; el privado se cotiza aparte.
+    escalaPersona:    ESCALA_GRUPO,
+    cargoSalidaPrivada: CARGO_SALIDA_PRIVADA,
+    privadoPorCotizar: true,
     // 🔴 Decía "últimos lugares disponibles" siempre, sin importar el cupo real:
     // escasez inventada. Como en el Rappel, la urgencia no dice cuántos quedan.
     urgencia:         "El más completo — se aparta con anticipación",
@@ -3525,18 +3560,23 @@ export const PRIVADO_EXTRA_POR_PERSONA = 250;
 /**
  * Cómo se cobra el privado de un recorrido, en un solo sitio:
  *   · `regla`  — el precio normal + `PRIVADO_EXTRA_POR_PERSONA` por cabeza.
+ *   · `cotizar` — sin precio publicado: se cotiza por WhatsApp (los cinco
+ *     recorridos de la política por persona, 7 dic 2026).
  *   · `propio` — tarifa propia del grupo (`privadoPropio`): `precio` para
  *     `personas`, y `extraPorPersona` (o `null` si aún no hay cifra) por cada
  *     persona de más.
  * `null` si el recorrido no se ofrece en privado.
  */
 export function privadoDe(
-  t: Pick<Tour, "privateAvailable" | "privadoPropio" | "precio">,
+  t: Pick<Tour, "privateAvailable" | "privadoPropio" | "precio" | "privadoPorCotizar">,
 ):
   | { tipo: "regla"; porPersona: number; extra: number }
+  /** Sin precio publicado: se cotiza por WhatsApp (política del 7 dic 2026). */
+  | { tipo: "cotizar" }
   | { tipo: "propio"; personas: number; precio: number; extraPorPersona: number | null }
   | null {
   if (!t.privateAvailable) return null;
+  if (t.privadoPorCotizar) return { tipo: "cotizar" };
   if (t.privadoPropio) {
     const { personas, precio, extraPorPersona } = t.privadoPropio;
     return { tipo: "propio", personas, precio, extraPorPersona: extraPorPersona ?? null };

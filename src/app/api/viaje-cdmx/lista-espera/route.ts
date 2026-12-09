@@ -5,6 +5,7 @@ import { logger } from "@/lib/logger";
 import { trackServerEvent } from "@/lib/serverTrack";
 import { correoNuevoEnEspera } from "@/lib/viajeCdmx/correos";
 import { EMAIL_RE, respuestaDeError, telefonoValido } from "@/lib/viajeCdmx/respuesta";
+import { ESPERA_OTRAS_FECHAS } from "@/lib/viajeCdmx/config";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -29,16 +30,19 @@ export async function POST(req: NextRequest) {
 
   try {
     let salidaId = String(b.salidaId ?? "");
-    const salida = salidaId ? await prisma.salidaGrupal.findUnique({ where: { id: salidaId } }) : null;
-    if (salidaId && !salida) salidaId = "";
+    // «Busco otra fecha» (9 dic 2026): no es una salida; se le avisa cuando abra una nueva.
+    const otras = salidaId === ESPERA_OTRAS_FECHAS;
+    const salida = salidaId && !otras ? await prisma.salidaGrupal.findUnique({ where: { id: salidaId } }) : null;
+    if (salidaId && !salida && !otras) salidaId = "";
+    const preferencia = otras ? String(b.preferencia ?? "").trim().slice(0, 160) : "";
 
     const e = await prisma.listaEspera.upsert({
       where: { salidaId_email: { salidaId, email } },
       update: { nombre, whatsapp: whatsapp || null, personas, estado: "esperando" },
       create: { salidaId, nombre, email, whatsapp: whatsapp || null, personas },
     });
-    trackServerEvent("VIAJE_CDMX_LISTA_ESPERA", { tourSlug: "viaje-cdmx-xilitla", sid: typeof b.sid === "string" ? b.sid : null, data: { salida: salida?.fechaSalida ?? "siguiente", personas } });
-    correoNuevoEnEspera(e, salida).catch((err: unknown) =>
+    trackServerEvent("VIAJE_CDMX_LISTA_ESPERA", { tourSlug: "viaje-cdmx-xilitla", sid: typeof b.sid === "string" ? b.sid : null, data: { salida: salida?.fechaSalida ?? (otras ? "otras-fechas" : "siguiente"), personas, ...(preferencia ? { preferencia } : {}) } });
+    correoNuevoEnEspera(e, salida, preferencia).catch((err: unknown) =>
       logger.error("viaje_cdmx_correo_espera_fallo", { reason: err instanceof Error ? err.message : String(err) }));
     return NextResponse.json({ ok: true });
   } catch (err) {

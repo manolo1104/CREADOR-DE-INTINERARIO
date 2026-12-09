@@ -5,6 +5,7 @@
  * como exports de un `route.ts` — cualquier otro nombre tumba el build.
  */
 
+import { ID_SALIDA_PRIVADA } from "./precios/reglas";
 import { TOURS_DB } from "./tours";
 import { ID_TRASLADO_VALLES, vehiculoBookingName, type LineaCarrito } from "./tourPricing";
 
@@ -45,6 +46,8 @@ export interface LineaRecuperada {
   descuentoMultiple?:    number;
   viajeroSolo?: boolean;
   cargoValles?: number;
+  /** Cargo por abrir la salida con dos personas (política del 7 dic 2026). */
+  cargoSalidaPrivada?: number;
 }
 
 /**
@@ -67,6 +70,8 @@ interface ExtraDeLinea {
   a?: [string, number, number][];
   /** cargoValles */
   cv?: number;
+  /** cargoSalidaPrivada */
+  sp?: number;
   /** viajeroSolo */
   v?: 1;
   /** descuentoMultiple / subtotalSinDescuento */
@@ -98,10 +103,11 @@ export function metadataDeRenglones(lineas: LineaCarrito[]): Record<string, stri
     if (l.infants) x.b = l.infants;
     if (l.eleccion) x.e = l.eleccion.slice(0, 120);
     const actividades = (l.addOns ?? [])
-      .filter((a) => a.id !== ID_TRASLADO_VALLES)
+      .filter((a) => a.id !== ID_TRASLADO_VALLES && a.id !== ID_SALIDA_PRIVADA)
       .map((a): [string, number, number] => [a.id, a.cantidad, a.precio]);
     if (actividades.length) x.a = actividades;
     if (l.cargoValles) x.cv = l.cargoValles;
+    if (l.cargoSalidaPrivada) x.sp = l.cargoSalidaPrivada;
     if (l.viajeroSolo) x.v = 1;
     if (l.descuentoMultiple) x.d = l.descuentoMultiple;
     if (l.subtotalSinDescuento !== undefined) x.sd = l.subtotalSinDescuento;
@@ -156,6 +162,11 @@ function renglonCompleto(base: LineaRecuperada, slug: string, x: ExtraDeLinea): 
   if (cargo > 0) {
     l.cargoValles = cargo;
     actividades.push({ id: ID_TRASLADO_VALLES, nombre: "Traslado desde Ciudad Valles", cantidad: 1, precio: cargo, subtotal: cargo });
+  }
+  const privada = Number(x.sp) || 0;
+  if (privada > 0) {
+    l.cargoSalidaPrivada = privada;
+    actividades.push({ id: ID_SALIDA_PRIVADA, nombre: "Salida privada (2 personas)", cantidad: 1, precio: privada, subtotal: privada });
   }
   if (actividades.length) l.addOns = actividades;
   if (x.sd !== undefined) l.subtotalSinDescuento = Number(x.sd) || 0;

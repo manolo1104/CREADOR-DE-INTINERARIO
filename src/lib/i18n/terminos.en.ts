@@ -1,3 +1,4 @@
+import { PCT_NINO } from "@/lib/ninos";
 import { localePath, type Locale } from "./config";
 import { localizeTour } from "./localize";
 import type { AvisoTraduccion } from "./cancelacion.en";
@@ -96,7 +97,7 @@ function enLista(nombres: string[], locale: Locale): string {
  * por grupo, y el RZR, por vehículo).
  * 17 nov 2026: el seguro de viajero solo va incluido en rafting y RZR
  * (en los demás, opcional a $80 por persona) y la nueva escala de niños
- * (3 o menos gratis, 4 a 7 el 50 %, 8 en adelante adulto).
+ * (3 o menos gratis, 4 a 7 el 70 %, 8 en adelante adulto).
  */
 const ULTIMA_ACTUALIZACION = { es: "17 de noviembre de 2026", en: "November 17, 2026" };
 
@@ -184,7 +185,7 @@ function construir(locale: Locale): TerminosContent {
                 // `totalRecorrido` cobra la tarifa del grupo completo y el RZR, por
                 // vehículo: ninguno tiene tramos de menor.
                 [
-                  "Los precios de niños se aplican por edad: de 4 a 7 años pagan el 50 % del precio de adulto; los de 3 años o menos van gratis, aunque ocupan lugar, y de 8 en adelante pagan como adulto. Podemos pedir identificación el día del tour." +
+                  `Los precios de niños se aplican por edad: de 4 a 7 años pagan el ${PCT_NINO} % del precio de adulto; los de 3 años o menos van gratis, aunque ocupan lugar, y de 8 en adelante pagan como adulto. Podemos pedir identificación el día del tour.` +
                     (sinNino.length > 0
                       ? ` No aplica a ${enLista(sinNino, locale)}, que se ${sinNino.length > 1 ? "cobran" : "cobra"} por vehículo o por grupo completo.`
                       : ""),
@@ -360,7 +361,7 @@ function construir(locale: Locale): TerminosContent {
               ["The balance is paid before the tour starts, in cash, by bank transfer or by card through a payment link, with no fee."],
               ["Some destinations charge local fees in cash (ejido access fees, pangas, which are small boats). When that's the case, it's stated on the tour or destination page."],
               [
-                "Children's prices go by age: kids 4–7 pay 50 % of the adult price; ages 3 and under ride free, though they still take a seat; 8 and up pay the adult price. We may ask for ID on the day of the tour." +
+                `Children's prices go by age: kids 4–7 pay ${PCT_NINO} % of the adult price; ages 3 and under ride free, though they still take a seat; 8 and up pay the adult price. We may ask for ID on the day of the tour.` +
                   (sinNino.length > 0
                     ? ` This does not apply to ${enLista(sinNino, locale)}, which ${sinNino.length > 1 ? "are" : "is"} charged per vehicle or per whole group.`
                     : ""),

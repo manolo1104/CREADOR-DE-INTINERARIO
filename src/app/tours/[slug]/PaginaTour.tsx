@@ -1,3 +1,4 @@
+import { PCT_NINO, precioNino } from "@/lib/ninos";
 import { notFound } from "next/navigation";
 import { TarjetaViajeCdmx } from "@/components/viajeCdmx/TarjetaViajeCdmx";
 import { resenasTexto, GOOGLE_RATING, GOOGLE_RESENAS } from "@/lib/resenas";
@@ -33,6 +34,7 @@ import { waLink, WA_MESSAGES } from "@/lib/whatsapp";
 import { Star, Clock, Users, Lock, Shield, RefreshCw, Camera, Headphones, ChevronDown, Award, MapPin, Gauge, Baby, CreditCard, AlarmClock, Languages } from "lucide-react";
 import { InventoryBadge } from "@/components/booking/InventoryBadge";
 import { ReservaFichaTour } from "@/components/booking/ReservaFichaTour";
+import { PoliticaPreciosGrupo } from "@/components/tour/PoliticaPreciosGrupo";
 import { CtaHeroFicha } from "@/components/booking/CtaHeroFicha";
 import { RzrBookingForm } from "@/components/booking/RzrBookingForm";
 import { WhatsAppFicha } from "@/components/booking/WhatsAppFicha";
@@ -50,7 +52,7 @@ import { fmtNumber } from "@/lib/i18n/format";
 import { PrecioAproximado } from "@/components/PrecioAproximado";
 
 /** Los recorridos que van dentro del viaje CDMX–Xilitla (`lib/viajeCdmx/config.ts`). */
-const TOURS_DEL_VIAJE_CDMX = ["expedicion-tamul", "ruta-surrealista-edward-james"];
+const TOURS_DEL_VIAJE_CDMX = ["expedicion-tamul", "ruta-surrealista-edward-james", "cascadas-del-meco"];
 
 // Los precios de la promo de temporada baja se apagan solos al terminar (ver
 // `TOURS_DB` en lib/tours.ts); esta página estática se regenera cada hora para
@@ -867,7 +869,7 @@ export function Pagina({ params, locale }: Props & { locale: Locale }) {
             ? { q: "What is the price per person?", a: `The price is ${money(tour.precio)} MXN per person, from age 4 up: there is no children's discount on this tour. Ages 3 and under ride free.` }
           : (req?.edadMinima ?? 0) >= 8
             ? { q: "What is the price per person?", a: `The price is ${money(tour.precio)} MXN per person. This tour is for ages ${req?.edadMinima} and up, and from that age everyone pays the adult price, so there is no children's discount.` }
-            : { q: "What is the price per person?", a: `The price is ${money(tour.precio)} MXN per adult. Kids 4–7 pay 50 % (${money(Math.round(tour.precio * 0.5))} MXN); ages 3 and under ride free (they still take a seat); 8 and up pay the adult price. The discount applies when you book online.` },
+            : { q: "What is the price per person?", a: `The price is ${money(tour.precio)} MXN per adult. Kids 4–7 pay ${PCT_NINO} % (${money(precioNino(tour.precio))} MXN); ages 3 and under ride free (they still take a seat); 8 and up pay the adult price. The discount applies when you book online.` },
         // No hay un punto de salida único: pasamos por el cliente a SU
         // hospedaje, en Xilitla o en Ciudad Valles. Solo el RZR (se maneja en
         // Xilitla) y Media Luna (Rioverde) tienen punto de encuentro fijo.
@@ -899,7 +901,7 @@ export function Pagina({ params, locale }: Props & { locale: Locale }) {
             ? { q: "¿Cuál es el precio por persona?", a: `El precio es ${money(tour.precio)} MXN por persona, desde los 4 años: en este recorrido no hay descuento de niños. Los de 3 años o menos van gratis.` }
           : (req?.edadMinima ?? 0) >= 8
             ? { q: "¿Cuál es el precio por persona?", a: `El precio es ${money(tour.precio)} MXN por persona. Es un recorrido desde los ${req?.edadMinima} años, y a partir de esa edad todos pagan como adulto, así que no aplica descuento de niños.` }
-            : { q: "¿Cuál es el precio por persona?", a: `El precio es ${money(tour.precio)} MXN por persona adulta. Los niños de 4 a 7 años pagan el 50 % (${money(Math.round(tour.precio * 0.5))} MXN); los de 3 años o menos van gratis (ocupan lugar), y de 8 en adelante pagan como adulto. El descuento se aplica solo al reservar en línea.` },
+            : { q: "¿Cuál es el precio por persona?", a: `El precio es ${money(tour.precio)} MXN por persona adulta. Los niños de 4 a 7 años pagan el ${PCT_NINO} % (${money(precioNino(tour.precio))} MXN); los de 3 años o menos van gratis (ocupan lugar), y de 8 en adelante pagan como adulto. El descuento se aplica solo al reservar en línea.` },
         recogida.tipo === "base-xilitla"
           ? { q: "¿Dónde es el punto de salida?", a: "El punto de encuentro es nuestra base en Xilitla, San Luis Potosí. El transporte hasta Xilitla no está incluido." }
           : recogida.tipo === "en-sitio"
@@ -1213,12 +1215,12 @@ export function Pagina({ params, locale }: Props & { locale: Locale }) {
             )}
           </section>
 
-          {/* Los dos recorridos del viaje CDMX–Xilitla: quien lee esta ficha y
+          {/* Los tres recorridos del viaje desde CDMX: quien lee esta ficha y
               sale de la CDMX tiene aquí la versión con transporte y hotel. */}
           {TOURS_DEL_VIAJE_CDMX.includes(tour.slug) && (
             <TarjetaViajeCdmx
               origen={`tour-${tour.slug}${locale === "en" ? "-en" : ""}`}
-              titulo={locale === "en" ? "In Mexico City? This tour is included in our weekend trip" : "¿Sales de la CDMX? Este recorrido va incluido"}
+              titulo={locale === "en" ? "In Mexico City? This tour is included in our long-weekend trip" : "¿Sales de la CDMX? Este recorrido va incluido"}
               locale={locale === "en" ? "en" : "es"}
             />
           )}
@@ -2113,6 +2115,9 @@ export function Pagina({ params, locale }: Props & { locale: Locale }) {
                 puede enseñar lo que no cabe. Abajo siguen cumpliendo su papel
                 —se leen cuando ya se decidió— y el botón vuelve a verse solo. */}
             <div className="space-y-2.5">
+                {/* Política por persona del 7 dic 2026: «desde», tablita por grupo
+                    y la regla de 1 y 2 personas. Solo en los recorridos que la llevan. */}
+                {!esVehiculo && <PoliticaPreciosGrupo tour={tour} locale={locale === "en" ? "en" : "es"} />}
                 {/* 🔴 28 sep 2026 — el privado NO es una tarifa aparte. Decía
                     "desde $8,500 por el grupo completo" (el viejo `privateMinPrice`)
                     cuando en realidad se cobra el precio normal del recorrido MÁS
@@ -2150,7 +2155,14 @@ export function Pagina({ params, locale }: Props & { locale: Locale }) {
                         </span>
                       </>
                     )}
-                    {privado?.tipo === "regla" && esPorPersona(tour) && (
+                    {/* 7 dic 2026 (Manolo): en los recorridos de la política por
+                        persona el privado ya no lleva precio; se cotiza por WhatsApp. */}
+                    {tour.privadoPorCotizar && (
+                      <span className="block text-[11px] font-dm text-crema/60 leading-snug mt-1">
+                        {locale === "en" ? "Only your group. We quote it for your date and group size." : "Solo tu grupo. Te lo cotizamos según tu fecha y cuántos van."}
+                      </span>
+                    )}
+                    {privado?.tipo === "regla" && esPorPersona(tour) && !tour.privadoPorCotizar && (
                       <>
                         <span className="block font-cormorant text-crema text-lg leading-tight mt-1">
                           {money(tour.precio + PRIVADO_EXTRA_POR_PERSONA)}

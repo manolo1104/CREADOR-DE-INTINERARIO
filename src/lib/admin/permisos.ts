@@ -8,6 +8,7 @@
 
 import { prisma } from "@/lib/prisma";
 import { seccionesValidas, usuariosAdmin, veCostos, type SeccionAdmin, type UsuarioAdmin } from "./usuarios";
+import { usuariosCreados } from "./usuariosPanel";
 
 const CLAVE = "panel:permisos";
 
@@ -29,14 +30,26 @@ export async function seccionesDe(usuario: Pick<UsuarioAdmin, "user" | "rol">): 
 }
 
 /** Todas las personas con lo que ve cada una (para la tabla de Inicio). */
-export async function permisosDeTodos(): Promise<{ user: string; nombre: string; rol: UsuarioAdmin["rol"]; secciones: SeccionAdmin[] }[]> {
+export interface PermisosDePersona {
+  user: string; nombre: string; rol: UsuarioAdmin["rol"]; secciones: SeccionAdmin[];
+  /** Creada desde el panel (8 dic 2026): se le puede cambiar la contraseña y quitar el acceso aquí. */
+  creado?: boolean;
+  /** Solo en las creadas: `false` = se le quitó el acceso. */
+  activo?: boolean;
+}
+export async function permisosDeTodos(): Promise<PermisosDePersona[]> {
   const guardado = await leer();
-  return usuariosAdmin().map(u => ({ user: u.user, nombre: u.nombre, rol: u.rol, secciones: seccionesValidas(u.rol, guardado[u.user]) }));
+  const fijos = usuariosAdmin();
+  const creados = (await usuariosCreados().catch(() => [])).filter(c => !fijos.some(f => f.user === c.user));
+  return [
+    ...fijos.map(u => ({ user: u.user, nombre: u.nombre, rol: u.rol, secciones: seccionesValidas(u.rol, guardado[u.user]) })),
+    ...creados.map(u => ({ user: u.user, nombre: u.nombre, rol: u.rol, secciones: seccionesValidas(u.rol, guardado[u.user]), creado: true, activo: u.activo })),
+  ];
 }
 
 /** Cambia lo que ve UNA persona. El dueño no se toca: siempre lo ve todo. */
 export async function guardarSeccionesDe(user: string, secciones: unknown): Promise<SeccionAdmin[]> {
-  const usuario = usuariosAdmin().find(u => u.user === user);
+  const usuario = usuariosAdmin().find(u => u.user === user) ?? (await usuariosCreados()).find(u => u.user === user);
   if (!usuario) throw new Error("Esa persona no existe");
   if (usuario.rol === "dueno") throw new Error("El dueño ve todo siempre");
   const limpias = seccionesValidas(usuario.rol, Array.isArray(secciones) ? secciones : []);

@@ -18,7 +18,7 @@ export interface LineaTour {
   adults?: number;
   children?: number;       // formato viejo
   childrenMid?: number;     // tramo viejo 6–10 (70 %), solo registros anteriores al 17 nov 2026
-  childrenSmall?: number;   // 4 a 7 años (50 %); antes «menores de 6»
+  childrenSmall?: number;   // 4 a 7 años (70 %); antes «menores de 6»
   infants?: number;         // 0 a 3 años, gratis (desde el 17 nov 2026)
   subtotal?: number;
   /** Elección obligatoria del recorrido (ej. Siete Cascadas o Tamasopo). */

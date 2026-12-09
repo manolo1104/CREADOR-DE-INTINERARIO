@@ -7,8 +7,8 @@ import { usePathname } from "next/navigation";
 import { ArrowRight, Bus, Check, X } from "lucide-react";
 import { useLocale } from "@/lib/i18n/useLocale";
 import { trackTourEvent, sessionId } from "@/lib/tourTracker";
-import { VIAJE_RUTA } from "@/lib/viajeCdmx/config";
-import { VIAJE_RUTA_EN } from "@/lib/viajeCdmx/en";
+import { NOCHES_TEXTO, SALIDA_TEXTO, VIAJE_RUTA } from "@/lib/viajeCdmx/config";
+import { NOCHES_TEXTO_EN, VIAJE_RUTA_EN } from "@/lib/viajeCdmx/en";
 import { pesos, pesosEn, rangoCorto, rangoCortoEn } from "@/lib/viajeCdmx/precio";
 
 /**
@@ -251,8 +251,8 @@ export function PopupViaje() {
               </h2>
               <p className="mb-4 font-dm text-[13px] leading-relaxed text-crema/70">
                 {en
-                  ? "Leave the Angel on Friday at midnight and be back Monday at 6 am. Tamul waterfall, Las Pozas and a night in Xilitla."
-                  : "Sales del Ángel el viernes a la medianoche y regresas el lunes a las 6 am. La cascada de Tamul, Las Pozas y una noche en Xilitla."}
+                  ? `Leave the Angel late Thursday night (meet at 11:30 pm) and ride back on Monday, in daylight. Las Pozas, Tamul waterfall, the Meco waterfalls and ${NOCHES_TEXTO_EN} in Xilitla. It runs on long weekends: you only take Friday off.`
+                  : `Sales del Ángel ${SALIDA_TEXTO} y regresas el lunes, de día. Las Pozas, la cascada de Tamul, las Cascadas del Meco y ${NOCHES_TEXTO} en Xilitla. Sale en puentes: solo pides el viernes.`}
               </p>
 
               {abiertas.length > 0 && (

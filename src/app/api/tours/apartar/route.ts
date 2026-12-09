@@ -48,7 +48,7 @@ export async function POST(req: NextRequest) {
   });
   const ahora = Date.now();
   if (r.ok) {
-    return NextResponse.json({ ok: true, id: r.id, vence: r.vence, minutos: APARTADO_MINUTOS, ahora }, { headers: SIN_CACHE });
+    return NextResponse.json({ ok: true, id: r.id, vence: r.vence, minutos: APARTADO_MINUTOS, abren: r.abren, ahora }, { headers: SIN_CACHE });
   }
   if ("sinCupo" in r) {
     return NextResponse.json({ ok: false, sinCupo: r.sinCupo, mensajes: r.mensajes, ahora }, { status: 409, headers: SIN_CACHE });

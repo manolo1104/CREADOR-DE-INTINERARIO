@@ -303,6 +303,7 @@ function tablaRecorridos(tours: Tour[], locale: Locale, ui: ComparadorUI) {
     if (p.tipo === "propio") {
       return texto(ui.valores.privadoPropio(dinero(p.precio), p.personas, p.extraPorPersona === null ? null : dinero(p.extraPorPersona)));
     }
+    if (p.tipo === "cotizar") return texto(en ? "Yes · quoted on WhatsApp" : "Sí · se cotiza por WhatsApp");
     return texto(ui.valores.privadoSi(dinero(PRIVADO_EXTRA_POR_PERSONA)));
   });
 

@@ -44,6 +44,8 @@ export interface DestacadoFicha {
   foto: string;
   dia: number;
   href: string;
+  /** El lugar no tiene página de destino propia: enlaza al recorrido del día. */
+  sinPagina?: boolean;
 }
 
 export interface DiaFicha {
@@ -156,7 +158,9 @@ function clavesDe(nombre: string): string[] {
   const parentesis = nombre.match(/\(([^)]+)\)/)?.[1] ?? "";
   const sinDetalle = nombre.split(/\s+[—–]\s+/)[0];
   return [nombre, sinDetalle, nombre.replace(/\s*\([^)]*\)/g, ""), parentesis]
-    .map(normalizar).filter((s) => s.length >= 5);
+    .map(normalizar).filter((s) => s.length >= 5)
+    // «Cascada del Meco» (tour) y «Cascada El Meco» (destino) son el mismo lugar.
+    .flatMap((s) => (/ del /.test(s) ? [s, s.replace(/ del /g, " el ")] : [s]));
 }
 const exactas = (a: string[], b: string[]) => a.some((x) => b.includes(x));
 const coinciden = (a: string[], b: string[]) => a.some((x) => b.some((y) => x.includes(y) || y.includes(x)));
@@ -169,32 +173,34 @@ export function destinoDeLugar(lugar: string): Destino | undefined {
     ?? DESTINOS_DB.find((d) => coinciden(claves, clavesDe(d.nombre)));
 }
 
-/** Los lugares del día. En el RZR, solo los de la ruta que fija el paquete. */
-function lugaresDelDia(tour: Tour, ruta?: string): string[] {
-  // El punto de encuentro y el traslado no son lugares que se visitan.
-  const lugares = tour.destinos.filter((x) => !/^(base|traslado|transfer|meeting|round-trip)/i.test(x));
-  if (!ruta || !tour.rutas?.length) return lugares;
-  return lugares.filter((x) => x.includes(ruta));
+/**
+ * Los lugares del día. En el RZR, solo los de la ruta que fija el paquete: los
+ * que llevan su nombre y los que la descripción de esa ruta nombra (la Ruta
+ * Miradores también pasa por la Aldea Nanacatli).
+ *
+ * `base` es el recorrido en español: decide QUÉ lugares van; `tour` (que puede
+ * venir traducido) solo pone el texto, por posición.
+ */
+function lugaresDelDia(tour: Tour, ruta?: string, base: Tour = tour): string[] {
+  const rutaBase = ruta ? base.rutas?.find((r) => r.nombre === ruta) : undefined;
+  const descRuta = rutaBase ? normalizar(rutaBase.descripcion) : "";
+  return base.destinos.flatMap((x, i) => {
+    // El punto de encuentro y el traslado no son lugares que se visitan.
+    if (/^(base|traslado|transfer|meeting|round-trip)/i.test(x)) return [];
+    if (ruta && base.rutas?.length) {
+      const nombre = normalizar(x.replace(/\s*\([^)]*\)/g, "").split(/\s+[—–]\s+/)[0]);
+      if (!x.includes(ruta) && !(nombre.length >= 8 && descRuta.includes(nombre))) return [];
+    }
+    return [tour.destinos[i] ?? x];
+  });
 }
+
+const limpiarLugar = (x: string) => x.replace(/\s*\([^)]*\)/g, "").split(/\s+[—–]\s+/)[0].trim();
 
 const primeraFrase = (s: string, max = 190) => {
   const f = s.split(/(?<=[.!?])\s/)[0] ?? s;
   return f.length > max ? `${f.slice(0, max - 1).trimEnd()}…` : f;
 };
-
-/** Hasta `max` destacados tomando uno de cada día por turno: así un paquete de
- *  cuatro días no enseña seis lugares de los dos primeros. Conserva el orden. */
-function repartirPorDia(xs: DestacadoFicha[], max: number): DestacadoFicha[] {
-  const dias = Array.from(new Set(xs.map((x) => x.dia)));
-  const elegidos = new Set<DestacadoFicha>();
-  for (let ronda = 0; elegidos.size < Math.min(max, xs.length); ronda++) {
-    for (const d of dias) {
-      const delDia = xs.filter((x) => x.dia === d);
-      if (delDia[ronda] && elegidos.size < max) elegidos.add(delDia[ronda]);
-    }
-  }
-  return xs.filter((x) => elegidos.has(x));
-}
 
 const ORDEN_DIF: Tour["dificultad"][] = ["baja", "media", "alta"];
 
@@ -274,7 +280,7 @@ export function construirFicha(slug: string, locale: Locale): FichaPaquete | nul
     }
     toursUsados.push(tb);
     const t = localizeTour(tb, locale);
-    const lugares = lugaresDelDia(t, d.rutaVehiculo);
+    const lugares = lugaresDelDia(t, d.rutaVehiculo, tb);
     const comidas: string[] = [];
     if (t.incluye.some((x) => /^(desayuno|breakfast)/i.test(x))) comidas.push(en ? "Breakfast" : "Desayuno");
     if (t.incluye.some((x) => /^(comida|lunch)/i.test(x))) comidas.push(en ? "Lunch" : "Comida");
@@ -314,12 +320,38 @@ export function construirFicha(slug: string, locale: Locale): FichaPaquete | nul
     const tb = d.tourSlug ? TOURS_DB.find((t) => t.slug === d.tourSlug) : undefined;
     if (!tb) return;
     const antes = destacados.length;
-    for (const l of lugaresDelDia(tb, d.rutaVehiculo)) {
+    const tlDia = localizeTour(tb, locale);
+    const lugaresEs = lugaresDelDia(tb, d.rutaVehiculo);
+    const lugaresLoc = lugaresDelDia(tlDia, d.rutaVehiculo, tb);
+    for (let k = 0; k < lugaresEs.length; k++) {
+      const l = lugaresEs[k];
       const dest = destinoDeLugar(l);
-      if (!dest || vistos.has(dest.slug)) continue;
+      if (!dest) {
+        // Un lugar que SÍ se visita pero no tiene página de destino (la Cueva
+        // de las Quilas, el Mirador del Meco): antes se descartaba y la ficha
+        // anunciaba menos lugares de los que el viaje recorre (8 dic 2026).
+        // Solo si el plan del recorrido lo nombra con foto: los tramos de un
+        // mismo río («14 km de rápidos», «Rápido La Tumba») no son paradas.
+        const nombreEs = limpiarLugar(l);
+        const clave = normalizar(nombreEs);
+        const momento = (tb.itinerario ?? []).find((m) => m.foto && coinciden([normalizar(m.momento)], [clave]));
+        const foto = momento?.foto ?? tb.gallery.find((g) => coinciden([normalizar((g.alt ?? "").split(/\s+[—–]\s+/)[0])], [clave]))?.src;
+        const id = `${tb.slug}:${clave}`;
+        if (!foto || vistos.has(id)) continue;
+        vistos.add(id);
+        const mLoc = momento ? (tlDia.itinerario ?? [])[(tb.itinerario ?? []).indexOf(momento)] : undefined;
+        destacados.push({
+          slug: id, nombre: limpiarLugar(lugaresLoc[k] ?? l),
+          descripcion: primeraFrase(mLoc?.texto ?? tlDia.tagline),
+          zona: tlDia.nombreCorto || tlDia.nombre, foto, dia: d.dia,
+          href: lp(`/tours/${tb.slug}`), sinPagina: true,
+        });
+        continue;
+      }
+      if (vistos.has(dest.slug)) continue;
       vistos.add(dest.slug);
       const dl = localizeDestino(dest, locale);
-      const tl = localizeTour(tb, locale);
+      const tl = tlDia;
       destacados.push({
         slug: dest.slug, nombre: dl.nombre, descripcion: primeraFrase(dl.descripcion), zona: dest.zona,
         foto: dest.imagen_hero, dia: d.dia, href: lp(`/destinos/${dest.slug}`),
@@ -420,7 +452,9 @@ export function construirFicha(slug: string, locale: Locale): FichaPaquete | nul
     dificultad,
     tiposActividad: unicos(toursUsados.map((t) => t.categoria)) as Tour["categoria"][],
     transporte: p.incluye.find((x) => /transporte|traslado|transport|transfer/i.test(x)),
-    destacados: repartirPorDia(destacados, 6),
+    // TODOS los lugares del viaje (Manolo, 8 dic 2026): el tope de seis dejaba
+    // fuera el Sótano de las Huahuas o Micos en los paquetes largos.
+    destacados,
     diasFicha,
     paradas,
     habitaciones,

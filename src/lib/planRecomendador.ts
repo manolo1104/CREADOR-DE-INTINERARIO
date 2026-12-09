@@ -20,7 +20,7 @@ export const ORIGEN_A_SLUG: Record<string, string> = {
   "Tampico": "tampico",
 };
 
-/** Cuántos van, según «¿con quién viajas?». Familia = 2 adultos + 2 niños de 4 a 7 (50 %, `ninos.ts`). */
+/** Cuántos van, según «¿con quién viajas?». Familia = 2 adultos + 2 niños de 4 a 7 (70 %, `ninos.ts`). */
 export function personasDeGrupo(grupo: string): { adultos: number; ninos: number } {
   if (/solo|sola/i.test(grupo)) return { adultos: 1, ninos: 0 };
   if (/pareja/i.test(grupo)) return { adultos: 2, ninos: 0 };

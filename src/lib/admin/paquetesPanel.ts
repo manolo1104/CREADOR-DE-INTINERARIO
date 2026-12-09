@@ -127,3 +127,72 @@ export function cargarPaquete(
 
   return { lineas, habitacion, eleccion };
 }
+
+// ── Gran Huasteca desde CDMX (9 dic 2026) ───────────────────────────────────
+//
+// El viaje grupal no es un paquete de `PAQUETES_DB`: tiene fechas fijas, cupo
+// de camioneta y un precio POR PERSONA con todo incluido. Para cotizarlo había
+// que armarlo «a la medida» —tres recorridos, tres noches, el transporte como
+// extra y el precio a mano—. Aquí se arma de un clic para una de sus fechas.
+//
+// 🔴 La cotización NO aparta lugar en la camioneta. Cuando el cliente acepta,
+// su lugar se aparta en Panel → Viaje CDMX («Agregar pasajero») o pagando en la
+// página del viaje: convertir esta cotización en reserva normal no descuenta
+// del cupo de la salida.
+
+import {
+  ANTICIPO_PCT, DESAYUNOS, DESAYUNOS_CUALES, HORA_CITA, HORA_REGRESO, ITINERARIO, NOCHES, PUNTO_SALIDA, VIAJE_NOMBRE, diaDeCita,
+} from "@/lib/viajeCdmx/config";
+import type { ExtraItem } from "@/lib/admin/extras";
+
+/** Lo que el cotizador necesita de una salida (lo da `/api/viaje-cdmx/salidas`). */
+export interface SalidaParaCotizar {
+  fechaSalida: string;
+  fechaRegreso: string;
+  precioVigente: number;
+  disponibles: number;
+}
+
+/** Los recorridos del viaje, en el orden de sus días. */
+export const TOURS_VIAJE_CDMX = ["ruta-surrealista-edward-james", "expedicion-tamul", "cascadas-del-meco"] as const;
+
+export interface CargaViajeCdmx {
+  lineas: LineItem[];
+  habitacion: PackageItem;
+  extras: ExtraItem[];
+  /** Precio final: el de la salida por persona, con todo incluido. */
+  total: number;
+  anticipoPct: number;
+  nota: string;
+}
+
+export function cargarViajeCdmx(
+  salida: SalidaParaCotizar, personas: number, hotelPorNoche: number, habitacionNombre: string, hotelNombre: string,
+): CargaViajeCdmx {
+  const n = Math.max(1, personas);
+  const dia1 = addDaysYMD(salida.fechaSalida, 1);
+  const lineas: LineItem[] = TOURS_VIAJE_CDMX.map((slug, i) => ({
+    tourSlug: slug,
+    tourName: TOURS_LISTA.find(t => t.slug === slug)?.nombre ?? ITINERARIO[i]?.titulo ?? slug,
+    tourDate: addDaysYMD(dia1, i),
+    adults: n, childrenMid: 0, childrenSmall: 0, subtotal: 0,
+  }));
+  const habitaciones = Math.max(1, Math.ceil(n / 2));
+  const habitacion: PackageItem = {
+    habitacion: habitacionNombre, hotel: hotelNombre, noches: NOCHES, habitaciones, precioPorNoche: hotelPorNoche,
+    checkin: dia1, checkout: addDaysYMD(dia1, NOCHES), subtotal: hotelPorNoche * NOCHES * habitaciones,
+  };
+  const incluido = (concepto: string, detalle: string): ExtraItem =>
+    ({ concepto, detalle, cantidad: n, precioUnitario: 0, incluido: true, costoUnitario: 0, subtotal: 0 });
+  const cita = diaDeCita(salida.fechaSalida);
+  return {
+    lineas, habitacion,
+    extras: [
+      incluido("Transporte redondo CDMX–Xilitla", `Urvan con conductor. Cita el ${cita} a las ${HORA_CITA} en el ${PUNTO_SALIDA.nombre}; regreso el último día, llegada alrededor de las ${HORA_REGRESO}.`),
+      incluido(`${DESAYUNOS} desayunos en El Papán Huasteco`, `${DESAYUNOS_CUALES[0].toUpperCase()}${DESAYUNOS_CUALES.slice(1)}, en el restaurante del hotel.`),
+    ],
+    total: salida.precioVigente * n,
+    anticipoPct: ANTICIPO_PCT,
+    nota: `${VIAJE_NOMBRE}: salida grupal. Cita el ${cita} a las ${HORA_CITA} en el ${PUNTO_SALIDA.nombre} (${PUNTO_SALIDA.direccion}).`,
+  };
+}

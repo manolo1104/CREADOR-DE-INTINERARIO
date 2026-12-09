@@ -22,7 +22,7 @@ export function SelectorGrupo() {
 
   const filas: { clave: keyof Grupo; etiqueta: string; min: number }[] = [
     { clave: "adultos", etiqueta: ui.grupo.adultos, min: limites.minAdultos },
-    // Regla del 17 nov 2026 (`ninos.ts`): de 4 a 7 al 50 %; de 8 en adelante
+    // Regla del 17 nov 2026 (`ninos.ts`): de 4 a 7 al 70 %; de 8 en adelante
     // adultos; los bebés de 0 a 3 no pagan. El tramo viejo de 6 a 10 ya no va.
     { clave: "ninosSmall", etiqueta: ui.grupo.de4a7, min: 0 },
   ];

@@ -1,9 +1,9 @@
 import Image from "next/image";
-import { Bus, BedDouble, Coffee, Landmark, Waves, ArrowRight } from "lucide-react";
+import { Bus, BedDouble, Coffee, Droplets, Landmark, Waves, ArrowRight } from "lucide-react";
 import { TrackedLink } from "@/components/TrackedLink";
 import { salidasPublicas, type SalidaVista } from "@/lib/viajeCdmx/salidas";
 import { diaMX, pesos, rangoLargo } from "@/lib/viajeCdmx/precio";
-import { ANTICIPO_PCT, DESAYUNOS, DIAS, HORA_REGRESO, NOCHES, NOCHES_TEXTO, PUNTO_SALIDA, SALIDA_TEXTO, VIAJE_RUTA } from "@/lib/viajeCdmx/config";
+import { ANTICIPO_PCT, DESAYUNOS, DIAS, HORA_REGRESO, NOCHES, NOCHES_TEXTO, PUNTO_SALIDA, SALIDA_TEXTO, VIAJE_NOMBRE, VIAJE_RUTA } from "@/lib/viajeCdmx/config";
 
 /**
  * El viaje CDMX–Xilitla, justo debajo del hero del inicio y de /paquetes
@@ -21,13 +21,17 @@ const INCLUYE_CORTO = [
   { Icon: Coffee, t: `${DESAYUNOS} desayunos en El Papán` },
   { Icon: Landmark, t: "Ruta Surrealista" },
   { Icon: Waves, t: "Expedición Tamul" },
+  { Icon: Droplets, t: "Cascadas del Meco" },
 ];
+
+/** Los recorridos con guía que van incluidos: Ruta Surrealista, Expedición Tamul y Cascadas del Meco. */
+const RECORRIDOS = 3;
 
 const CIFRAS: [string, string][] = [
   [String(DIAS), "días"],
   [String(NOCHES), NOCHES === 1 ? "noche" : "noches"],
   [String(DESAYUNOS), "desayunos"],
-  ["2", "recorridos"],
+  [String(RECORRIDOS), "recorridos"],
 ];
 
 async function proximaSalida(): Promise<SalidaVista | null | "sin-datos"> {
@@ -49,7 +53,7 @@ export async function BannerViaje({ origen }: { origen: "inicio" | "paquetes" })
   const ocupadoPct = proxima ? Math.round(((proxima.capacidad - proxima.disponibles) / Math.max(1, proxima.capacidad)) * 100) : 0;
 
   return (
-    <section aria-label="Viaje CDMX–Xilitla: salida grupal todo incluido" className="relative overflow-hidden bg-negro border-y border-white/10">
+    <section aria-label={`${VIAJE_NOMBRE}: salida grupal todo incluido`} className="relative overflow-hidden bg-negro border-y border-white/10">
       {/* La foto: arriba en el celular, de fondo en escritorio con la cascada a la izquierda y el texto a la derecha. */}
       <div className="relative h-[230px] sm:h-[300px] md:absolute md:inset-0 md:h-auto">
         <Image
@@ -66,13 +70,13 @@ export async function BannerViaje({ origen }: { origen: "inicio" | "paquetes" })
       <div className="relative max-w-6xl mx-auto px-5 sm:px-8 pb-10 md:py-14">
         <div className="md:ml-auto md:max-w-[560px]">
           <p className="font-dm text-[10px] uppercase tracking-[3.5px] text-verde-vivo inline-flex items-center gap-2">
-            <Bus className="w-3.5 h-3.5" aria-hidden="true" /> Salida grupal desde CDMX · cada mes
+            <Bus className="w-3.5 h-3.5" aria-hidden="true" /> Salida grupal desde CDMX · en puentes
           </p>
           <h2 className="mt-3 font-cormorant font-light text-crema leading-[1.02]" style={{ fontSize: "clamp(32px,4.6vw,52px)" }}>
-            Viaje CDMX–Xilitla, <em className="text-dorado">todo incluido</em>
+            {VIAJE_NOMBRE}, <em className="text-dorado">todo incluido</em>
           </h2>
           <p className="mt-3 font-dm text-[15px] text-crema/75 leading-relaxed">
-            Sales {SALIDA_TEXTO} del {PUNTO_SALIDA.nombre} y despiertas en Xilitla. Estás de vuelta el lunes a las {HORA_REGRESO}. Sin manejar y sin armar nada.
+            Sales {SALIDA_TEXTO} del {PUNTO_SALIDA.nombre} y despiertas en Xilitla. Sale en puentes: solo pides un día de vacaciones, el viernes. Regresas el lunes, de día, y llegas alrededor de las {HORA_REGRESO}. Sin manejar y sin armar nada.
           </p>
 
           <dl className="mt-6 grid grid-cols-4 border-y border-white/10 divide-x divide-white/10">

@@ -30,6 +30,12 @@ export interface UsuarioAdmin {
   rol: RolAdmin;
   envPassword: string;       // variable con la contraseña en texto
   envPasswordHash: string;   // variable con el hash bcrypt (tiene prioridad)
+  /**
+   * Solo en las personas creadas DESDE el panel (8 dic 2026, `usuariosPanel.ts`):
+   * la versión de su acceso. Viaja en la sesión; al cambiarle la contraseña o
+   * quitarle el acceso cambia, y sus sesiones abiertas dejan de valer.
+   */
+  creado?: { v: string };
 }
 
 // ── Permisos por rol ────────────────────────────────────────────────────────
@@ -92,10 +98,12 @@ export function puedeVer(rol: RolAdmin, seccion: SeccionAdmin): boolean {
 // las páginas no puede leer la base. Lo de arriba (por rol) es solo lo que
 // cada quien ve mientras Manolo no haya decidido nada.
 
-// 4 nov 2026 (Manolo: «secciona las pestañas por categoría… necesito medir la
-// demanda, producto y precio»): los grupos siguen los frentes del plan As Is /
-// To Be. «Calidad» pasó a llamarse «Servicio».
-export type GrupoMenu = "Hoy" | "Demanda" | "Comercial" | "Operación" | "Producto y precio" | "Servicio" | "Dinero" | "Agente" | "Control";
+// 8 dic 2026 (Manolo: «agrupa las pestañas del panel por categoría: todo lo de
+// datos, análisis y metas en un grupo; todo lo de la reserva —calendario,
+// cotización, reserva, cobros, reseña, leads, seguimientos y bandeja— en una
+// sola, y así con las demás»). Antes (4 nov 2026) eran nueve grupos por frente
+// del plan As Is / To Be; ahora son seis, por lo que se va a HACER al panel.
+export type GrupoMenu = "Hoy" | "Reservas y ventas" | "Operación" | "Datos, análisis y metas" | "Dinero" | "Control";
 
 export interface Pestana {
   seccion: SeccionAdmin;
@@ -107,41 +115,49 @@ export interface Pestana {
 }
 
 /**
- * Todas las pestañas, en el orden del menú, agrupadas por ÁREA de trabajo
- * (rediseño del panel, 3 nov 2026): lo de hoy, lo comercial, la operación, el
- * dinero, la calidad, el agente y el control. El menú y «¿Quién ve qué?» se
- * pintan desde aquí: una sola lista.
+ * Todas las pestañas, en el orden del menú, agrupadas por CATEGORÍA (8 dic
+ * 2026): la reserva de punta a punta (del chat a la reseña), la operación del
+ * tour, los datos, el dinero y el control. El menú y «¿Quién ve qué?» se pintan
+ * desde aquí: una sola lista.
+ *
+ * 🔴 El orden manda la portada de cada quien (`primeraPagina`): Bandeja va
+ * primero para que Martín y Erick sigan entrando a donde entraban.
  */
 export const PESTANAS: Pestana[] = [
   { seccion: "inicio",       pagina: "/admin",              etiqueta: "Inicio",             grupo: "Hoy" },
-  { seccion: "metas",        pagina: "/admin/metas",        etiqueta: "Metas y KPIs",       grupo: "Hoy", nueva: true },
-  { seccion: "demanda",      pagina: "/admin/demanda",      etiqueta: "Web y canales",      grupo: "Demanda", nueva: true },
-  { seccion: "analisis",     pagina: "/admin/analisis",     etiqueta: "Análisis",           grupo: "Demanda" },
-  { seccion: "bandeja",      pagina: "/admin/bandeja",      etiqueta: "Bandeja",            grupo: "Comercial", nueva: true },
-  { seccion: "leads",        pagina: "/admin/leads",        etiqueta: "Leads",              grupo: "Comercial", nueva: true },
-  { seccion: "seguimientos", pagina: "/admin/seguimientos", etiqueta: "Seguimientos",       grupo: "Comercial", nueva: true },
-  { seccion: "cotizaciones", pagina: "/admin/cotizaciones", etiqueta: "Cotizaciones",       grupo: "Comercial" },
-  { seccion: "clientes",     pagina: "/admin/clientes",     etiqueta: "Clientes",           grupo: "Comercial" },
-  { seccion: "score",        pagina: "/admin/score",        etiqueta: "Score WhatsApp",     grupo: "Comercial", nueva: true },
-  { seccion: "embudo",       pagina: "/admin/embudo",       etiqueta: "Embudo comercial",   grupo: "Comercial", nueva: true },
-  { seccion: "calendario",   pagina: "/admin/calendario",   etiqueta: "Calendario",         grupo: "Operación" },
+  // La reserva, en el orden en que pasa: llega el chat, se cotiza, se reserva,
+  // se cobra y se pide la reseña.
+  { seccion: "bandeja",      pagina: "/admin/bandeja",      etiqueta: "Bandeja",            grupo: "Reservas y ventas", nueva: true },
+  { seccion: "leads",        pagina: "/admin/leads",        etiqueta: "Leads",              grupo: "Reservas y ventas", nueva: true },
+  { seccion: "seguimientos", pagina: "/admin/seguimientos", etiqueta: "Seguimientos",       grupo: "Reservas y ventas", nueva: true },
+  { seccion: "cotizaciones", pagina: "/admin/cotizaciones", etiqueta: "Cotizaciones",       grupo: "Reservas y ventas" },
+  { seccion: "cotizador",    pagina: "/admin/cotizador",    etiqueta: "Cotizador",          grupo: "Reservas y ventas" },
+  { seccion: "reservas",     pagina: "/admin/reservas",     etiqueta: "Reservas",           grupo: "Reservas y ventas" },
+  { seccion: "calendario",   pagina: "/admin/calendario",   etiqueta: "Calendario",         grupo: "Reservas y ventas" },
+  { seccion: "cobros",       pagina: "/admin/cobros",       etiqueta: "Cobros",             grupo: "Reservas y ventas" },
+  { seccion: "clientes",     pagina: "/admin/clientes",     etiqueta: "Clientes",           grupo: "Reservas y ventas" },
+  { seccion: "resenas",      pagina: "/admin/resenas",      etiqueta: "Reseñas",            grupo: "Reservas y ventas" },
+  // El día del tour: quién sale, por dónde, con quién y sus fotos.
   { seccion: "salidas-dia",  pagina: "/admin/salidas-dia",  etiqueta: "Salidas del día",    grupo: "Operación", nueva: true },
-  { seccion: "reservas",     pagina: "/admin/reservas",     etiqueta: "Reservas",           grupo: "Operación" },
   { seccion: "salidas",      pagina: "/admin/salidas",      etiqueta: "Viaje CDMX",         grupo: "Operación" },
   { seccion: "rutas",        pagina: "/admin/rutas",        etiqueta: "Rutas y protocolos", grupo: "Operación", nueva: true },
   { seccion: "proveedores",  pagina: "/admin/proveedores",  etiqueta: "Proveedores",        grupo: "Operación", nueva: true },
-  { seccion: "ocupacion",    pagina: "/admin/ocupacion",    etiqueta: "Ocupación",          grupo: "Operación", nueva: true },
-  { seccion: "portafolio",   pagina: "/admin/portafolio",   etiqueta: "Portafolio",         grupo: "Producto y precio", nueva: true },
-  { seccion: "precios",      pagina: "/admin/precios",      etiqueta: "Precios",            grupo: "Producto y precio", nueva: true },
-  { seccion: "experiencia",  pagina: "/admin/experiencia",  etiqueta: "Experiencia",        grupo: "Servicio", nueva: true },
-  { seccion: "resenas",      pagina: "/admin/resenas",      etiqueta: "Reseñas",            grupo: "Servicio" },
-  { seccion: "fotos",        pagina: "/admin/fotos",        etiqueta: "Fotos",              grupo: "Servicio" },
-  { seccion: "cobros",       pagina: "/admin/cobros",       etiqueta: "Cobros",             grupo: "Dinero" },
-  { seccion: "cortes",       pagina: "/admin/cortes",       etiqueta: "Corte semanal",      grupo: "Dinero" },
-  { seccion: "cotizador",    pagina: "/admin/cotizador",    etiqueta: "Cotizador",          grupo: "Dinero" },
-  { seccion: "rentabilidad", pagina: "/admin/rentabilidad", etiqueta: "Rentabilidad",       grupo: "Dinero", nueva: true },
+  { seccion: "fotos",        pagina: "/admin/fotos",        etiqueta: "Fotos",              grupo: "Operación" },
+  // Todo lo que se LEE y no se opera: tableros, indicadores y metas.
+  { seccion: "metas",        pagina: "/admin/metas",        etiqueta: "Metas y KPIs",       grupo: "Datos, análisis y metas", nueva: true },
+  { seccion: "demanda",      pagina: "/admin/demanda",      etiqueta: "Web y canales",      grupo: "Datos, análisis y metas", nueva: true },
+  { seccion: "analisis",     pagina: "/admin/analisis",     etiqueta: "Análisis",           grupo: "Datos, análisis y metas" },
+  { seccion: "embudo",       pagina: "/admin/embudo",       etiqueta: "Embudo comercial",   grupo: "Datos, análisis y metas", nueva: true },
+  { seccion: "score",        pagina: "/admin/score",        etiqueta: "Score WhatsApp",     grupo: "Datos, análisis y metas", nueva: true },
+  { seccion: "ocupacion",    pagina: "/admin/ocupacion",    etiqueta: "Ocupación",          grupo: "Datos, análisis y metas", nueva: true },
+  { seccion: "portafolio",   pagina: "/admin/portafolio",   etiqueta: "Portafolio",         grupo: "Datos, análisis y metas", nueva: true },
+  { seccion: "precios",      pagina: "/admin/precios",      etiqueta: "Precios",            grupo: "Datos, análisis y metas", nueva: true },
+  { seccion: "experiencia",  pagina: "/admin/experiencia",  etiqueta: "Experiencia",        grupo: "Datos, análisis y metas", nueva: true },
+  // El dinero del negocio: lo vendido, lo que deja y el corte con el socio.
   { seccion: "ingresos",     pagina: "/admin/ingresos",     etiqueta: "Ventas",             grupo: "Dinero" },
-  { seccion: "agente",       pagina: "/admin/agente",       etiqueta: "Agente",             grupo: "Agente", nueva: true },
+  { seccion: "rentabilidad", pagina: "/admin/rentabilidad", etiqueta: "Rentabilidad",       grupo: "Dinero", nueva: true },
+  { seccion: "cortes",       pagina: "/admin/cortes",       etiqueta: "Corte semanal",      grupo: "Dinero" },
+  { seccion: "agente",       pagina: "/admin/agente",       etiqueta: "Agente",             grupo: "Control", nueva: true },
   { seccion: "bitacora",     pagina: "/admin/bitacora",     etiqueta: "Bitácora",           grupo: "Control" },
   { seccion: "curso",        pagina: "/admin/curso",        etiqueta: "Curso IA",           grupo: "Control" },
 ];
@@ -172,7 +188,7 @@ export function seccionesValidas(rol: RolAdmin, raw: unknown): SeccionAdmin[] {
  * solo si es lo único que ven. Así nadie cambia de portada por el menú nuevo.
  */
 export function primeraPagina(secciones: SeccionAdmin[]): string | null {
-  const NO_ES_PORTADA: SeccionAdmin[] = ["metas", "demanda", "analisis", "embudo", "ocupacion", "portafolio", "precios", "experiencia"];
+  const NO_ES_PORTADA: SeccionAdmin[] = ["metas", "demanda", "analisis", "embudo", "score", "ocupacion", "portafolio", "precios", "experiencia"];
   return PESTANAS.find(p => secciones.includes(p.seccion) && !NO_ES_PORTADA.includes(p.seccion))?.pagina
     ?? PESTANAS.find(p => secciones.includes(p.seccion))?.pagina ?? null;
 }
@@ -246,6 +262,8 @@ export function rolDesdeToken(valor: unknown): RolAdmin {
 const RUTAS_RESTRINGIDAS: { prefijo: string; seccion: SeccionAdmin; exacto?: boolean }[] = [
   { prefijo: "/admin",                       seccion: "inicio", exacto: true },
   { prefijo: "/api/admin/permisos",          seccion: "inicio" },
+  // Crear personas y cambiarles la contraseña (8 dic 2026): solo desde Inicio.
+  { prefijo: "/api/admin/usuarios",          seccion: "inicio" },
   // La revisión del jueves se captura desde el scorecard de Inicio.
   { prefijo: "/api/admin/revision-semanal",  seccion: "inicio" },
   // Lote 8 (10 nov 2026): APIs que contestaban a cualquiera con sesión. El
@@ -352,7 +370,7 @@ const BANCOS_BANXICO = "/api/admin/banxico";
 
 /** Las APIs que llama la página de cada pestaña (lo compartido va en cada una que lo usa). */
 export const APIS_POR_SECCION: Record<SeccionAdmin, ApiDePestana[]> = {
-  inicio:        ["/api/admin/permisos", "/api/admin/revision-semanal", "/api/admin/cupo-paquete", "/api/admin/rio-estado", "/api/admin/migrate-images"],
+  inicio:        ["/api/admin/permisos", "/api/admin/usuarios", "/api/admin/revision-semanal", "/api/admin/cupo-paquete", "/api/admin/rio-estado", "/api/admin/migrate-images"],
   // «/api/admin/documento» (27 nov 2026): el PDF de la confirmación y de la cotización.
   reservas:      ["/api/admin/reservas", "/api/admin/evidencia", "/api/admin/codigos-cumple", VERIFICAR_COBRO, BANCOS_BANXICO, "/api/admin/documento"],
   calendario:    ["/api/admin/fechas-cerradas", COBROS_DE_RESERVA, CHECKIN_DE_RESERVA, "/api/admin/evidencia", VERIFICAR_COBRO, BANCOS_BANXICO],

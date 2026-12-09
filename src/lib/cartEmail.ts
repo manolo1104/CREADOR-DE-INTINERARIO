@@ -44,7 +44,7 @@ export interface CartEmailLinea {
   tourDate:      string;
   adults:        number;
   childrenMid?:  number;  // 6–10 años, 70 %
-  childrenSmall?: number; // 4 a 7 años, 50 %
+  childrenSmall?: number; // 4 a 7 años, 70 %
   infants?: number;       // 0 a 3 años, gratis
   children?:     number;  // total, si no vienen los tramos
   subtotal?:     number;

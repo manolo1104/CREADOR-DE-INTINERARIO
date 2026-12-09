@@ -11,6 +11,7 @@
  * Es un módulo puro: lo leen el servidor (la tabla) y el navegador (el
  * contador de gente, los totales, el cierre), cada uno con su `locale`.
  */
+import { PCT_NINO } from "@/lib/ninos";
 import type { Locale } from "./config";
 import type { Grupo } from "../comparador";
 
@@ -41,7 +42,7 @@ const ES = {
     cambiar: "Cambiar",
     listo: "Listo",
     adultos: "Adultos (8+ años)",
-    de4a7: "Niños de 4 a 7 años (50 %)",
+    de4a7: `Niños de 4 a 7 años (${PCT_NINO} %)`,
     menos: (etiqueta: string) => `Uno menos: ${etiqueta.toLowerCase()}`,
     mas: (etiqueta: string) => `Uno más: ${etiqueta.toLowerCase()}`,
     resumen: (g: Grupo) => {
@@ -203,7 +204,7 @@ const EN: ComparadorUI = {
     cambiar: "Change",
     listo: "Done",
     adultos: "Adults (8+)",
-    de4a7: "Kids 4–7 (50 %)",
+    de4a7: `Kids 4–7 (${PCT_NINO} %)`,
     menos: (etiqueta: string) => `One less: ${etiqueta.toLowerCase()}`,
     mas: (etiqueta: string) => `One more: ${etiqueta.toLowerCase()}`,
     resumen: (g: Grupo) => {
