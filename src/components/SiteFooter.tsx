@@ -31,6 +31,7 @@ export function SiteFooter() {
     ? [
         { label: "Book a tour", href: lp("/reservar") },
         { label: "All-inclusive packages", href: lp("/paquetes") },
+        { label: "Las Pozas tickets", href: "/en/las-pozas-tickets" },
         // The trip from Mexico City, in English (16 oct 2026).
         { label: "Long-weekend trip from Mexico City", href: "/en/huasteca-potosina-from-mexico-city" },
         { label: "Tours", href: lp("/tours") },
@@ -64,6 +65,8 @@ export function SiteFooter() {
         { label: "Reservar un tour", href: "/reservar" },
         { label: "Tours en la Huasteca Potosina", href: "/tours" },
         { label: "Paquetes todo incluido con hotel", href: "/paquetes" },
+        // Venta de boletos del Jardín Edward James (7 dic 2026): el ancla es la búsqueda.
+        { label: "Boletos Las Pozas (Jardín Edward James)", href: "/boletos-jardin-edward-james" },
         // El viaje grupal desde CDMX (16 oct 2026): sin esto solo lo enlazaban
         // el inicio y /paquetes. El ancla es como lo busca la gente.
         { label: "Viaje a la Huasteca desde CDMX", href: "/viaje-cdmx-xilitla" },

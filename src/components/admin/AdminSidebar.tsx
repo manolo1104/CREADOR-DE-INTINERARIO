@@ -6,7 +6,7 @@ import { useState, useEffect } from "react";
 import {
   BookOpen, FileText, TrendingUp, Users, Menu, X, LogOut, MapPin, Calendar, LayoutDashboard, Volume2, VolumeX,
   Calculator, GraduationCap, ScrollText, Scissors, Link2, Camera, Star, Bus, PieChart, Inbox, KanbanSquare,
-  ClipboardCheck, Truck, Route, Boxes, MessageSquareText, Bot, Target, Globe, Filter, Gauge, LayoutGrid, Tag, Smile,
+  ClipboardCheck, Truck, Route, Boxes, MessageSquareText, Bot, Target, Globe, Filter, Gauge, LayoutGrid, Tag, Smile, Ticket,
 } from "lucide-react";
 import { isSfxMuted, setSfxMuted, playClick } from "@/lib/admin/sfx";
 import { ETIQUETA_ROL, GRUPOS_MENU, PESTANAS, type RolAdmin, type SeccionAdmin } from "@/lib/admin/usuarios";
@@ -23,6 +23,7 @@ const ICONO: Record<SeccionAdmin, typeof BookOpen> = {
   fotos: Camera, agente: Bot, bitacora: ScrollText, curso: GraduationCap,
   // Indicadores por categoría (4 nov 2026).
   metas: Target, demanda: Globe, embudo: Filter, ocupacion: Gauge, portafolio: LayoutGrid, precios: Tag, experiencia: Smile,
+  "boletos-jardin": Ticket,
 };
 
 const GRUPOS = GRUPOS_MENU.map(titulo => ({

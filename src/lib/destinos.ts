@@ -1,3 +1,4 @@
+import { POZAS_ACCESO } from "./lasPozasAcceso";
 import { TOURS_DB, conPrecio } from "./tours";
 import { enAuto, enAutobus, horasEnPalabras, MINUTOS_VALLES_XILITLA } from "./tiemposDeViaje";
 
@@ -79,39 +80,8 @@ export interface Destino {
   };
 }
 
-/**
- * 🔴 Cómo se entra HOY a Las Pozas (portada oficial laspozasxilitla.org.mx,
- * leída el 19 oct 2026): POR AHORA NO HAY VENTA EN LÍNEA. El turno se reserva
- * sin costo en el sistema oficial (hasta 60 días antes) y se paga SOLO en la
- * taquilla de la entrada del jardín, el día de la visita, en efectivo o con
- * tarjeta. La guía es obligatoria. Quien llega tarde pierde el turno.
- *
- * La página «Planea tu visita» del mismo sitio sigue enseñando el esquema de
- * principios de 2026 ($170 en línea / $180 en taquilla): está vieja, y diez
- * artículos del blog la habían copiado. Evidencia en
- * ~/Documents/paraiso-medicion/seo-oct19/evidencia/las-pozas-boletos-19oct.md.
- *
- * Lo usan la ficha del jardín (abajo, y su traducción) y las correcciones del
- * blog (`blogSeo.ts`): si el jardín cambia una tarifa o el horario, se cambia
- * AQUÍ y todo lo demás lo sigue.
- */
-export const POZAS_ACCESO = {
-  /** El sistema donde se reserva el turno (la portada oficial enlaza aquí). */
-  reservaUrl: "https://boletos.laspozasxilitla.org.mx/guest",
-  reservaHastaDias: 60,
-  /** MXN por adulto. */
-  adulto: 180,
-  /** MXN: niños de 6 a 12 años y adultos de 65 o más. Los menores de 6 no pagan. */
-  reducida: 120,
-  /** MXN por persona: guía obligatoria en español / en otro idioma. */
-  guiaEspanol: 30,
-  guiaOtroIdioma: 60,
-  abre: "9:00",
-  cierra: "18:00",
-  ultimoAcceso: "16:00",
-  /** Minutos antes del turno: si llegas tarde, lo pierdes. */
-  llegarAntesMin: 10,
-} as const;
+/** Vive en `lasPozasAcceso.ts` (27 nov 2026) para que la venta de boletos la lea sin cargar este archivo. */
+export { POZAS_ACCESO };
 
 export const DESTINOS_DB: Destino[] = [
   // ─── DESTINOS ORIGINALES (8) ───────────────────────────────────────────────
@@ -159,7 +129,7 @@ export const DESTINOS_DB: Destino[] = [
           respuesta:
             `Abre de miércoles a lunes de ${POZAS_ACCESO.abre} a ${POZAS_ACCESO.cierra}, con último acceso a las ${POZAS_ACCESO.ultimoAcceso}, y cierra los martes. ` +
             `La entrada cuesta $${POZAS_ACCESO.adulto} MXN por adulto y $${POZAS_ACCESO.reducida} MXN para niños de 6 a 12 años y mayores de 65 (los menores de 6 no pagan), más la guía obligatoria: $${POZAS_ACCESO.guiaEspanol} MXN por persona en español. ` +
-            "Por ahora no hay venta en línea: reservas tu turno sin costo en el sistema oficial y pagas en la taquilla del jardín el día de tu visita.",
+            "Puedes reservar tu turno sin costo en el sistema oficial y pagar en la taquilla el día de tu visita, o llegar con el boleto ya pagado: los vendemos en línea en este sitio, como distribuidor oficial.",
         },
         { pregunta: "¿Cuánto tiempo se necesita para recorrer Las Pozas?", respuesta: "Unas 4 horas para recorrerlo con calma. La mejor hora para entrar es entre 09:00 y 11:00, cuando hay menos gente y mejor luz para fotos." },
         { pregunta: "¿Cuánto tiempo se necesita para recorrer Las Pozas?", respuesta: "El recorrido guiado oficial dura cerca de hora y media, en grupos de hasta 25 personas. Entra temprano, entre 9:00 y 11:00, para tener menos gente." },

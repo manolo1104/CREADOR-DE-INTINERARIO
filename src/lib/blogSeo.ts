@@ -30,6 +30,7 @@
  *     desarrollo sale un aviso en consola para enterarse.
  *   · La clave de `BLOG_SEO` es el slug SIN sufijo de año (`normalizaSlugBlog`).
  */
+import { CARGO_SERVICIO_POR_BOLETO, RUTA_JARDIN } from "./jardin/config";
 import {
   TOURS_DB,
   cargoVallesDe,
@@ -459,8 +460,12 @@ const POZAS_HORARIO =
 const POZAS_PUNTUAL = `Llega ${PA.llegarAntesMin} minutos antes: si llegas tarde, pierdes el turno.`;
 /** Para quien compara con otra página que todavía enseña el esquema viejo. */
 const POZAS_170 = "Si ves $170 en otras páginas: era el precio en línea de principios de 2026.";
+/** Nuestra venta como distribuidor oficial (27 nov 2026): la opción de llegar con el boleto pagado. */
+const POZAS_CON_NOSOTROS =
+  `¿Prefieres llegar con el boleto pagado? Somos distribuidor oficial: <a href="${RUTA_JARDIN}">compra tus boletos en línea</a> ` +
+  `al precio oficial más $${CARGO_SERVICIO_POR_BOLETO} de servicio por boleto y los recoges en la taquilla de pre-reservas.`;
 /** El párrafo entero, donde el artículo tenía su bloque de precio y boletos. */
-const POZAS_PARRAFO = [POZAS_RESERVA, POZAS_PRECIOS, POZAS_GUIA, POZAS_HORARIO, POZAS_PUNTUAL, POZAS_170].join(" ");
+const POZAS_PARRAFO = [POZAS_RESERVA, POZAS_PRECIOS, POZAS_GUIA, POZAS_HORARIO, POZAS_PUNTUAL, POZAS_170, POZAS_CON_NOSOTROS].join(" ");
 /** Dónde se paga, para las menciones de paso. */
 const POZAS_SE_PAGA = "se paga en la taquilla del jardín el día de la visita, después de reservar el turno sin costo en el sistema oficial";
 const POZAS_NO_NADAR = "Las pozas del jardín son para verse: el reglamento prohíbe nadar y entrar con traje de baño.";
@@ -696,6 +701,10 @@ const DATOS_BOLETOS_POZAS = datosRapidos("Boletos de Las Pozas: datos rápidos",
   ["Guía obligatoria", `$${PA.guiaEspanol} MXN por persona en español; $${PA.guiaOtroIdioma} MXN en otro idioma`],
   ["Horario", POZAS_HORARIO],
   ["Cómo se paga", `Reservas tu turno sin costo en el ${POZAS_SISTEMA} (hasta ${PA.reservaHastaDias} días antes) y pagas en la taquilla el día de tu visita, en efectivo o con tarjeta. ${POZAS_PUNTUAL}`],
+  // 7 dic 2026: este artículo es el que recibe «boletos para las pozas»; la
+  // fila manda a la página donde se compran (va tercera de abajo para que la
+  // tabla siga respondiendo primero precio y horario).
+  ["Comprar en línea", `<a href="${RUTA_JARDIN}"><strong>Compra tus boletos de Las Pozas aquí</strong></a>: eliges día y horario, pagas con tarjeta y los recoges en la taquilla de pre-reservas. Precio oficial más $${CARGO_SERVICIO_POR_BOLETO} de servicio por boleto`],
   ["Cómo llegar", desdeValles(D_POZAS, "; el jardín está en Xilitla")],
   ["Tour", filaTour(SURREALISTA)],
   ["Para recorrerlo", `Qué ver y cuánto tiempo, en la <a href="${URL_GUIA_POZAS}">guía para visitar Las Pozas</a>`],
@@ -705,7 +714,7 @@ const DATOS_GUIA_POZAS = datosRapidos("Las Pozas: lo básico antes de ir", [
   ["Dónde", `En Xilitla, San Luis Potosí${desdeValles(D_POZAS) ? `: ${desdeValles(D_POZAS)}` : ""}`],
   ["Cuánto tiempo", `Unas ${D_POZAS.duracion_hrs} horas; la mejor hora para entrar es de ${D_POZAS.mejor_hora.replace("–", " a ")}`],
   ["Días", `De ${D_POZAS.dias_abierto.toLowerCase()}`],
-  ["Entrada", `$${PA.adulto} MXN por adulto más la guía obligatoria; todas las tarifas y cómo reservar tu turno, en <a href="${URL_BOLETOS_POZAS}">boletos de Las Pozas</a>`],
+  ["Entrada", `$${PA.adulto} MXN por adulto más la guía obligatoria; todas las tarifas y cómo reservar tu turno, en <a href="${URL_BOLETOS_POZAS}">boletos de Las Pozas</a>. O llega con el boleto pagado: <a href="${RUTA_JARDIN}">cómpralos en línea</a>`],
   ["¿Se puede nadar?", "No: el reglamento prohíbe nadar y entrar con traje de baño"],
   ["Mejor época", mayusculaInicial(mesesDe(D_POZAS.temporada_ideal))],
   ["Tour", filaTour(SURREALISTA)],

@@ -22,7 +22,9 @@ export type SeccionAdmin =
   | "proveedores" | "rentabilidad" | "score" | "agente"
   // Indicadores por categoría (plan As Is / To Be, 4 nov 2026): una pestaña de
   // KPIs por frente del documento, más «Metas» para la revisión mensual.
-  | "metas" | "demanda" | "embudo" | "ocupacion" | "portafolio" | "precios" | "experiencia";
+  | "metas" | "demanda" | "embudo" | "ocupacion" | "portafolio" | "precios" | "experiencia"
+  // Venta de boletos del Jardín Edward James (27 nov 2026).
+  | "boletos-jardin";
 
 export interface UsuarioAdmin {
   user: string;              // lo que se teclea en el login (minúsculas)
@@ -79,7 +81,9 @@ const SOCIO: SeccionAdmin[] = [...OPERACION, "ingresos", "cortes", "cotizador", 
 // registrado pudiera leerla, dejaría de servir para lo que se hizo.
 // Análisis (21 oct 2026) cruza datos personales del check-in con el dinero:
 // solo suyo de entrada; desde Inicio se la puede abrir a quien quiera.
-const DUENO: SeccionAdmin[] = [...SOCIO, "curso", "bitacora", "analisis", "agente"];
+// Boletos Jardín (27 nov 2026): son solo de Manolo (no entran al corte con el
+// socio). Él la puede abrir a quien quiera desde «¿Quién ve qué?».
+const DUENO: SeccionAdmin[] = [...SOCIO, "curso", "bitacora", "analisis", "agente", "boletos-jardin"];
 
 export const SECCIONES_POR_ROL: Record<RolAdmin, SeccionAdmin[]> = {
   dueno:     DUENO,
@@ -157,6 +161,7 @@ export const PESTANAS: Pestana[] = [
   { seccion: "ingresos",     pagina: "/admin/ingresos",     etiqueta: "Ventas",             grupo: "Dinero" },
   { seccion: "rentabilidad", pagina: "/admin/rentabilidad", etiqueta: "Rentabilidad",       grupo: "Dinero", nueva: true },
   { seccion: "cortes",       pagina: "/admin/cortes",       etiqueta: "Corte semanal",      grupo: "Dinero" },
+  { seccion: "boletos-jardin", pagina: "/admin/boletos-jardin", etiqueta: "Boletos Jardín",   grupo: "Dinero", nueva: true },
   { seccion: "agente",       pagina: "/admin/agente",       etiqueta: "Agente",             grupo: "Control", nueva: true },
   { seccion: "bitacora",     pagina: "/admin/bitacora",     etiqueta: "Bitácora",           grupo: "Control" },
   { seccion: "curso",        pagina: "/admin/curso",        etiqueta: "Curso IA",           grupo: "Control" },
@@ -344,6 +349,9 @@ const RUTAS_RESTRINGIDAS: { prefijo: string; seccion: SeccionAdmin; exacto?: boo
   { prefijo: "/admin/portafolio",    seccion: "portafolio"   },
   { prefijo: "/admin/precios",       seccion: "precios"      },
   { prefijo: "/admin/experiencia",   seccion: "experiencia"  },
+  // Boletos del Jardín Edward James (27 nov 2026): órdenes, vouchers, reembolsos y calendario manual.
+  { prefijo: "/admin/boletos-jardin",     seccion: "boletos-jardin" },
+  { prefijo: "/api/admin/boletos-jardin", seccion: "boletos-jardin" },
 ];
 
 export function seccionRestringida(pathname: string): SeccionAdmin | null {
@@ -397,6 +405,7 @@ export const APIS_POR_SECCION: Record<SeccionAdmin, ApiDePestana[]> = {
   agente:        ["/api/admin/agente"],
   metas:         ["/api/admin/cambios"],
   demanda:       [], embudo: [], ocupacion: [], portafolio: [], precios: [], experiencia: [],
+  "boletos-jardin": ["/api/admin/boletos-jardin"],
 };
 
 /** Lo que el guía usa siempre: sus salidas, refrescar su sesión y la campana de seguimientos (que a él le llega vacía). */

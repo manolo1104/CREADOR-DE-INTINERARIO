@@ -9,6 +9,8 @@ import { recuperarPago, esPagoDeTours, ESPERA_WEBHOOK_MS } from "@/lib/recuperar
 import { esPagoDelViaje } from "@/lib/viajeCdmx/confirmar";
 import { manejarEventoViaje } from "@/lib/viajeCdmx/webhook";
 import { CLAVE_ULTIMO_WEBHOOK_STRIPE } from "@/lib/admin/indicadores/fuentes";
+import { esCobroDelJardin, manejarEventoJardin } from "@/lib/jardin/webhook";
+import { depsWebhookJardin } from "@/lib/jardin/webhookDeps";
 import type Stripe from "stripe";
 
 export const runtime = "nodejs";
@@ -48,6 +50,32 @@ export async function POST(req: NextRequest) {
     update: { value: JSON.stringify({ en: new Date().toISOString(), tipo: event.type }) },
     create: { key: CLAVE_ULTIMO_WEBHOOK_STRIPE, value: JSON.stringify({ en: new Date().toISOString(), tipo: event.type }) },
   }).catch(() => {});
+
+  // ── Boletos del Jardín Edward James (27 nov 2026) ────────────────────────
+  // Su propia tabla y su propia metadata (`producto=boletos-jardin`, sin
+  // `tourId`): no pasan por las ramas de tours. Se espera y, si falla, 500 para
+  // que Stripe reintente (el paso a «pagado» y la alerta son de una sola vez).
+  // 🔴 El endpoint de Stripe debe tener `checkout.session.completed`,
+  // `checkout.session.expired` y `charge.refunded`.
+  if (event.type.startsWith("checkout.session.") && esCobroDelJardin((event.data.object as Stripe.Checkout.Session).metadata)) {
+    try {
+      await manejarEventoJardin(event, depsWebhookJardin);
+    } catch (e: unknown) {
+      logger.error("jardin_webhook_fallo", { tipo: event.type, reason: e instanceof Error ? e.message : String(e) });
+      return NextResponse.json({ error: "boletos-jardin" }, { status: 500 });
+    }
+    return NextResponse.json({ received: true });
+  }
+  // Un reembolso de boletos del jardín (desde el panel o desde Stripe): se
+  // marca la orden y se sigue, por si el cobro también es del panel de tours.
+  if (event.type === "charge.refunded") {
+    try {
+      await manejarEventoJardin(event, depsWebhookJardin);
+    } catch (e: unknown) {
+      logger.error("jardin_webhook_reembolso_fallo", { reason: e instanceof Error ? e.message : String(e) });
+      return NextResponse.json({ error: "boletos-jardin" }, { status: 500 });
+    }
+  }
 
   // ── Viaje mensual CDMX–Xilitla ────────────────────────────────────────────
   // Va PRIMERO y se espera: si algo falla, 500 y Stripe reintenta. Sin los 90 s

@@ -1,0 +1,88 @@
+{
+ "effects": {
+  "dirty": [
+   "visitDate"
+  ]
+ },
+ "serverMemo": {
+  "data": {
+   "selectedDay": [
+    "2026-12-05T06:00:00.000Z"
+   ],
+   "visitDate": "2026-12-05",
+   "availableHours": [
+    {
+     "id": 2,
+     "available": 50,
+     "english_guides": 0,
+     "time": "09:00:00",
+     "text": "9:00 am | 50 Entradas disponibles  "
+    },
+    {
+     "id": 3,
+     "available": 75,
+     "english_guides": 0,
+     "time": "09:30:00",
+     "text": "9:30 am | 75 Entradas disponibles  "
+    },
+    {
+     "id": 4,
+     "available": 50,
+     "english_guides": 1,
+     "time": "10:00:00",
+     "text": "10:00 am | 50 Entradas disponibles | Tour en Inglés disponible "
+    },
+    {
+     "id": 5,
+     "available": 100,
+     "english_guides": 0,
+     "time": "11:00:00",
+     "text": "11:00 am | 100 Entradas disponibles  "
+    },
+    {
+     "id": 7,
+     "available": 100,
+     "english_guides": 0,
+     "time": "12:00:00",
+     "text": "12:00 pm | 100 Entradas disponibles  "
+    },
+    {
+     "id": 9,
+     "available": 48,
+     "english_guides": 0,
+     "time": "13:30:00",
+     "text": "1:30 pm | 48 Entradas disponibles  "
+    },
+    {
+     "id": 11,
+     "available": 50,
+     "english_guides": 1,
+     "time": "15:00:00",
+     "text": "3:00 pm | 50 Entradas disponibles | Tour en Inglés disponible "
+    },
+    {
+     "id": 12,
+     "available": 75,
+     "english_guides": 0,
+     "time": "15:30:00",
+     "text": "3:30 pm | 75 Entradas disponibles  "
+    },
+    {
+     "id": 13,
+     "available": 71,
+     "english_guides": 0,
+     "time": "16:00:00",
+     "text": "4:00 pm | 71 Entradas disponibles  "
+    },
+    {
+     "id": 1,
+     "available": 50,
+     "english_guides": 0,
+     "time": "08:00:00",
+     "text": "8:00 am | 50 Entradas disponibles  "
+    }
+   ]
+  },
+  "checksum": "X"
+ }
+}

@@ -213,6 +213,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     // Transporte privado, guías y comida para grupos (Manolo, 12 nov 2026). Enseña
     // las tarifas de traslados.ts: por eso lleva la fecha del catálogo.
     ...parDeSlugs("/transporte-y-alimentos-para-grupos", "/en/group-transport-and-meals", { changeFrequency: "monthly", priority: 0.7, ...CAT }),
+    // Venta de boletos del Jardín Edward James como distribuidor oficial (27 nov 2026).
+    ...parDeSlugs("/boletos-jardin-edward-james", "/en/las-pozas-tickets", { changeFrequency: "weekly", priority: 0.8 }),
     ...CIUDADES_ORIGEN.map((c) => ({
       url: `${BASE}/desde/${c.slug}`,
       changeFrequency: "monthly" as const,

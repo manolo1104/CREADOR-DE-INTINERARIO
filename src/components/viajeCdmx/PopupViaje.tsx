@@ -89,6 +89,10 @@ export function PopupViaje() {
     ruta.startsWith("/comparar") ||
     ruta.startsWith("/viaje-cdmx-xilitla") ||
     ruta.startsWith("/huasteca-potosina-from-mexico-city") ||
+    // La compra de boletos del Jardín Edward James (27 nov 2026): en la prueba
+    // local el aviso salió a media compra y se quedó con lo que se tecleaba.
+    ruta.startsWith("/boletos-jardin-edward-james") ||
+    ruta.startsWith("/las-pozas-tickets") ||
     pathname.includes("xantolo");
   const paginaViaje = en ? VIAJE_RUTA_EN : VIAJE_RUTA;
 

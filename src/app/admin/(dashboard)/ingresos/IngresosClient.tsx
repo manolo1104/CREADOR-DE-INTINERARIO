@@ -1,5 +1,6 @@
 "use client";
 
+import type { VentasJardin } from "@/lib/jardin/ventas";
 import dynamic from "next/dynamic";
 import { useState } from "react";
 import { AlertTriangle } from "lucide-react";
@@ -52,7 +53,7 @@ function KpiCard({ label, value, sub, extra, delta }: {
   );
 }
 
-export default function IngresosClient({ kpis, clics }: { kpis: KPIs; clics?: DatosClics }) {
+export default function IngresosClient({ kpis, clics, jardin }: { kpis: KPIs; clics?: DatosClics; jardin?: VentasJardin | null }) {
   const [vista, setVista] = useState<"venta" | "tour">("venta");
   const serie = vista === "venta" ? kpis.porMesVenta : kpis.porMesTour;
 
@@ -72,6 +73,23 @@ export default function IngresosClient({ kpis, clics }: { kpis: KPIs; clics?: Da
         <KpiCard label="Este año"        value={fmx(kpis.año.ingresos)}    sub={`${kpis.año.reservas} reservas`}    extra={`Vendido: ${fmx(kpis.año.vendido)}`} />
         <KpiCard label="Total acumulado" value={fmx(kpis.total.ingresos)}  sub={`${kpis.total.reservas} reservas`}  extra={`Vendido: ${fmx(kpis.total.vendido)}`} />
       </div>
+
+      {/* Boletos del Jardín Edward James (27 nov 2026): aparte de los tours y fuera del corte. */}
+      {jardin && jardin.total.ordenes > 0 && (
+        <div className="border border-[#1B4332]/15 rounded-sm p-4 mb-4">
+          <p className="text-[10px] tracking-[2px] uppercase text-[#1B4332]/50 font-dm mb-2">Boletos Jardín Edward James · no entra al corte</p>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            {([["Este mes", jardin.mes], ["Este año", jardin.año], ["Total", jardin.total]] as const).map(([k, r]) => (
+              <div key={k}>
+                <p className="font-dm text-xs text-[#1B4332]/60">{k} · {r.ordenes} órdenes · {r.boletos} boletos</p>
+                <p className="font-cormorant text-[#1B4332] text-2xl font-light leading-tight">{fmx(r.ventas)}</p>
+                <p className="font-dm text-xs text-[#1B4332]/70">Boletos (a Las Pozas) {fmx(r.costoBoletos)} · Cargo por servicio {fmx(r.cargoServicio)}</p>
+                <p className="font-dm text-xs text-[#1B4332]/70">Margen neto {fmx(r.margenNeto)} <span className="text-[#1B4332]/45">(menos Stripe ≈ {fmx(r.comisionStripe)})</span></p>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* Saldo por cobrar: la diferencia entre lo vendido y lo cobrado */}
       {kpis.porCobrar > 0 && (

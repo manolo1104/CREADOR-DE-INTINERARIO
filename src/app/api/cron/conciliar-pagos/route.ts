@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { actividad, logger } from "@/lib/logger";
 import { esPagoDeTours, recuperarPago } from "@/lib/recuperarPago";
 import { conciliarLigas, type ResultadoConciliacionLigas } from "@/lib/admin/conciliarLigas";
+import { conciliarJardin, type ResultadoConciliacionJardin } from "@/lib/jardin/conciliar";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -50,6 +51,18 @@ export async function POST(req: NextRequest) {
     ligas = { error: "No se pudieron revisar las ligas" };
   }
 
+  // Boletos del Jardín Edward James (27 nov 2026): órdenes pagadas sin aviso del webhook.
+  let jardin: ResultadoConciliacionJardin | { error: string };
+  try {
+    jardin = await conciliarJardin({ dry });
+    if (jardin.pagadas || jardin.errores) {
+      actividad("🎟️  CONCILIACIÓN JARDÍN", `${jardin.revisadas} revisadas`, `${jardin.pagadas} pagada(s) sin aviso`, jardin.errores ? `${jardin.errores} con error` : undefined);
+    }
+  } catch (e) {
+    logger.error("conciliar_jardin_failed", { reason: e instanceof Error ? e.message : "unknown" });
+    jardin = { error: "No se pudieron revisar los boletos del jardín" };
+  }
+
   const ahora = Math.floor(Date.now() / 1000);
   const desde = ahora - HORAS_ATRAS * 3600;
   const hasta = ahora - MINUTOS_DE_GRACIA * 60;
@@ -67,7 +80,7 @@ export async function POST(req: NextRequest) {
     }
   } catch (e) {
     logger.error("conciliar_pagos_stripe_failed", { reason: e instanceof Error ? e.message : "unknown" });
-    return NextResponse.json({ error: "No se pudo leer Stripe", ligas }, { status: 502 });
+    return NextResponse.json({ error: "No se pudo leer Stripe", ligas, jardin }, { status: 502 });
   }
 
   const conReserva = new Set(
@@ -106,6 +119,7 @@ export async function POST(req: NextRequest) {
     creadas,
     errores,
     ligas,
+    jardin,
     dry,
   });
 }

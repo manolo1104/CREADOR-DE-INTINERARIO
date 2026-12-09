@@ -9,6 +9,7 @@
  * tiene cada ficha (`destinos.ts`, `destinosAtributos.ts`, el catálogo de
  * tours), así que también se pinta en los 40 destinos restantes y en inglés.
  */
+import { RUTA_JARDIN, RUTA_JARDIN_EN } from "@/lib/jardin/config";
 import Link from "next/link";
 import Image from "next/image";
 import {
@@ -94,6 +95,16 @@ export function RespuestaRapida({
           </div>
         ))}
       </dl>
+      {destino.slug === "las-pozas-jardin-surrealista" && (
+        // Venta de boletos como distribuidor oficial (27 nov 2026).
+        <a
+          href={en ? RUTA_JARDIN_EN : RUTA_JARDIN}
+          className="mt-4 inline-flex min-h-[48px] items-center gap-2 rounded-full bg-dorado px-6 font-dm text-[15px] font-medium text-negro transition-colors hover:bg-lima"
+        >
+          <Ticket className="h-4 w-4" aria-hidden="true" />
+          {en ? "Buy your tickets online · official distributor" : "Compra tus boletos en línea · distribuidor oficial"}
+        </a>
+      )}
       <div className="mt-4 flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
         <p className="font-dm text-[11px] text-crema/45">
           {usaGuia
