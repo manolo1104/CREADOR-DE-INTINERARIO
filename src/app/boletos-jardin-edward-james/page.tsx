@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { headers } from "next/headers";
-import { BadgeCheck, CalendarX2, Clock3, CreditCard, IdCard, Mail, MessageCircle, ReceiptText, Star, Ticket, Users } from "lucide-react";
+import { ArrowUpRight, BadgeCheck, CalendarX2, ChevronDown, Clock3, CreditCard, Footprints, IdCard, Mail, MapPin, MessageCircle, ReceiptText, Star, Sunrise, Ticket, Users } from "lucide-react";
 
 import { asLocale, localePath, SITE, type Locale } from "@/lib/i18n/config";
 import { localizeTour } from "@/lib/i18n/localize";
@@ -12,7 +12,7 @@ import { POZAS_ACCESO } from "@/lib/lasPozasAcceso";
 import { buildBreadcrumbNode, ORG_REF } from "@/lib/jsonld";
 import { GOOGLE_PERFIL_URL, GOOGLE_RATING, GOOGLE_RESENAS } from "@/lib/resenas";
 import { waLink } from "@/lib/whatsapp";
-import { CARGO_SERVICIO_POR_BOLETO, GUIA_EN_TAQUILLA, GUIA_EN_TAQUILLA_OTRO_IDIOMA, MAX_BOLETOS, PRECIOS_BOLETO, RUTA_JARDIN, RUTA_JARDIN_EN } from "@/lib/jardin/config";
+import { CARGO_SERVICIO_POR_BOLETO, DIAS_VENTANA, GUIA_EN_TAQUILLA, GUIA_EN_TAQUILLA_OTRO_IDIOMA, MAX_BOLETOS, PRECIOS_BOLETO, RUTA_JARDIN, RUTA_JARDIN_EN } from "@/lib/jardin/config";
 import CompraBoletosJardin, { type ExtraJardin } from "@/components/jardin/CompraBoletosJardin";
 
 /**
@@ -34,6 +34,18 @@ const URL_EN = `${SITE}${RUTA_JARDIN_EN}`;
 const DIR = "/imagenes/las-pozas-jardin-surrealista";
 const FOTO_HERO = `${DIR}/hero.jpg`;
 const FOTO_ENTREGA = `${DIR}/gallery-8.jpg`;
+
+const FOTO_JARDIN = `${DIR}/arcos.jpg`;
+
+/**
+ * Lo que la gente busca junto a «boletos Las Pozas» (7 dic 2026): los dos
+ * artículos del blog que hoy reciben esa búsqueda y la ficha del jardín. La
+ * página de compra los enlaza y ellos la enlazan a ella (`blogSeo.ts`,
+ * `SeccionesGuia`), para que Google entienda cuál es la de comprar.
+ */
+const BLOG_BOLETOS = { es: "/blog/boletos-las-pozas-preguntas-frecuentes-sobre-el-jardin-de-edward-james", en: "/en/blog/las-pozas-tickets-prices-hours-faq" };
+const BLOG_GUIA = { es: "/blog/las-pozas-xilitla-las-pozas-de-edward-james-todo-lo-que-nece", en: "/en/blog/las-pozas-xilitla-edward-james-surrealist-garden-guide" };
+const TOUR_CON_ENTRADA = "ruta-surrealista-edward-james";
 
 /** Los extras que se ofrecen antes de pagar (Manolo: guía, RZR y Tamul). */
 const EXTRAS = ["eden-en-el-jardin", "rzr-xilitla", "expedicion-tamul"];
@@ -89,6 +101,61 @@ export default function BoletosJardinPage() {
     });
 
   const precioCliente = (base: number) => base + CARGO_SERVICIO_POR_BOLETO;
+
+  // ── Preguntas frecuentes (7 dic 2026). Cada número sale de la misma
+  // constante que cobra: si cambia una tarifa, la respuesta la sigue. Van en
+  // la página Y en el JSON-LD con el mismo texto (Google exige que coincidan).
+  const faqs: { q: string; a: string }[] = en
+    ? [
+      { q: "How much are Las Pozas tickets?", a: `Adults pay ${$(PRECIOS_BOLETO.adulto)} MXN; children 6 to 12 and seniors 65+ pay ${$(PRECIOS_BOLETO.reducido)} MXN; children under 6 are free but still need a ticket. Buying here adds a ${$(CARGO_SERVICIO_POR_BOLETO)} MXN service fee per paid ticket, so an adult ticket comes to ${$(precioCliente(PRECIOS_BOLETO.adulto))} MXN.` },
+      { q: "Can I buy Las Pozas tickets online?", a: "Yes. On this page you pick your day and time slot, pay by card and receive a voucher by email. With that voucher you pick up your tickets at the garden." },
+      { q: "How do I get my tickets?", a: "After paying we email your voucher to the address you enter. On the day of your visit, show it with a photo ID at the pre-booking ticket office at the garden entrance and you get your printed tickets." },
+      { q: "What days and hours is Las Pozas open?", a: `Wednesday to Monday, ${POZAS_ACCESO.abre} to ${POZAS_ACCESO.cierra}, with last entry at ${POZAS_ACCESO.ultimoAcceso}. It closes on Tuesdays, except some holiday Tuesdays: if a date shows up in the calendar, it is open.` },
+      { q: "How far in advance can I buy?", a: `Up to ${DIAS_VENTANA} days ahead, and also on the same day while the time slot still has places. Weekends and holidays sell out first, so book early for those dates.` },
+      { q: "Is the guide included in the ticket?", a: `No. The visit is guided and the guide is mandatory; it is paid at the garden: ${$(GUIA_EN_TAQUILLA)} MXN per person in Spanish or ${$(GUIA_EN_TAQUILLA_OTRO_IDIOMA)} MXN in English. English guides are only available at some time slots; choose English before picking your time and you will only see those.` },
+      { q: "Can I cancel or change my date?", a: "No. There are no cancellations, refunds, or date or time changes. The only exception: if we can't confirm your time slot, we refund 100% to your card." },
+      { q: "What happens if I arrive late?", a: `Arrive at least ${POZAS_ACCESO.llegarAntesMin} minutes before your time slot. Late arrivals lose their slot and there is no refund.` },
+      { q: "How long does the visit take?", a: "The guided tour of the garden takes about an hour and a half, in groups of up to 25 people. The quietest time to enter is between 9:00 and 11:00." },
+      { q: "How many tickets can I buy at once?", a: `Up to ${MAX_BOLETOS} tickets per purchase, counting children under 6. For larger groups, message us on WhatsApp.` },
+    ]
+    : [
+      { q: "¿Cuánto cuestan los boletos de Las Pozas?", a: `El adulto paga ${$(PRECIOS_BOLETO.adulto)}; niños de 6 a 12 años y adultos de 65 o más, ${$(PRECIOS_BOLETO.reducido)}; los menores de 6 entran gratis, pero llevan boleto. Al comprarlos aquí se suman ${$(CARGO_SERVICIO_POR_BOLETO)} de cargo por servicio por cada boleto pagado: un adulto queda en ${$(precioCliente(PRECIOS_BOLETO.adulto))}.` },
+      { q: "¿Puedo comprar los boletos de Las Pozas en línea?", a: "Sí. En esta página eliges día y horario, pagas con tarjeta y recibes tu comprobante por correo. Con ese comprobante recoges tus boletos en el jardín." },
+      { q: "¿Cómo recibo mis boletos?", a: "Después de pagar te mandamos tu comprobante al correo que nos dejes. El día de tu visita lo presentas con una identificación en la taquilla de pre-reservas, a la entrada del jardín, y ahí te entregan tus boletos impresos." },
+      { q: "¿Qué días y a qué hora abre Las Pozas?", a: `De miércoles a lunes, de ${POZAS_ACCESO.abre} a ${POZAS_ACCESO.cierra}, con último acceso a las ${POZAS_ACCESO.ultimoAcceso}. Cierra los martes, salvo algunos martes de temporada: si la fecha aparece en el calendario, ese día abre.` },
+      { q: "¿Con cuánta anticipación puedo comprar?", a: `Hasta ${DIAS_VENTANA} días antes, y también el mismo día mientras el horario tenga lugares. Fines de semana, puentes y vacaciones se llenan primero: para esas fechas compra con tiempo.` },
+      { q: "¿La guía está incluida en el boleto?", a: `No. La visita es guiada y la guía es obligatoria; se paga en el jardín: ${$(GUIA_EN_TAQUILLA)} por persona en español o ${$(GUIA_EN_TAQUILLA_OTRO_IDIOMA)} en inglés. La guía en inglés solo sale en algunos horarios; si la eliges antes de escoger la hora, verás solo esos.` },
+      { q: "¿Puedo cancelar o cambiar la fecha?", a: "No. No hay cancelaciones, reembolsos ni cambios de fecha u horario. La única excepción: si no podemos confirmar tu horario, te devolvemos el 100 % a tu tarjeta." },
+      { q: "¿Qué pasa si llego tarde?", a: `Llega al menos ${POZAS_ACCESO.llegarAntesMin} minutos antes de tu horario. Quien llega tarde pierde su turno y no hay reembolso.` },
+      { q: "¿Cuánto dura la visita a Las Pozas?", a: "El recorrido guiado del jardín dura cerca de hora y media, en grupos de hasta 25 personas. La hora más tranquila para entrar es entre 9:00 y 11:00." },
+      { q: "¿Cuántos boletos puedo comprar a la vez?", a: `Hasta ${MAX_BOLETOS} boletos por compra, contando a los menores de 6. Para grupos más grandes, escríbenos por WhatsApp.` },
+    ];
+
+  // Lo que es el jardín, en cuatro datos de la ficha (`destinos.ts`).
+  const jardin = en
+    ? [
+      { Icon: Footprints, t: "A guided walk of about 1.5 hours", d: "Stairs to nowhere, concrete arches and natural pools, with a garden guide in groups of up to 25." },
+      { Icon: Sunrise, t: "Best between 9:00 and 11:00", d: "Fewer people and softer light for photos. November to March is the most comfortable season." },
+      { Icon: MapPin, t: "In Xilitla, San Luis Potosí", d: "About 1 h 30 min by car from Ciudad Valles. You pick up your tickets at the garden entrance." },
+      { Icon: BadgeCheck, t: "What to bring", d: "Non-slip shoes (the paths are wet stone) and biodegradable insect repellent." },
+    ]
+    : [
+      { Icon: Footprints, t: "Recorrido guiado de hora y media", d: "Escaleras que no llevan a ningún lado, arcos de concreto y pozas naturales, con guía del jardín en grupos de hasta 25." },
+      { Icon: Sunrise, t: "Mejor entre 9:00 y 11:00", d: "Hay menos gente y mejor luz para fotos. De noviembre a marzo es la temporada más cómoda." },
+      { Icon: MapPin, t: "En Xilitla, San Luis Potosí", d: "A 1 h 30 min en auto desde Ciudad Valles. Tus boletos los recoges en la entrada del jardín." },
+      { Icon: BadgeCheck, t: "Qué llevar", d: "Calzado antiderrapante (los caminos son de piedra mojada) y repelente biodegradable." },
+    ];
+
+  const tourEntrada = TOURS_DB.find((t) => t.slug === TOUR_CON_ENTRADA);
+  const tourEntradaL = tourEntrada ? localizeTour(tourEntrada, locale) : null;
+  const sigue = [
+    { t: en ? "Las Pozas tickets: prices, hours and FAQ" : "Boletos de Las Pozas: precio, horario y dudas", d: en ? "Every fare and how entry works, in detail." : "Todas las tarifas y cómo funciona la entrada, a detalle.", href: en ? BLOG_BOLETOS.en : BLOG_BOLETOS.es },
+    { t: en ? "Guide to visiting Las Pozas" : "Guía para visitar Las Pozas", d: en ? "What to see inside and the story of Edward James." : "Qué ver adentro y la historia de Edward James.", href: en ? BLOG_GUIA.en : BLOG_GUIA.es },
+    { t: en ? "Las Pozas: location and how to get there" : "Las Pozas: ubicación y cómo llegar", d: en ? "Map, routes from Ciudad Valles and what is nearby." : "Mapa, rutas desde Ciudad Valles y qué hay cerca.", href: lp("/destinos/las-pozas-jardin-surrealista") },
+    ...(tourEntrada && tourEntradaL
+      ? [{ t: tourEntradaL.nombreCorto || tourEntradaL.nombre, d: en ? "Prefer to go with a guide? Tour with transport, guide and the garden entrance included." : "¿Prefieres ir con guía? Tour con transporte, guía y la entrada al jardín incluida.", href: lp(`/tours/${tourEntrada.slug}`) }]
+      : []),
+  ];
   const jsonLd = {
     "@context": "https://schema.org",
     "@graph": [
@@ -122,6 +189,11 @@ export default function BoletosJardinPage() {
         })),
       },
       buildBreadcrumbNode([{ name: en ? "Las Pozas tickets" : "Boletos Las Pozas", path: en ? "/las-pozas-tickets" : RUTA_JARDIN }], locale),
+      {
+        "@type": "FAQPage",
+        "@id": `${url}#faq`,
+        mainEntity: faqs.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })),
+      },
     ],
   };
 
@@ -315,6 +387,88 @@ export default function BoletosJardinPage() {
               </Link>
             </p>
           </div>
+        </div>
+      </section>
+
+      {/* ── El jardín: qué es y cómo es la visita (7 dic 2026) ───────────── */}
+      <section className="border-t border-crema/10">
+        <div className="mx-auto grid max-w-6xl gap-10 px-4 py-14 sm:px-6 lg:grid-cols-[1.1fr_0.9fr] lg:items-center lg:gap-16 lg:py-20">
+          <div>
+            <h2 className="font-cormorant font-light leading-[1.1]" style={{ fontSize: "clamp(32px,3.8vw,46px)" }}>
+              {en ? "What you will see at Las Pozas" : "Qué vas a ver en Las Pozas"}
+            </h2>
+            <p className="mt-5 max-w-[56ch] font-dm text-[16px] leading-relaxed text-crema/70">
+              {en
+                ? "Las Pozas is the surrealist garden that the English poet Edward James built in the jungle of Xilitla: concrete sculptures among waterfalls and tropical forest, on what was once an orchid plantation."
+                : "Las Pozas es el jardín surrealista que el poeta inglés Edward James levantó en la selva de Xilitla: esculturas de concreto entre cascadas y bosque tropical, en lo que antes fue una plantación de orquídeas."}
+            </p>
+            <ul className="mt-8 grid gap-x-8 gap-y-7 sm:grid-cols-2">
+              {jardin.map(({ Icon, t, d }) => (
+                <li key={t} className="flex gap-3.5">
+                  <Icon className="mt-0.5 h-5 w-5 shrink-0 text-dorado" aria-hidden="true" />
+                  <div>
+                    <p className="font-dm text-[16px] font-medium text-crema">{t}</p>
+                    <p className="mt-1 font-dm text-[14px] leading-relaxed text-crema/65">{d}</p>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </div>
+          <div className="relative aspect-[4/5] max-h-[520px] overflow-hidden rounded-2xl border border-crema/10">
+            <Image src={FOTO_JARDIN} alt={en ? "Concrete arches of the Edward James garden among the jungle of Xilitla" : "Arcos de concreto del jardín de Edward James entre la selva de Xilitla"} fill sizes="(min-width:1024px) 460px, 100vw" className="object-cover" />
+          </div>
+        </div>
+      </section>
+
+      {/* ── Preguntas frecuentes (mismo texto que el JSON-LD) ─────────────── */}
+      <section id="preguntas" className="scroll-mt-20 border-t border-crema/10 bg-verde-profundo/25">
+        <div className="mx-auto max-w-3xl px-4 py-14 sm:px-6 lg:py-20">
+          <h2 className="font-cormorant font-light leading-[1.1]" style={{ fontSize: "clamp(32px,3.8vw,46px)" }}>
+            {en ? "Las Pozas tickets: frequent questions" : "Boletos de Las Pozas: preguntas frecuentes"}
+          </h2>
+          <div className="mt-8 divide-y divide-crema/10 border-y border-crema/10">
+            {faqs.map((f) => (
+              <details key={f.q} className="group">
+                <summary className="flex min-h-[56px] cursor-pointer list-none items-center justify-between gap-4 py-4 font-dm text-[16px] font-medium text-crema transition-colors hover:text-dorado [&::-webkit-details-marker]:hidden">
+                  <h3 className="font-dm text-[16px] font-medium">{f.q}</h3>
+                  <ChevronDown className="h-5 w-5 shrink-0 text-dorado transition-transform duration-200 group-open:rotate-180" aria-hidden="true" />
+                </summary>
+                <p className="pb-5 pr-8 font-dm text-[15px] leading-relaxed text-crema/70">{f.a}</p>
+              </details>
+            ))}
+          </div>
+          <div className="mt-9 flex flex-wrap items-center gap-x-6 gap-y-3">
+            <a href="#comprar" className="inline-flex min-h-[52px] items-center justify-center gap-2 rounded-full bg-dorado px-7 font-dm text-[16px] font-medium text-negro transition-[background-color,transform] duration-200 ease-out hover:bg-lima active:scale-[0.98]">
+              <Ticket className="h-4 w-4" aria-hidden="true" />
+              {en ? "Choose your date" : "Elegir fecha"}
+            </a>
+            <a href={waLink(en ? "Hi! I have a question about Las Pozas tickets" : "Hola, tengo una duda sobre los boletos de Las Pozas")} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-[44px] items-center gap-2 font-dm text-[15px] text-crema/75 underline decoration-crema/30 underline-offset-4 hover:text-crema">
+              <MessageCircle className="h-4 w-4" aria-hidden="true" />
+              {en ? "Ask us on WhatsApp" : "Pregúntanos por WhatsApp"}
+            </a>
+          </div>
+        </div>
+      </section>
+
+      {/* ── Sigue planeando: guías del blog, la ficha y el tour con entrada ── */}
+      <section className="border-t border-crema/10">
+        <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6 lg:py-20">
+          <h2 className="font-cormorant font-light leading-[1.1]" style={{ fontSize: "clamp(32px,3.8vw,46px)" }}>
+            {en ? "Keep planning your visit" : "Sigue planeando tu visita"}
+          </h2>
+          <ul className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {sigue.map((s) => (
+              <li key={s.href}>
+                <Link href={s.href} className="group flex h-full flex-col justify-between gap-6 rounded-2xl border border-crema/10 bg-verde-profundo/25 p-5 transition-colors hover:border-dorado/50">
+                  <span>
+                    <span className="block font-dm text-[16px] font-medium leading-snug text-crema">{s.t}</span>
+                    <span className="mt-2 block font-dm text-[14px] leading-relaxed text-crema/60">{s.d}</span>
+                  </span>
+                  <ArrowUpRight className="h-5 w-5 text-dorado transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:translate-x-0.5" aria-hidden="true" />
+                </Link>
+              </li>
+            ))}
+          </ul>
         </div>
       </section>
     </main>

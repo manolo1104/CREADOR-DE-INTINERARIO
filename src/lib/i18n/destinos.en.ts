@@ -88,7 +88,7 @@ export const DESTINOS_EN: Record<string, DestinoTranslation> = {
             respuesta:
               `It's open Wednesday to Monday from ${POZAS_ACCESO.abre} to ${POZAS_ACCESO.cierra}, with last entry at ${POZAS_ACCESO.ultimoAcceso}, and closed on Tuesdays. ` +
               `Admission is $${POZAS_ACCESO.adulto} MXN per adult and $${POZAS_ACCESO.reducida} MXN for children 6 to 12 and visitors over 65 (under-6s go free), plus the required guide: $${POZAS_ACCESO.guiaEspanol} MXN per person in Spanish or $${POZAS_ACCESO.guiaOtroIdioma} MXN in another language. ` +
-              "For now there is no online sale: you reserve your time slot for free in the official system and pay at the ticket booth at the garden entrance on the day of your visit.",
+              "You can reserve your time slot for free in the official system and pay at the ticket booth on the day of your visit, or arrive with your ticket already paid: we sell them online on this site as an official distributor.",
           },
           {
             pregunta: "How long do you need to tour Las Pozas?",

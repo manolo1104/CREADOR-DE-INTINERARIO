@@ -129,7 +129,7 @@ export const DESTINOS_DB: Destino[] = [
           respuesta:
             `Abre de miércoles a lunes de ${POZAS_ACCESO.abre} a ${POZAS_ACCESO.cierra}, con último acceso a las ${POZAS_ACCESO.ultimoAcceso}, y cierra los martes. ` +
             `La entrada cuesta $${POZAS_ACCESO.adulto} MXN por adulto y $${POZAS_ACCESO.reducida} MXN para niños de 6 a 12 años y mayores de 65 (los menores de 6 no pagan), más la guía obligatoria: $${POZAS_ACCESO.guiaEspanol} MXN por persona en español. ` +
-            "Por ahora no hay venta en línea: reservas tu turno sin costo en el sistema oficial y pagas en la taquilla del jardín el día de tu visita.",
+            "Puedes reservar tu turno sin costo en el sistema oficial y pagar en la taquilla el día de tu visita, o llegar con el boleto ya pagado: los vendemos en línea en este sitio, como distribuidor oficial.",
         },
         { pregunta: "¿Cuánto tiempo se necesita para recorrer Las Pozas?", respuesta: "Unas 4 horas para recorrerlo con calma. La mejor hora para entrar es entre 09:00 y 11:00, cuando hay menos gente y mejor luz para fotos." },
         { pregunta: "¿Cuánto tiempo se necesita para recorrer Las Pozas?", respuesta: "El recorrido guiado oficial dura cerca de hora y media, en grupos de hasta 25 personas. Entra temprano, entre 9:00 y 11:00, para tener menos gente." },
