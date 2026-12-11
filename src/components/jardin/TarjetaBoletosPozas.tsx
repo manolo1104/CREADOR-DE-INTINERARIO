@@ -67,3 +67,50 @@ export function boletosPozasEnBlog(slug: string, contenido = ""): boolean {
   const texto = contenido.replace(/<[^>]+>/g, " ");
   return (texto.match(/Las Pozas|Edward James|Jard[ií]n (Surrealista|Escult[oó]rico)/gi) ?? []).length >= 2;
 }
+
+/**
+ * La misma venta en UNA línea (11 dic 2026, Manolo: «agrega más CTAs en el
+ * contenido de Las Pozas»). Va arriba y al final de los artículos y en la
+ * portada de la ficha: la tarjeta grande se queda a mitad del texto, y la mitad
+ * de los lectores en celular no llega ahí. Mismo evento de medición, otro
+ * `origen` (…-arriba / …-final) para ver cuál vende.
+ */
+export function FranjaBoletosPozas({
+  origen,
+  className = "",
+  locale = "es",
+}: {
+  origen: string;
+  className?: string;
+  locale?: "es" | "en";
+}) {
+  const en = locale === "en";
+  const $ = (n: number) => `$${n.toLocaleString("en-US")}`;
+  return (
+    <aside
+      aria-label={en ? "Las Pozas tickets" : "Boletos de Las Pozas"}
+      className={`not-prose rounded-2xl border border-dorado/30 bg-negro/80 px-4 py-3.5 sm:px-5 flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-5 ${className}`}
+    >
+      <p className="flex-1 min-w-0 flex items-start gap-2.5 font-dm text-[14px] leading-snug text-crema">
+        <Ticket className="w-4 h-4 mt-0.5 shrink-0 text-dorado" aria-hidden="true" />
+        <span>
+          <strong className="font-medium">{en ? "Going to Las Pozas?" : "¿Vas a Las Pozas?"}</strong>{" "}
+          <span className="text-crema/75">
+            {en
+              ? `Buy your tickets online, pick your entry time. Adults ${$(PRECIOS_BOLETO.adulto)}, under 6 free.`
+              : `Compra tus boletos en línea y elige tu horario. Adulto ${$(PRECIOS_BOLETO.adulto)}, menores de 6 gratis.`}
+          </span>
+        </span>
+      </p>
+      <TrackedLink
+        href={en ? RUTA_JARDIN_EN : RUTA_JARDIN}
+        event="JARDIN_CTA_CLICK"
+        data={{ origen }}
+        className="rounded-xl group shrink-0 inline-flex items-center justify-center gap-2 min-h-[44px] px-5 bg-dorado text-negro hover:bg-crema text-[11px] tracking-[2px] uppercase font-dm transition-colors"
+      >
+        {en ? "Buy tickets" : "Comprar boletos"}
+        <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+      </TrackedLink>
+    </aside>
+  );
+}

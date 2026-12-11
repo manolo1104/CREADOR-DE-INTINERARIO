@@ -5,7 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import type { LucideIcon } from "lucide-react";
 import {
-  Clock, Calendar, Sun, CloudSun, MapPin, Backpack, Lightbulb, Map, Zap, Lock, Star,
+  Clock, Calendar, Sun, CloudSun, MapPin, Backpack, Lightbulb, Map, Zap, Lock, Star, Ticket,
 } from "lucide-react";
 import { DESTINOS_DB } from "@/lib/destinos";
 import { buildDestinationJsonLd, getDestinoFaqs } from "@/lib/jsonld";
@@ -24,7 +24,8 @@ import { BlogNewsletterInline } from "@/components/BlogNewsletterInline";
 import { PageViewTracker } from "@/components/PageViewTracker";
 import { TrackedLink } from "@/components/TrackedLink";
 import { TarjetaViajeCdmx } from "@/components/viajeCdmx/TarjetaViajeCdmx";
-import { TarjetaBoletosPozas } from "@/components/jardin/TarjetaBoletosPozas";
+import { FranjaBoletosPozas, TarjetaBoletosPozas } from "@/components/jardin/TarjetaBoletosPozas";
+import { RUTA_JARDIN, RUTA_JARDIN_EN } from "@/lib/jardin/config";
 import { AvatarResena } from "@/components/AvatarResena";
 import {
   narrativaDestino,
@@ -319,6 +320,16 @@ export function Pagina({ params, locale }: Props & { locale: Locale }) {
                 ))}
               </div>
             )}
+            {/* 11 dic 2026: la compra de boletos también en la portada del jardín. */}
+            {destino.slug === "las-pozas-jardin-surrealista" && (
+              <TrackedLink href={en ? RUTA_JARDIN_EN : RUTA_JARDIN}
+                event="JARDIN_CTA_CLICK"
+                data={{ origen: `destino-${destino.slug}${en ? "-en" : ""}-portada` }}
+                className="mt-4 rounded-full inline-flex items-center gap-2 min-h-[44px] px-5 bg-dorado hover:bg-crema text-negro text-[11px] tracking-[2px] uppercase font-dm transition-colors">
+                <Ticket className="w-4 h-4" aria-hidden="true" />
+                {en ? "Buy Las Pozas tickets" : "Comprar boletos de Las Pozas"}
+              </TrackedLink>
+            )}
           </div>
         </div>
 
@@ -529,6 +540,11 @@ export function Pagina({ params, locale }: Props & { locale: Locale }) {
             Mismo contenido que el JSON-LD (getDestinoFaqs): Google exige que lo
             que se marca como FAQPage esté visible en la página, y los buscadores
             de IA citan este texto. */}
+        {destino.slug === "las-pozas-jardin-surrealista" && (
+          <div className="max-w-4xl mx-auto px-6 pb-12">
+            <FranjaBoletosPozas origen={`destino-${destino.slug}${en ? "-en" : ""}-final`} locale={en ? "en" : "es"} />
+          </div>
+        )}
         {faqs.length > 0 && (
           <div className="max-w-4xl mx-auto px-6 pb-12">
             <h2 className="font-cormorant text-crema text-xl mb-4">{dd.faqTitulo}</h2>

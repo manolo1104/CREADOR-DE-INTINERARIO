@@ -6,7 +6,7 @@ import { BlogNewsletterInline } from "@/components/BlogNewsletterInline";
 import { GuiaDelLugar } from "@/components/blog/GuiaDelLugar";
 import { BlogViewTracker } from "@/components/blog/BlogViewTracker";
 import { TarjetaViajeCdmx, tarjetaViajeEnBlog } from "@/components/viajeCdmx/TarjetaViajeCdmx";
-import { TarjetaBoletosPozas, boletosPozasEnBlog } from "@/components/jardin/TarjetaBoletosPozas";
+import { FranjaBoletosPozas, TarjetaBoletosPozas, boletosPozasEnBlog } from "@/components/jardin/TarjetaBoletosPozas";
 import { XantoloPlanDeViaje, XantoloDiasYNoches, esArticuloXantolo, xantoloVigente } from "@/components/blog/CtaXantolo";
 import { TOURS_DB, etiquetaUnidad, tourDurTexto } from "@/lib/tours";
 import { hrefFichaConFechas } from "@/lib/anclas";
@@ -858,6 +858,8 @@ export default async function BlogPostPage({ params }: { params: { slug: string 
                   del 40 % del artículo (Clarity, 1 oct 2026). */}
               {esArticuloXantolo(post.slug) && <XantoloPlanDeViaje />}
               {boletosPozas === "arriba" && <TarjetaBoletosPozas origen={`blog-${post.slug}`} className="mb-10" />}
+              {/* 11 dic 2026: en los demás del jardín, la franja de una línea ARRIBA (la tarjeta grande va a mitad). */}
+              {boletosPozas === "medio" && <FranjaBoletosPozas origen={`blog-${post.slug}-arriba`} className="mb-10" />}
               {tarjetaViaje === "arriba" && <TarjetaViajeCdmx origen={`blog-${post.slug}`} className="mb-10" />}
 
               {/* Content first half */}
@@ -890,6 +892,8 @@ export default async function BlogPostPage({ params }: { params: { slug: string 
               {contentSecond && (
                 <div className={proseClass} dangerouslySetInnerHTML={{ __html: `${contentSecond}${FIN_CUERPO}` }} />
               )}
+              {/* Quien terminó de leer sobre el jardín: la compra otra vez, al final. */}
+              {boletosPozas && <FranjaBoletosPozas origen={`blog-${post.slug}-final`} className="mt-10" />}
 
               {/* Los recorridos que `blogSeo.ts` fija para este artículo, con
                   enlace a su ficha. Es la salida a la venta de quien terminó

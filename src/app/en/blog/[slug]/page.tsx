@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { TarjetaBoletosPozas, boletosPozasEnBlog } from "@/components/jardin/TarjetaBoletosPozas";
+import { FranjaBoletosPozas, TarjetaBoletosPozas, boletosPozasEnBlog } from "@/components/jardin/TarjetaBoletosPozas";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { getPostEn, listPostsEn, urlBlogEn, type PostEn } from "@/lib/blogEn";
@@ -234,9 +234,11 @@ export default function BlogPostEnPage({ params }: { params: { slug: string } })
               {/* WhatsApp por temporada, con la demanda REAL del recorrido (19 nov 2026). */}
               <AvisoTemporadaBlog titulo={post.title} tour={tours[0]} idioma="en" />
               {boletosPozas === "arriba" && <TarjetaBoletosPozas origen={`blog-en-${post.slug}`} locale="en" className="mb-10" />}
+              {boletosPozas === "abajo" && <FranjaBoletosPozas origen={`blog-en-${post.slug}-arriba`} locale="en" className="mb-10" />}
               {tours[0] && <TarjetaTourEn tour={tours[0]} className="mb-10 lg:hidden" />}
               <div className={PROSE_ARTICULO} dangerouslySetInnerHTML={{ __html: post.contentHtml }} />
               {boletosPozas === "abajo" && <TarjetaBoletosPozas origen={`blog-en-${post.slug}`} locale="en" className="my-10" />}
+              {boletosPozas === "arriba" && <FranjaBoletosPozas origen={`blog-en-${post.slug}-final`} locale="en" className="my-10" />}
               <PreguntaWhatsappBlog
                 titulo={post.title}
                 lugar={lugar ? lugarEnFraseEn(localizeDestino(lugar, "en").nombre) : "the Huasteca Potosina"}
