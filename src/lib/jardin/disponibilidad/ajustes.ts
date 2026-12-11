@@ -15,7 +15,7 @@ export const PAUSA_ENTRE_PETICIONES_MS = 10_000;
 export const TIMEOUT_MS = 8_000;
 
 /** Una alerta de falla por correo cada 6 horas como mucho. */
-export const ALERTA_CADA_MS = 6 * 3_600_000;
+export const ALERTA_CADA_MS = 24 * 3_600_000; // 9 dic 2026: con el bloqueo de Las Pozas llegaba cada 6 h; basta una vez al día.
 
 /** `LAS_POZAS_SYNC=0` apaga la sincronización (todo sale del calendario manual). */
 export function syncEncendida(): boolean {

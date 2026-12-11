@@ -184,7 +184,8 @@ describe("caída al calendario manual", () => {
     const d = new ConFallback(rota, manual, { alFallar });
     const r = await d.horarios("2026-12-05");
     expect(r.fuente).toBe("manual");
-    expect(r.valor).toEqual([{ hora: "10:00", cupo: 7 }, { hora: "12:00", cupo: 7 }]);
+    // 5 dic 2026 es sábado: los 4 de agencia (lo guardado de antes, 10:00 y 12:00, ya no manda).
+    expect(r.valor).toEqual(["08:00", "11:30", "13:00", "14:00"].map((hora) => ({ hora, cupo: 7 })));
     expect(alFallar).toHaveBeenCalledOnce();
     expect(alFallar.mock.calls[0][0].motivo).toBe("captcha");
   });
@@ -224,15 +225,17 @@ describe("calendario manual", () => {
     expect(fs).not.toContain("2026-12-25");
     expect(fs.every((f) => new Date(f + "T12:00:00Z").getUTCDay() !== 2)).toBe(true);
   });
-  it("horarios cerrados y cupos especiales", () => {
+  it("horarios cerrados y cupos especiales (siempre los de agencia, 11 dic 2026)", () => {
     const cfg = normalizarManual({
       horarios: ["09:00", "10:00", "basura"], cupoPorHorario: 10,
-      horariosCerrados: { "2026-12-05": ["09:00"] },
-      cupos: { "2026-12-05 10:00": 3, "malo": 9 },
+      horariosCerrados: { "2026-12-05": ["08:00", "13:00"] },
+      cupos: { "2026-12-05 11:30": 3, "malo": 9 },
     });
-    expect(cfg.horarios).toEqual(["09:00", "10:00"]);
-    expect(horariosManual(cfg, "2026-12-05")).toEqual([{ hora: "10:00", cupo: 3 }]);
-    expect(horariosManual(cfg, "2026-12-06")).toEqual([{ hora: "09:00", cupo: 10 }, { hora: "10:00", cupo: 10 }]);
+    expect(cfg.horarios).toEqual(["08:00", "11:30", "13:00", "14:00"]);
+    // Sábado 5 dic: sin las cerradas, 11:30 con su cupo especial.
+    expect(horariosManual(cfg, "2026-12-05")).toEqual([{ hora: "11:30", cupo: 3 }, { hora: "14:00", cupo: 10 }]);
+    // Lunes 7 dic: sin las 8:00.
+    expect(horariosManual(cfg, "2026-12-07")).toEqual(["11:30", "13:00", "14:00"].map((hora) => ({ hora, cupo: 10 })));
     expect(horariosManual(cfg, "2026-12-01")).toEqual([]); // martes
   });
   it("lo guardado roto vuelve a lo de fábrica", () => {

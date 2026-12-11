@@ -1,14 +1,14 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { CalendarDays, Copy, ExternalLink, FileUp, Mail, RotateCcw, Ticket } from "lucide-react";
+import { Bookmark, CalendarDays, Copy, FileUp, Mail, RotateCcw, Ticket, Wand2 } from "lucide-react";
 import { EncabezadoPagina } from "@/components/admin/ui/EncabezadoPagina";
 import { EstadoVacio } from "@/components/admin/ui/EstadoVacio";
 import { ChipEstado, type TonoEstado } from "@/components/admin/ui/ChipEstado";
 import { playError, playSuccess } from "@/lib/admin/sfx";
 import { ESTADOS_ORDEN, ETIQUETA_ESTADO, type EstadoOrden } from "@/lib/jardin/config";
-import { POZAS_ACCESO } from "@/lib/lasPozasAcceso";
+import { MARCADOR_LAS_POZAS, URL_AGENCIA_LAS_POZAS, datosParaLasPozas } from "@/lib/jardin/llenarLasPozas";
 import type { ResumenJardin } from "@/lib/jardin/reportes";
 import type { ConfigManual } from "@/lib/jardin/disponibilidad/manual";
 import { botonPrimario, botonSecundario, etiquetaCls, fechaCortaM, fmx, inputCls } from "../leads/comun";
@@ -41,9 +41,11 @@ function datosParaCopiar(o: OrdenFila): string {
   ].join("\n");
 }
 
-export default function BoletosJardinClient({ ordenes, resumen, filtros, vista, manual, sync }: {
+export default function BoletosJardinClient({ ordenes, resumen, filtros, vista, manual, sync, dominioEntrante }: {
   ordenes: OrdenFila[]; resumen: ResumenJardin; filtros: { estado: string; desde: string; hasta: string; folio: string };
   vista: "ordenes" | "calendario"; manual: ConfigManual; sync: Sync;
+  /** `JARDIN_CORREO_ENTRANTE_DOMINIO`: con él, cada orden compra con su propia dirección y el comprobante llega solo. */
+  dominioEntrante: string | null;
 }) {
   const router = useRouter();
   const [f, setF] = useState(filtros);
@@ -67,6 +69,7 @@ export default function BoletosJardinClient({ ordenes, resumen, filtros, vista, 
       />
 
       <EstadoSync sync={sync} />
+      {vista === "ordenes" && <InstalarMarcador automatico={!!dominioEntrante} />}
 
       {vista === "calendario" ? <CalendarioManual inicial={manual} /> : (
         <>
@@ -106,7 +109,7 @@ export default function BoletosJardinClient({ ordenes, resumen, filtros, vista, 
           {ordenes.length === 0 ? (
             <EstadoVacio titulo="Sin órdenes con esos filtros" texto="Cuando alguien pague boletos del jardín, aparece aquí y te llega un correo." />
           ) : (
-            <ul className="space-y-2">{ordenes.map((o) => <Orden key={o.id} o={o} />)}</ul>
+            <ul className="space-y-2">{ordenes.map((o) => <Orden key={o.id} o={o} dominioEntrante={dominioEntrante} />)}</ul>
           )}
         </>
       )}
@@ -125,7 +128,7 @@ function EstadoSync({ sync }: { sync: Sync }) {
   return <p className="mb-4 flex flex-wrap items-center gap-2 text-[12.5px] font-dm text-[var(--panel-tinta-media)]"><ChipEstado tono={tono}>Disponibilidad</ChipEstado>{texto}</p>;
 }
 
-function Orden({ o }: { o: OrdenFila }) {
+function Orden({ o, dominioEntrante }: { o: OrdenFila; dominioEntrante: string | null }) {
   const router = useRouter();
   const [msj, setMsj] = useState<{ t: string; error?: boolean } | null>(null);
   const [ocupado, setOcupado] = useState(false);
@@ -143,6 +146,18 @@ function Orden({ o }: { o: OrdenFila }) {
     setOcupado(false);
     if (!r?.ok) { playError(); setMsj({ t: j?.error || "No se pudo", error: true }); return; }
     playSuccess(); setMsj({ t: ok }); setArchivo(null); setConfirmar(null); router.refresh();
+  }
+
+  /**
+   * Copia la orden para el marcador y abre «Adquirir Boleto» de la agencia.
+   * La pestaña se abre DENTRO del clic (si se abre después de esperar al
+   * portapapeles, Chrome la bloquea como ventana emergente).
+   */
+  function llenarEnLasPozas() {
+    window.open(URL_AGENCIA_LAS_POZAS, "_blank", "noopener");
+    navigator.clipboard.writeText(JSON.stringify(datosParaLasPozas(o, dominioEntrante)))
+      .then(() => setMsj({ t: "Copiado. En la pestaña de Las Pozas presiona tu marcador «Llenar Las Pozas»." }))
+      .catch(() => setMsj({ t: "No pude copiar los datos: usa «Copiar datos» y llénalo a mano.", error: true }));
   }
 
   function subir() {
@@ -185,7 +200,7 @@ function Orden({ o }: { o: OrdenFila }) {
       <div className="mt-3 flex flex-wrap gap-1.5">
         {["pagado", "comprado_en_las_pozas"].includes(estado) && (
           <>
-            <a href={POZAS_ACCESO.reservaUrl} target="_blank" rel="noopener noreferrer" className={`${botonSecundario} min-h-[36px] px-3`}><ExternalLink className="h-4 w-4" aria-hidden="true" />Abrir Las Pozas</a>
+            <button type="button" onClick={llenarEnLasPozas} className={`${botonPrimario} min-h-[36px] px-3`}><Wand2 className="h-4 w-4" aria-hidden="true" />Llenar en Las Pozas</button>
             <button type="button" onClick={() => navigator.clipboard.writeText(datosParaCopiar(o)).then(() => setMsj({ t: "Datos copiados" }))} className={`${botonSecundario} min-h-[36px] px-3`}><Copy className="h-4 w-4" aria-hidden="true" />Copiar datos</button>
           </>
         )}
@@ -273,13 +288,16 @@ function CalendarioManual({ inicial }: { inicial: ConfigManual }) {
         Al cupo se le restan solas las órdenes ya vendidas.
       </p>
       <div className="panel-card grid gap-3 p-4 sm:grid-cols-3">
-        <label className={`${etiquetaCls} sm:col-span-2`}>Horarios (HH:MM, separados por coma)
-          <input value={horariosTxt} onChange={(e) => setHorariosTxt(e.target.value)} className={`${inputCls} mt-1 normal-case tracking-normal`} />
-        </label>
+        {/* 11 dic 2026: solo los horarios de la plataforma de agencias; ya no se escriben. */}
+        <div className={`${etiquetaCls} sm:col-span-2`}>Horarios a la venta (los de agencia)
+          <p className="mt-1 font-dm text-[13px] normal-case tracking-normal text-[var(--panel-tinta)]">
+            8:00 (solo sábado y domingo) · 11:30 · 13:00 · 14:00
+          </p>
+        </div>
         <label className={etiquetaCls}>Cupo por horario
           <input type="number" min={0} value={cfg.cupoPorHorario} onChange={(e) => setCfg({ ...cfg, cupoPorHorario: Math.max(0, Number(e.target.value) || 0) })} className={`${inputCls} mt-1`} />
         </label>
-        <div className="sm:col-span-3"><button type="button" disabled={guardando} onClick={() => guardar(conHorarios())} className={botonPrimario}>Guardar horarios y cupo</button></div>
+        <div className="sm:col-span-3"><button type="button" disabled={guardando} onClick={() => guardar(conHorarios())} className={botonPrimario}>Guardar cupo</button></div>
       </div>
 
       <div className="panel-card p-4">
@@ -323,5 +341,39 @@ function CalendarioManual({ inicial }: { inicial: ConfigManual }) {
       </div>
       {msj && <p role="status" className={`text-[13px] font-dm ${msj.error ? "text-[var(--panel-problema)]" : "text-[var(--panel-bien)]"}`}>{msj.t}</p>}
     </div>
+  );
+}
+
+/**
+ * El marcador se instala UNA vez: se arrastra a la barra de marcadores de
+ * Chrome. React no deja poner `javascript:` en `href` desde JSX, por eso se
+ * pone con `setAttribute` al montar.
+ */
+function InstalarMarcador({ automatico }: { automatico: boolean }) {
+  const ref = useRef<HTMLAnchorElement>(null);
+  useEffect(() => { ref.current?.setAttribute("href", MARCADOR_LAS_POZAS); }, []);
+  return (
+    <details className="panel-card mb-4 p-4">
+      <summary className="cursor-pointer text-[13.5px] font-dm font-medium text-[var(--panel-tinta)]">
+        Comprar en Las Pozas en 30 segundos · instalar el botón (una sola vez)
+      </summary>
+      <ol className="mt-3 list-decimal space-y-1.5 pl-5 text-[13px] font-dm text-[var(--panel-tinta)]">
+        <li>En Chrome, muestra la barra de marcadores: <strong>Cmd + Shift + B</strong>.</li>
+        <li>
+          Arrastra este botón a la barra:{" "}
+          <a ref={ref} onClick={(e) => e.preventDefault()} draggable className={`${botonSecundario} ml-1 inline-flex min-h-[32px] cursor-grab px-3`}>
+            <Bookmark className="h-4 w-4" aria-hidden="true" />Llenar Las Pozas
+          </a>
+        </li>
+        <li>En cada orden pagada presiona <strong>Llenar en Las Pozas</strong>: se copian los datos y se abre la página de la agencia.</li>
+        <li>Ahí presiona el marcador <strong>Llenar Las Pozas</strong>. Llena fecha, horario, personas y nombre y presiona <strong>Continuar</strong> (si algo no cuadra, se detiene y te dice qué revisar).</li>
+        <li>Paga con tu tarjeta (tienes 15 min). {automatico
+          ? "Listo: cuando Las Pozas mande el comprobante, se guarda aquí y le llega solo al cliente. A ti te llega copia."
+          : "Cuando llegue el comprobante, súbelo aquí con «Subir y marcar comprado» y presiona «Enviar al cliente»."}</li>
+      </ol>
+      <p className="mt-2 text-[12px] font-dm text-[var(--panel-tinta-media)]">
+        {automatico ? "Cada orden usa su propia dirección de correo en Las Pozas." : "El comprobante llega a hola@huasteca-potosina.com."} El botón nunca paga solo: el último clic siempre es tuyo.
+      </p>
+    </details>
   );
 }

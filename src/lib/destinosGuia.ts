@@ -639,14 +639,14 @@ export const GUIA_DESTINO: Record<string, GuiaDestino> = {
   "las-pozas-jardin-surrealista": {
     revisado: REVISADO,
     respuestaRapida:
-      `Las Pozas es el jardín surrealista que el poeta inglés Edward James construyó en la selva de Xilitla: esculturas de concreto entre cascadas y pozas. La entrada cuesta $${POZAS_ACCESO.adulto} por adulto más $${POZAS_ACCESO.guiaEspanol} de guía obligatoria, y el recorrido guiado dura una hora y media. Abre de miércoles a lunes (cierra martes). No hay venta en línea: reservas tu turno gratis y pagas en taquilla. No se nada en las pozas.`,
+      `Las Pozas es el jardín surrealista que el poeta inglés Edward James construyó en la selva de Xilitla: esculturas de concreto entre cascadas y pozas. La entrada cuesta $${POZAS_ACCESO.adulto} por adulto más $${POZAS_ACCESO.guiaEspanol} de guía obligatoria, y el recorrido guiado dura una hora y media. Abre de miércoles a lunes (cierra martes). Reservas tu turno gratis y pagas en taquilla, o compras los boletos en línea con nosotros como distribuidor oficial. No se nada en las pozas.`,
     costos: [
       { concepto: "Adulto", monto: `$${POZAS_ACCESO.adulto}` },
       { concepto: "Niños de 6 a 12 y mayores de 65", monto: `$${POZAS_ACCESO.reducida}` },
       { concepto: "Menores de 6", monto: "Gratis" },
       { concepto: "Guía obligatoria (español)", monto: `$${POZAS_ACCESO.guiaEspanol} por persona` },
     ],
-    pago: "Taquilla en efectivo o tarjeta. Reserva tu turno sin costo en boletos.laspozasxilitla.org.mx (hasta 60 días antes).",
+    pago: "Taquilla en efectivo o tarjeta, reservando tu turno sin costo en boletos.laspozasxilitla.org.mx (hasta 60 días antes), o en línea con nosotros como distribuidor oficial: /boletos-jardin-edward-james (+$40 por boleto).",
     porTuCuenta: {
       costo: `$${POZAS_ACCESO.adulto + POZAS_ACCESO.guiaEspanol} por adulto`,
       tiempo: "~1 h 30 min de Valles y 1.5 h de recorrido",
@@ -679,7 +679,7 @@ export const GUIA_DESTINO: Record<string, GuiaDestino> = {
     responsable: ["Sin comida, bebida (solo agua), mascotas, drones, tripiés ni selfie stick", "No toques ni pongas objetos en las esculturas"],
     faqs: [
       { pregunta: "¿Cuánto cuesta entrar a Las Pozas de Xilitla?", respuesta: `$${POZAS_ACCESO.adulto} MXN por adulto y $${POZAS_ACCESO.reducida} para niños de 6 a 12 y mayores de 65; los menores de 6 no pagan. Aparte se paga la guía obligatoria: $${POZAS_ACCESO.guiaEspanol} por persona.` },
-      { pregunta: "¿Se compran los boletos en línea?", respuesta: "No. Reservas tu turno sin costo en el sistema oficial (boletos.laspozasxilitla.org.mx, hasta 60 días antes) y pagas en la taquilla el día de tu visita, en efectivo o con tarjeta." },
+      { pregunta: "¿Se compran los boletos en línea?", respuesta: "Sí: los vendemos en línea en este sitio como distribuidor oficial, al precio oficial más $40 de servicio por boleto, y los recoges en la taquilla de pre-reservas (huasteca-potosina.com/boletos-jardin-edward-james). También puedes reservar tu turno sin costo en el sistema oficial (boletos.laspozasxilitla.org.mx, hasta 60 días antes) y pagar en la taquilla el día de tu visita, en efectivo o con tarjeta." },
       { pregunta: "¿Qué días abre Las Pozas?", respuesta: `De miércoles a lunes, de ${POZAS_ACCESO.abre} a ${POZAS_ACCESO.cierra}, con último acceso a las ${POZAS_ACCESO.ultimoAcceso}. Cierra los martes.` },
       { pregunta: "¿Cuánto dura el recorrido?", respuesta: "El recorrido guiado oficial dura cerca de hora y media, en grupos de hasta 25 personas." },
       { pregunta: "¿Se puede nadar en Las Pozas?", respuesta: "No: el reglamento prohíbe nadar en las pozas y en el río La Conchita, entrar en traje de baño y con comida o bebida (solo agua)." },

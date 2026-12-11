@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { TarjetaBoletosPozas, boletosPozasEnBlog } from "@/components/jardin/TarjetaBoletosPozas";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { getPostEn, listPostsEn, urlBlogEn, type PostEn } from "@/lib/blogEn";
@@ -116,6 +117,8 @@ export default function BlogPostEnPage({ params }: { params: { slug: string } })
   const actualizado = new Date(post.dateModified).getTime() - new Date(post.datePublished).getTime() > 86_400_000;
   const palabras = post.contentHtml.replace(/<[^>]+>/g, " ").split(/\s+/).filter(Boolean).length;
   const d = destinoDeBlog(post.slugEs);
+  // Boletos de Las Pozas (9 dic 2026): arriba en el artículo de boletos, al final del texto en los demás que hablan del jardín.
+  const boletosPozas = boletosPozasEnBlog(`${post.slug} ${post.slugEs}`, post.contentHtml) ? (/tickets|boletos/.test(post.slug) ? "arriba" : "abajo") : null;
   const lugar = d && !d.comparativa ? DESTINOS_DB.find((x) => x.slug === d.destino) : undefined;
 
   const schema = {
@@ -230,8 +233,10 @@ export default function BlogPostEnPage({ params }: { params: { slug: string } })
               )}
               {/* WhatsApp por temporada, con la demanda REAL del recorrido (19 nov 2026). */}
               <AvisoTemporadaBlog titulo={post.title} tour={tours[0]} idioma="en" />
+              {boletosPozas === "arriba" && <TarjetaBoletosPozas origen={`blog-en-${post.slug}`} locale="en" className="mb-10" />}
               {tours[0] && <TarjetaTourEn tour={tours[0]} className="mb-10 lg:hidden" />}
               <div className={PROSE_ARTICULO} dangerouslySetInnerHTML={{ __html: post.contentHtml }} />
+              {boletosPozas === "abajo" && <TarjetaBoletosPozas origen={`blog-en-${post.slug}`} locale="en" className="my-10" />}
               <PreguntaWhatsappBlog
                 titulo={post.title}
                 lugar={lugar ? lugarEnFraseEn(localizeDestino(lugar, "en").nombre) : "the Huasteca Potosina"}

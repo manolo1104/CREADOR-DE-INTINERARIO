@@ -10,7 +10,7 @@
  * Martes siempre cerrado y ventana de 60 días, como el jardín.
  */
 import { CUPO_MANUAL_POR_DEFECTO, DIAS_VENTANA, HORARIOS_BASE } from "../config";
-import { ahoraEnMexico, esFechaValida, esHoraValida, esMartes } from "../reglas";
+import { ahoraEnMexico, esFechaValida, esHoraValida, esMartes, horariosDeAgencia } from "../reglas";
 import type { AvailabilityProvider, HorarioJardin } from "./tipos";
 
 export const CLAVE_MANUAL = "jardin:disponibilidad-manual";
@@ -53,8 +53,11 @@ export function normalizarManual(raw: unknown): ConfigManual {
       if (esFechaValida(f) && esHoraValida(h ?? "") && Number.isInteger(v) && (v as number) >= 0) cupos[k] = v as number;
     }
   }
+  // 11 dic 2026: los horarios ya no se eligen; son siempre los de agencia
+  // (`HORARIOS_AGENCIA`). Lo guardado de antes (los 10 del público) se ignora.
+  void horas;
   return {
-    horarios: horas.length ? Array.from(new Set(horas)).sort() : MANUAL_VACIO.horarios,
+    horarios: MANUAL_VACIO.horarios,
     cupoPorHorario: enteroNoNeg(r.cupoPorHorario, CUPO_MANUAL_POR_DEFECTO),
     fechasCerradas: Array.from(new Set(cerradas)).sort(),
     horariosCerrados: hc,
@@ -81,7 +84,8 @@ export function fechasManual(cfg: ConfigManual, ahora: Date = new Date()): strin
 export function horariosManual(cfg: ConfigManual, fecha: string): HorarioJardin[] {
   if (!esFechaValida(fecha) || esMartes(fecha) || cfg.fechasCerradas.includes(fecha)) return [];
   const cerrados = cfg.horariosCerrados[fecha] ?? [];
-  return cfg.horarios
+  // Siempre los de agencia de ese día (8:00 solo sábado y domingo).
+  return horariosDeAgencia(fecha)
     .filter((h) => !cerrados.includes(h))
     .map((hora) => ({ hora, cupo: cfg.cupos[`${fecha} ${hora}`] ?? cfg.cupoPorHorario }));
 }

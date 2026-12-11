@@ -449,9 +449,10 @@ const POZAS_SISTEMA = `<a href="${PA.reservaUrl}" rel="noopener nofollow" target
 const POZAS_COMO =
   `reservas tu turno sin costo en el ${POZAS_SISTEMA} (hasta ${PA.reservaHastaDias} días antes) ` +
   "y pagas en la taquilla del jardín el día de tu visita, en efectivo o con tarjeta.";
-const POZAS_RESERVA = `Por ahora no hay venta en línea: ${POZAS_COMO}`;
+const POZAS_ONLINE = `Si prefieres llegar con el boleto pagado, <a href="${RUTA_JARDIN}">cómpralo en línea</a> con nosotros, distribuidor oficial (precio oficial más $${CARGO_SERVICIO_POR_BOLETO} de servicio por boleto).`;
+const POZAS_RESERVA = `${POZAS_COMO.charAt(0).toUpperCase()}${POZAS_COMO.slice(1)} ${POZAS_ONLINE}`;
 /** La misma, para seguir a una etiqueta con dos puntos («Reserva tu turno:»). */
-const POZAS_RESERVA_SIGUE = `por ahora no hay venta en línea, así que ${POZAS_COMO}`;
+const POZAS_RESERVA_SIGUE = `${POZAS_COMO} ${POZAS_ONLINE}`;
 const POZAS_PRECIOS =
   `La entrada cuesta $${PA.adulto} por adulto y $${PA.reducida} para niños de 6 a 12 años y mayores de 65; los menores de 6 no pagan.`;
 const POZAS_GUIA = `La guía es obligatoria: $${PA.guiaEspanol} por persona en español y $${PA.guiaOtroIdioma} en otro idioma.`;
@@ -465,9 +466,9 @@ const POZAS_CON_NOSOTROS =
   `¿Prefieres llegar con el boleto pagado? Somos distribuidor oficial: <a href="${RUTA_JARDIN}">compra tus boletos en línea</a> ` +
   `al precio oficial más $${CARGO_SERVICIO_POR_BOLETO} de servicio por boleto y los recoges en la taquilla de pre-reservas.`;
 /** El párrafo entero, donde el artículo tenía su bloque de precio y boletos. */
-const POZAS_PARRAFO = [POZAS_RESERVA, POZAS_PRECIOS, POZAS_GUIA, POZAS_HORARIO, POZAS_PUNTUAL, POZAS_170, POZAS_CON_NOSOTROS].join(" ");
+const POZAS_PARRAFO = [POZAS_RESERVA, POZAS_PRECIOS, POZAS_GUIA, POZAS_HORARIO, POZAS_PUNTUAL, POZAS_170].join(" ");
 /** Dónde se paga, para las menciones de paso. */
-const POZAS_SE_PAGA = "se paga en la taquilla del jardín el día de la visita, después de reservar el turno sin costo en el sistema oficial";
+const POZAS_SE_PAGA = `se paga en la taquilla del jardín el día de la visita, después de reservar el turno sin costo en el sistema oficial, o <a href="${RUTA_JARDIN}">se compra en línea con nosotros</a>`;
 const POZAS_NO_NADAR = "Las pozas del jardín son para verse: el reglamento prohíbe nadar y entrar con traje de baño.";
 // Antes salía de la ficha de Xilitla («adultos mayores con INAPAM»); el
 // jardín dice «adultos mayores (65+)», y la credencial INAPAM se da desde los 60.
@@ -2107,7 +2108,7 @@ const BLOG_SEO: Record<string, BlogSeoOverride> = {
           "<p>No. Los <strong>boletos las pozas</strong> se adquieren únicamente en línea a través del sitio oficial del jardín o de forma presencial en el Museo de Leonora Carrington en Xilitla. No existe taquilla física en la entrada del jardín en <strong>2026</strong>.</p>",
         to:
           `<p>Se pagan ahí, en la taquilla de la entrada del jardín, el día de tu visita, en efectivo o con tarjeta, pero antes hay que reservar el turno, sin costo, en el sistema oficial (hasta ${PA.reservaHastaDias} días antes). ` +
-          `Por ahora no hay venta en línea. ${POZAS_PUNTUAL}</p>`,
+          `${POZAS_ONLINE} ${POZAS_PUNTUAL}</p>`,
       },
       {
         from:
@@ -2663,7 +2664,7 @@ const BLOG_SEO: Record<string, BlogSeoOverride> = {
         // Va dentro del FAQPage.
         from:
           "La entrada cuesta <strong>$180 MXN</strong> en taquilla y <strong>$170 MXN</strong> comprada en línea para adultos. Niños de <strong>6 a 12 años</strong> y adultos mayores con INAPAM pagan <strong>$115–$120 MXN</strong>.",
-        to: `La entrada cuesta <strong>$${PA.adulto} MXN</strong> para adultos y ${POZAS_SE_PAGA}; por ahora no hay venta en línea. Niños de <strong>6 a 12 años</strong> y adultos de 65 o más pagan <strong>$${PA.reducida} MXN</strong>.`,
+        to: `La entrada cuesta <strong>$${PA.adulto} MXN</strong> para adultos y ${POZAS_SE_PAGA}. Niños de <strong>6 a 12 años</strong> y adultos de 65 o más pagan <strong>$${PA.reducida} MXN</strong>.`,
       },
       alDia("mayo de 2026", HOY_POZAS),
     ],
@@ -2718,7 +2719,7 @@ const BLOG_SEO: Record<string, BlogSeoOverride> = {
         // Va dentro del FAQPage.
         from:
           "La entrada al Jardín Surrealista cuesta <strong>$170 MXN para adultos y $115 MXN para niños de 6 a 12 años</strong> comprando en línea en 2026. En taquilla sube a $180 y $120 respectivamente. Menores de 6 años entran gratis.",
-        to: `La entrada al Jardín Surrealista cuesta <strong>$${PA.adulto} MXN para adultos y $${PA.reducida} MXN para niños de 6 a 12 años</strong> y mayores de 65 en 2026, y ${POZAS_SE_PAGA}; por ahora no hay venta en línea. Menores de 6 años entran gratis.`,
+        to: `La entrada al Jardín Surrealista cuesta <strong>$${PA.adulto} MXN para adultos y $${PA.reducida} MXN para niños de 6 a 12 años</strong> y mayores de 65 en 2026, y ${POZAS_SE_PAGA}. Menores de 6 años entran gratis.`,
       },
       alDia("julio de 2026", HOY_POZAS),
     ],
@@ -2754,7 +2755,7 @@ const BLOG_SEO: Record<string, BlogSeoOverride> = {
       },
       {
         from: "</a> cuesta <strong>$170 MXN</strong> en línea y <strong>$180 MXN</strong> en taquilla, pero ese es solo el primer renglón",
-        to: `</a> cuesta <strong>$${PA.adulto} MXN</strong> por adulto, que se pagan en la taquilla del jardín (por ahora no hay venta en línea), pero ese es solo el primer renglón`,
+        to: `</a> cuesta <strong>$${PA.adulto} MXN</strong> por adulto, que se pagan en la taquilla del jardín (o <a href="${RUTA_JARDIN}">en línea con nosotros</a>), pero ese es solo el primer renglón`,
       },
       {
         // La guía la explica el párrafo siguiente.
@@ -2778,7 +2779,7 @@ const BLOG_SEO: Record<string, BlogSeoOverride> = {
           "La entrada a Las Pozas cuesta <strong>$170 MXN</strong> por adulto comprando en línea y <strong>$180 MXN</strong> en taquilla. Niños de 6 a 12 años pagan <strong>$115 MXN</strong> en línea o <strong>$120 MXN</strong> en taquilla. Menores de 6 años entran gratis.",
         to:
           `La entrada a Las Pozas cuesta <strong>$${PA.adulto} MXN</strong> por adulto y <strong>$${PA.reducida} MXN</strong> para niños de 6 a 12 años y mayores de 65; los menores de 6 años entran gratis. ` +
-          `${mayusculaInicial(POZAS_SE_PAGA)}: por ahora no hay venta en línea.`,
+          `${mayusculaInicial(POZAS_SE_PAGA)}.`,
       },
       {
         from: "Las Pozas acepta pago con tarjeta para boletos comprados en línea, pero una vez en el pueblo",
@@ -2871,7 +2872,7 @@ const BLOG_SEO: Record<string, BlogSeoOverride> = {
       {
         from:
           "llega el primer turno de apertura a las <strong>9:00 a.m.</strong> y compra tu boleto en línea con al menos dos días de anticipación.",
-        to: `toma el primer turno, a las <strong>${horaAmPm(PA.abre)}</strong>, y resérvalo sin costo en el sistema oficial con al menos dos días de anticipación; la entrada se paga en la taquilla ese mismo día.`,
+        to: `toma el primer turno, a las <strong>${horaAmPm(PA.abre)}</strong>, y resérvalo sin costo en el sistema oficial con al menos dos días de anticipación; la entrada se paga en la taquilla ese mismo día, o <a href="${RUTA_JARDIN}">cómprala en línea</a> y llega con el boleto pagado.`,
       },
       {
         from:
@@ -2887,7 +2888,7 @@ const BLOG_SEO: Record<string, BlogSeoOverride> = {
         // Va dentro del FAQPage.
         from:
           "La entrada en taquilla cuesta <strong>$180 MXN adultos</strong> y <strong>$120 MXN niños</strong> (6–12 años). Comprando en línea el precio baja a <strong>$170 MXN</strong> y <strong>$115 MXN</strong>.",
-        to: `La entrada cuesta <strong>$${PA.adulto} MXN adultos</strong> y <strong>$${PA.reducida} MXN niños</strong> (6–12 años) y mayores de 65, y ${POZAS_SE_PAGA}: por ahora no hay venta en línea.`,
+        to: `La entrada cuesta <strong>$${PA.adulto} MXN adultos</strong> y <strong>$${PA.reducida} MXN niños</strong> (6–12 años) y mayores de 65, y ${POZAS_SE_PAGA}.`,
       },
       alDia("septiembre de 2026", HOY_F3),
     ],
@@ -3020,7 +3021,7 @@ const BLOG_SEO: Record<string, BlogSeoOverride> = {
           "La entrada cuesta <strong>$170 pesos por adulto</strong> y <strong>$115 pesos</strong> para niños de 6 a 12 años y personas con credencial INAPAM. Los residentes de Xilitla entran sin costo presentando INE. No se venden boletos en línea; el pago es exclusivamente en taquilla física el día de la visita.",
         to:
           `La entrada cuesta <strong>$${PA.adulto} pesos por adulto</strong> y <strong>$${PA.reducida} pesos</strong> para niños de 6 a 12 años y mayores de 65. Los residentes de Xilitla entran sin costo presentando su INE con domicilio en el municipio. ` +
-          "No hay venta en línea: reservas tu turno sin costo en el sistema oficial y pagas en la taquilla del jardín el día de la visita, en efectivo o con tarjeta.",
+          `Puedes reservar tu turno sin costo en el sistema oficial y pagar en la taquilla del jardín el día de la visita, en efectivo o con tarjeta, o comprar los boletos en línea en este sitio, distribuidor oficial (precio oficial más $${CARGO_SERVICIO_POR_BOLETO} de servicio por boleto).`,
       },
       {
         from: "Los espacios del centro histórico y Las Pozas son accesibles para niños mayores de 6 años.",
@@ -3088,7 +3089,7 @@ const BLOG_SEO: Record<string, BlogSeoOverride> = {
         from:
           "La entrada cuesta <strong>$170 MXN</strong> adulto por web o <strong>$180 MXN</strong> en taquilla. Se añade guía obligatorio de <strong>$30 MXN</strong> en español. Niños de 6 a 12 años y adultos mayores pagan <strong>$115 MXN</strong> web o <strong>$120 MXN</strong> taquilla.",
         to:
-          `La entrada cuesta <strong>$${PA.adulto} MXN</strong> por adulto y ${POZAS_SE_PAGA}; por ahora no hay venta en línea. ` +
+          `La entrada cuesta <strong>$${PA.adulto} MXN</strong> por adulto y ${POZAS_SE_PAGA}. ` +
           `Se añade guía obligatorio de <strong>$${PA.guiaEspanol} MXN</strong> en español. Niños de 6 a 12 años y mayores de 65 pagan <strong>$${PA.reducida} MXN</strong>.`,
       },
       alDia("mayo de 2026", HOY_POZAS),

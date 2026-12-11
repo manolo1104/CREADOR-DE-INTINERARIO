@@ -111,11 +111,12 @@ export default function BoletosJardinPage() {
       { q: "Can I buy Las Pozas tickets online?", a: "Yes. On this page you pick your day and time slot, pay by card and receive a voucher by email. With that voucher you pick up your tickets at the garden." },
       { q: "How do I get my tickets?", a: "After paying we email your voucher to the address you enter. On the day of your visit, show it with a photo ID at the pre-booking ticket office at the garden entrance and you get your printed tickets." },
       { q: "What days and hours is Las Pozas open?", a: `Wednesday to Monday, ${POZAS_ACCESO.abre} to ${POZAS_ACCESO.cierra}, with last entry at ${POZAS_ACCESO.ultimoAcceso}. It closes on Tuesdays, except some holiday Tuesdays: if a date shows up in the calendar, it is open.` },
+      { q: "What time slots can I book?", a: "Four: 8:00 a.m. (Saturdays and Sundays only), 11:30 a.m., 1:00 p.m. and 2:00 p.m. The garden organizes its guided groups by these times, so please be on time." },
       { q: "How far in advance can I buy?", a: `Up to ${DIAS_VENTANA} days ahead, and also on the same day while the time slot still has places. Weekends and holidays sell out first, so book early for those dates.` },
       { q: "Is the guide included in the ticket?", a: `No. The visit is guided and the guide is mandatory; it is paid at the garden: ${$(GUIA_EN_TAQUILLA)} MXN per person in Spanish or ${$(GUIA_EN_TAQUILLA_OTRO_IDIOMA)} MXN in English. English guides are only available at some time slots; choose English before picking your time and you will only see those.` },
       { q: "Can I cancel or change my date?", a: "No. There are no cancellations, refunds, or date or time changes. The only exception: if we can't confirm your time slot, we refund 100% to your card." },
       { q: "What happens if I arrive late?", a: `Arrive at least ${POZAS_ACCESO.llegarAntesMin} minutes before your time slot. Late arrivals lose their slot and there is no refund.` },
-      { q: "How long does the visit take?", a: "The guided tour of the garden takes about an hour and a half, in groups of up to 25 people. The quietest time to enter is between 9:00 and 11:00." },
+      { q: "How long does the visit take?", a: "The guided tour of the garden takes about an hour and a half, in groups of up to 25 people. The quietest slot is the first one: 8:00 a.m. on weekends, 11:30 a.m. on weekdays." },
       { q: "How many tickets can I buy at once?", a: `Up to ${MAX_BOLETOS} tickets per purchase, counting children under 6. For larger groups, message us on WhatsApp.` },
     ]
     : [
@@ -123,11 +124,12 @@ export default function BoletosJardinPage() {
       { q: "¿Puedo comprar los boletos de Las Pozas en línea?", a: "Sí. En esta página eliges día y horario, pagas con tarjeta y recibes tu comprobante por correo. Con ese comprobante recoges tus boletos en el jardín." },
       { q: "¿Cómo recibo mis boletos?", a: "Después de pagar te mandamos tu comprobante al correo que nos dejes. El día de tu visita lo presentas con una identificación en la taquilla de pre-reservas, a la entrada del jardín, y ahí te entregan tus boletos impresos." },
       { q: "¿Qué días y a qué hora abre Las Pozas?", a: `De miércoles a lunes, de ${POZAS_ACCESO.abre} a ${POZAS_ACCESO.cierra}, con último acceso a las ${POZAS_ACCESO.ultimoAcceso}. Cierra los martes, salvo algunos martes de temporada: si la fecha aparece en el calendario, ese día abre.` },
+      { q: "¿Qué horarios puedo comprar?", a: "Cuatro: 8:00 am (solo sábado y domingo), 11:30 am, 1:00 pm y 2:00 pm. El jardín organiza sus grupos con guía por estos horarios, así que llega puntual." },
       { q: "¿Con cuánta anticipación puedo comprar?", a: `Hasta ${DIAS_VENTANA} días antes, y también el mismo día mientras el horario tenga lugares. Fines de semana, puentes y vacaciones se llenan primero: para esas fechas compra con tiempo.` },
       { q: "¿La guía está incluida en el boleto?", a: `No. La visita es guiada y la guía es obligatoria; se paga en el jardín: ${$(GUIA_EN_TAQUILLA)} por persona en español o ${$(GUIA_EN_TAQUILLA_OTRO_IDIOMA)} en inglés. La guía en inglés solo sale en algunos horarios; si la eliges antes de escoger la hora, verás solo esos.` },
       { q: "¿Puedo cancelar o cambiar la fecha?", a: "No. No hay cancelaciones, reembolsos ni cambios de fecha u horario. La única excepción: si no podemos confirmar tu horario, te devolvemos el 100 % a tu tarjeta." },
       { q: "¿Qué pasa si llego tarde?", a: `Llega al menos ${POZAS_ACCESO.llegarAntesMin} minutos antes de tu horario. Quien llega tarde pierde su turno y no hay reembolso.` },
-      { q: "¿Cuánto dura la visita a Las Pozas?", a: "El recorrido guiado del jardín dura cerca de hora y media, en grupos de hasta 25 personas. La hora más tranquila para entrar es entre 9:00 y 11:00." },
+      { q: "¿Cuánto dura la visita a Las Pozas?", a: "El recorrido guiado del jardín dura cerca de hora y media, en grupos de hasta 25 personas. El horario más tranquilo es el primero: 8:00 los sábados y domingos, 11:30 entre semana." },
       { q: "¿Cuántos boletos puedo comprar a la vez?", a: `Hasta ${MAX_BOLETOS} boletos por compra, contando a los menores de 6. Para grupos más grandes, escríbenos por WhatsApp.` },
     ];
 
@@ -135,13 +137,13 @@ export default function BoletosJardinPage() {
   const jardin = en
     ? [
       { Icon: Footprints, t: "A guided walk of about 1.5 hours", d: "Stairs to nowhere, concrete arches and natural pools, with a garden guide in groups of up to 25." },
-      { Icon: Sunrise, t: "Best between 9:00 and 11:00", d: "Fewer people and softer light for photos. November to March is the most comfortable season." },
+      { Icon: Sunrise, t: "Best early", d: "8:00 a.m. on weekends or 11:30 a.m. on weekdays: fewer people and softer light for photos. November to March is the most comfortable season." },
       { Icon: MapPin, t: "In Xilitla, San Luis Potosí", d: "About 1 h 30 min by car from Ciudad Valles. You pick up your tickets at the garden entrance." },
       { Icon: BadgeCheck, t: "What to bring", d: "Non-slip shoes (the paths are wet stone) and biodegradable insect repellent." },
     ]
     : [
       { Icon: Footprints, t: "Recorrido guiado de hora y media", d: "Escaleras que no llevan a ningún lado, arcos de concreto y pozas naturales, con guía del jardín en grupos de hasta 25." },
-      { Icon: Sunrise, t: "Mejor entre 9:00 y 11:00", d: "Hay menos gente y mejor luz para fotos. De noviembre a marzo es la temporada más cómoda." },
+      { Icon: Sunrise, t: "Mejor temprano", d: "A las 8:00 en fin de semana o a las 11:30 entre semana: hay menos gente y mejor luz para fotos. De noviembre a marzo es la temporada más cómoda." },
       { Icon: MapPin, t: "En Xilitla, San Luis Potosí", d: "A 1 h 30 min en auto desde Ciudad Valles. Tus boletos los recoges en la entrada del jardín." },
       { Icon: BadgeCheck, t: "Qué llevar", d: "Calzado antiderrapante (los caminos son de piedra mojada) y repelente biodegradable." },
     ];
@@ -234,13 +236,13 @@ export default function BoletosJardinPage() {
     ? [
       { Icon: Star, t: `${GOOGLE_RATING} on Google`, d: `${GOOGLE_RESENAS} reviews`, href: GOOGLE_PERFIL_URL },
       { Icon: CreditCard, t: "Secure payment", d: "Card, via Stripe" },
-      { Icon: Ticket, t: "Live availability", d: "By time slot" },
+      { Icon: Ticket, t: "Confirmed time slot", d: "Or a 100% refund" },
       { Icon: MessageCircle, t: "WhatsApp help", d: "From Xilitla", href: waLink("Hi! I have a question about Las Pozas tickets") },
     ]
     : [
       { Icon: Star, t: `${GOOGLE_RATING} en Google`, d: `${GOOGLE_RESENAS} reseñas`, href: GOOGLE_PERFIL_URL },
       { Icon: CreditCard, t: "Pago seguro", d: "Tarjeta, vía Stripe" },
-      { Icon: Ticket, t: "Cupo en tiempo real", d: "Por horario" },
+      { Icon: Ticket, t: "Horario confirmado", d: "O te devolvemos el 100 %" },
       { Icon: MessageCircle, t: "Ayuda por WhatsApp", d: "Desde Xilitla", href: waLink("Hola, tengo una duda sobre los boletos de Las Pozas") },
     ];
 

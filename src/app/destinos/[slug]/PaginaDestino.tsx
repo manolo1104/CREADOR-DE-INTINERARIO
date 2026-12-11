@@ -24,6 +24,7 @@ import { BlogNewsletterInline } from "@/components/BlogNewsletterInline";
 import { PageViewTracker } from "@/components/PageViewTracker";
 import { TrackedLink } from "@/components/TrackedLink";
 import { TarjetaViajeCdmx } from "@/components/viajeCdmx/TarjetaViajeCdmx";
+import { TarjetaBoletosPozas } from "@/components/jardin/TarjetaBoletosPozas";
 import { AvatarResena } from "@/components/AvatarResena";
 import {
   narrativaDestino,
@@ -323,6 +324,12 @@ export function Pagina({ params, locale }: Props & { locale: Locale }) {
 
         {/* ── 1. RESPUESTA RÁPIDA + EL AGUA HOY ── */}
         <RespuestaRapida destino={destino} guia={guia} locale={locale} waMensaje={waCorreccion} />
+        {/* Boletos de Las Pozas (9 dic 2026): quien lee la ficha del jardín ya va a ir. */}
+        {destino.slug === "las-pozas-jardin-surrealista" && (
+          <div className="max-w-4xl mx-auto px-6 pb-12">
+            <TarjetaBoletosPozas origen={`destino-${destino.slug}${en ? "-en" : ""}`} locale={en ? "en" : "es"} />
+          </div>
+        )}
         {conAgua && (
           <div className="max-w-4xl mx-auto px-6 pb-12">
             <EstadoRioFicha en={en} destino={base.slug} />

@@ -6,7 +6,7 @@
  *   boletos 2×$180 + $120 = $480 · cargo 3×$40 = $120 · total $600.
  */
 import {
-  CARGO_SERVICIO_POR_BOLETO, DIA_CERRADO, DIAS_VENTANA, MAX_BOLETOS, PRECIOS_BOLETO,
+  CARGO_SERVICIO_POR_BOLETO, DIA_CERRADO, DIAS_VENTANA, HORARIOS_AGENCIA, HORARIO_SOLO_FIN_DE_SEMANA, MAX_BOLETOS, PRECIOS_BOLETO,
 } from "./config";
 
 export interface Cantidades {
@@ -89,6 +89,19 @@ export function esMartes(ymd: string): boolean {
   return diaDeSemana(ymd) === DIA_CERRADO;
 }
 
+/**
+ * Los horarios que se venden ese día: los de la plataforma de agencias
+ * (`HORARIOS_AGENCIA`); el de 8:00 solo sábado y domingo (11 dic 2026).
+ */
+export function horariosDeAgencia(ymd: string): string[] {
+  const finDeSemana = [0, 6].includes(diaDeSemana(ymd));
+  return HORARIOS_AGENCIA.filter((h) => finDeSemana || h !== HORARIO_SOLO_FIN_DE_SEMANA);
+}
+
+export function esHorarioDeAgencia(ymd: string, hora: string): boolean {
+  return horariosDeAgencia(ymd).includes(hora);
+}
+
 function diasEntre(desde: string, hasta: string): number {
   const a = desde.split("-").map(Number);
   const b = hasta.split("-").map(Number);
@@ -145,6 +158,7 @@ export function validarPedido(p: PedidoJardin, ahora: Date = new Date(), martesA
   if (esMartes(p.fecha) && !martesAbierto) return "El jardín cierra los martes.";
   if (!fechaVendible(p.fecha, ahora, martesAbierto)) return `Solo se venden boletos de hoy a ${DIAS_VENTANA} días.`;
   if (!esHoraValida(p.hora)) return "Elige un horario.";
+  if (!esHorarioDeAgencia(p.fecha, p.hora)) return "Ese horario no está a la venta. Elige otro.";
   if (horarioPasado(p.fecha, p.hora, ahora)) return "Ese horario ya pasó. Elige otro.";
   if (p.nombre.trim().length < 3) return "Escribe el nombre de quien recoge los boletos.";
   if (!EMAIL_RE.test(p.email.trim()) || p.email.length > 200) return "Revisa tu correo electrónico.";

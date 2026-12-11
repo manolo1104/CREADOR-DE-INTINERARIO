@@ -62,6 +62,7 @@ export default async function BoletosJardinPage({ searchParams }: { searchParams
       vista={vista}
       manual={manual}
       sync={{ ...sync, encendida: syncEncendida() }}
+      dominioEntrante={process.env.JARDIN_CORREO_ENTRANTE_DOMINIO?.trim() || null}
     />
   );
 }

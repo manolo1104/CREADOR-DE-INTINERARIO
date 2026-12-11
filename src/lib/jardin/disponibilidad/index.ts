@@ -11,7 +11,8 @@ import { escapeHtml } from "@/lib/escapeHtml";
 import { ALERTA_CADA_MS, syncEncendida } from "./ajustes";
 import { ConFallback, restarOcupados, tocaAlerta } from "./conFallback";
 import { LasPozasSync } from "./lasPozasSync";
-import { CLAVE_MANUAL, ManualAvailability, normalizarManual, type ConfigManual } from "./manual";
+import { CLAVE_MANUAL, ManualAvailability, horariosManual, normalizarManual, type ConfigManual } from "./manual";
+import { esHorarioDeAgencia } from "../reglas";
 import type { ErrorSync, HorarioJardin } from "./tipos";
 import { RUTA_JARDIN } from "../config";
 
@@ -85,8 +86,9 @@ async function alFallar(err: ErrorSync) {
           : "⚠️ No se pudo leer la disponibilidad de Las Pozas: boletos con calendario manual",
         htmlContent: `<p>La venta de boletos del jardín está usando el <b>calendario manual</b> del panel porque la lectura del sitio oficial falló.</p>
 <p><b>Motivo:</b> ${escapeHtml(err.message)}</p>
-${captcha ? "<p>Su sitio pidió un CAPTCHA o una verificación anti-bots. <b>No se evade</b>: pídele a Las Pozas un acceso o un feed de disponibilidad dentro del convenio.</p>" : ""}
-<p>Revisa el cupo en el panel: <a href="https://www.huasteca-potosina.com/admin/boletos-jardin?vista=calendario">Boletos Jardín → Calendario manual</a>. Este aviso se repite como mucho cada 6 horas.</p>
+${captcha ? "<p>El hosting de Las Pozas bloquea a nuestro servidor con su verificación anti-bots. <b>No se evade</b>: pídele a Las Pozas que ponga en lista blanca a «HuastecaPotosinaTours-Distribuidor/1.0» o un acceso a la disponibilidad dentro del convenio.</p>" : ""}
+<p><b>Mientras tanto la venta sigue:</b> cada compra pagada llega al panel; cómprala en el sistema oficial y manda el comprobante. Si ese horario ya está lleno, reembólsala al 100 % (lo dicen las políticas). La página le avisa al cliente que el horario se confirma después del pago.</p>
+<p>Revisa el cupo en el panel: <a href="https://www.huasteca-potosina.com/admin/boletos-jardin?vista=calendario">Boletos Jardín → Calendario manual</a>. Este aviso se repite como mucho una vez al día.</p>
 <p style="color:#888">Página afectada: ${RUTA_JARDIN}</p>`,
       }).catch((x) => logger.error("jardin_alerta_falla", { reason: x instanceof Error ? x.message : String(x) }));
     }
@@ -126,7 +128,16 @@ export async function fechasJardin() {
 }
 
 export async function horariosJardin(fecha: string, opciones: { fresco?: boolean } = {}) {
-  const r = await proveedor().horarios(fecha, opciones);
+  let r = await proveedor().horarios(fecha, opciones);
+  // Solo se venden los horarios de agencia (11 dic 2026). La lectura del sitio
+  // oficial es la del PÚBLICO: si de ahí no sale ninguno de agencia, manda el
+  // calendario manual (que ya solo trae esos).
+  if (r.fuente === "las-pozas") {
+    const deAgencia = r.valor.filter((h) => esHorarioDeAgencia(fecha, h.hora));
+    r = deAgencia.length
+      ? { ...r, valor: deAgencia }
+      : { fuente: "manual", valor: horariosManual(await leerManual(), fecha) };
+  }
   const ocupados = await ocupadosDe(fecha, r.fuente);
   return { ...r, valor: restarOcupados(r.valor, ocupados) as HorarioJardin[] };
 }

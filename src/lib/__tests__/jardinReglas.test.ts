@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { calcularTotal, esMartes, fechaVendible, guiaEnTaquilla, horarioPasado, horarioSirve, leerCantidades, nuevoFolio, validarPedido, type PedidoJardin } from "../jardin/reglas";
+import { calcularTotal, esHorarioDeAgencia, esMartes, horariosDeAgencia, fechaVendible, guiaEnTaquilla, horarioPasado, horarioSirve, leerCantidades, nuevoFolio, validarPedido, type PedidoJardin } from "../jardin/reglas";
 import { CARGO_SERVICIO_POR_BOLETO, GUIA_EN_TAQUILLA, GUIA_EN_TAQUILLA_OTRO_IDIOMA, MAX_BOLETOS, PRECIOS_BOLETO } from "../jardin/config";
 
 describe("guía en inglés", () => {
@@ -24,7 +24,7 @@ const AHORA = new Date("2026-11-27T18:00:00Z");
 
 const pedido = (p: Partial<PedidoJardin> = {}): PedidoJardin => ({
   fecha: "2026-12-05",
-  hora: "10:00",
+  hora: "14:00",
   cantidades: { adultos: 2, reducidos: 1, menores: 1 },
   nombre: "Ana López",
   email: "ana@ejemplo.com",
@@ -117,8 +117,8 @@ describe("ventana de fechas y horarios", () => {
     expect(horarioPasado("2026-11-27", "12:00", AHORA)).toBe(true);
     expect(horarioPasado("2026-11-27", "13:30", AHORA)).toBe(false);
     expect(horarioPasado("2026-11-28", "09:00", AHORA)).toBe(false);
-    expect(validarPedido(pedido({ fecha: "2026-11-27", hora: "15:00" }), AHORA)).toBeNull();
-    expect(validarPedido(pedido({ fecha: "2026-11-27", hora: "09:00" }), AHORA)).toMatch(/ya pasó/);
+    expect(validarPedido(pedido({ fecha: "2026-11-27", hora: "14:00" }), AHORA)).toBeNull();
+    expect(validarPedido(pedido({ fecha: "2026-11-27", hora: "11:30" }), AHORA)).toMatch(/ya pasó/);
   });
   it("a las 23:30 de México ya es el día siguiente en UTC, pero hoy sigue siendo hoy", () => {
     const noche = new Date("2026-11-28T05:30:00Z"); // 27 nov 23:30 en México
@@ -145,5 +145,20 @@ describe("folio", () => {
   it("empieza con BJ y es corto", () => {
     const f = nuevoFolio(AHORA, () => 0.5);
     expect(f).toMatch(/^BJ[0-9A-Z]{8,12}$/);
+  });
+});
+
+describe("solo los horarios de agencia (correo de Las Pozas, 11 dic 2026)", () => {
+  it("8:00 solo sábado y domingo; 11:30, 13:00 y 14:00 todos los días", () => {
+    expect(horariosDeAgencia("2026-12-12")).toEqual(["08:00", "11:30", "13:00", "14:00"]); // sábado
+    expect(horariosDeAgencia("2026-12-13")).toEqual(["08:00", "11:30", "13:00", "14:00"]); // domingo
+    expect(horariosDeAgencia("2026-12-14")).toEqual(["11:30", "13:00", "14:00"]); // lunes
+    expect(esHorarioDeAgencia("2026-12-14", "08:00")).toBe(false);
+  });
+  it("un horario del público (9:00, 15:30) o las 8:00 entre semana no se venden", () => {
+    const lejos = new Date("2026-11-20T12:00:00-06:00");
+    expect(validarPedido(pedido({ fecha: "2026-12-14", hora: "09:00" }), lejos)).toMatch(/no está a la venta/);
+    expect(validarPedido(pedido({ fecha: "2026-12-14", hora: "08:00" }), lejos)).toMatch(/no está a la venta/);
+    expect(validarPedido(pedido({ fecha: "2026-12-12", hora: "08:00" }), lejos)).toBeNull();
   });
 });

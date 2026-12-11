@@ -6,6 +6,7 @@ import { BlogNewsletterInline } from "@/components/BlogNewsletterInline";
 import { GuiaDelLugar } from "@/components/blog/GuiaDelLugar";
 import { BlogViewTracker } from "@/components/blog/BlogViewTracker";
 import { TarjetaViajeCdmx, tarjetaViajeEnBlog } from "@/components/viajeCdmx/TarjetaViajeCdmx";
+import { TarjetaBoletosPozas, boletosPozasEnBlog } from "@/components/jardin/TarjetaBoletosPozas";
 import { XantoloPlanDeViaje, XantoloDiasYNoches, esArticuloXantolo, xantoloVigente } from "@/components/blog/CtaXantolo";
 import { TOURS_DB, etiquetaUnidad, tourDurTexto } from "@/lib/tours";
 import { hrefFichaConFechas } from "@/lib/anclas";
@@ -567,6 +568,8 @@ export default async function BlogPostPage({ params }: { params: { slug: string 
     .filter((t): t is (typeof TOURS_DB)[number] => Boolean(t));
   const relevantTour = toursFijados[0] ?? inferTour(post.tags, post.focusKeyword);
   const tarjetaViaje = tarjetaViajeEnBlog(post.slug, post.content);
+  // Boletos de Las Pozas (9 dic 2026): arriba en los artículos de boletos, a mitad en los demás que hablan del jardín.
+  const boletosPozas = boletosPozasEnBlog(post.slug, post.content) ? (/boletos/.test(post.slug) ? "arriba" : "medio") : null;
   const promoPost  = isPromocional(post.tags, post.title);
   // El recorrido que nombran los mensajes de WhatsApp: el del artículo, salvo en
   // los de marca (hotel, restaurante), donde el de respaldo sería un tour al azar.
@@ -854,10 +857,12 @@ export default async function BlogPostPage({ params }: { params: { slug: string 
                   va ARRIBA porque la mitad de los lectores en celular no pasa
                   del 40 % del artículo (Clarity, 1 oct 2026). */}
               {esArticuloXantolo(post.slug) && <XantoloPlanDeViaje />}
+              {boletosPozas === "arriba" && <TarjetaBoletosPozas origen={`blog-${post.slug}`} className="mb-10" />}
               {tarjetaViaje === "arriba" && <TarjetaViajeCdmx origen={`blog-${post.slug}`} className="mb-10" />}
 
               {/* Content first half */}
               <div className={proseClass} dangerouslySetInnerHTML={{ __html: `${contentFirst}${FIN_CUERPO}` }} />
+              {boletosPozas === "medio" && <TarjetaBoletosPozas origen={`blog-${post.slug}`} className="my-10" />}
 
               {/* El MISMO tour de la barra lateral, dentro del artículo. La
                   barra está oculta por CSS bajo 1024 px y el 88 % del tráfico

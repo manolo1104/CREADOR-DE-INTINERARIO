@@ -154,7 +154,13 @@ export async function POST(req: NextRequest) {
   });
 
   try {
+    // 11 dic 2026 (Manolo: «el pago ahí mismo en mi página», con Apple Pay):
+    // Checkout INCRUSTADO en una ventana de la página. Sigue siendo una sesión
+    // de Checkout, así que el webhook, la conciliación y /gracias no cambian.
+    // Apple Pay y Google Pay salen dentro de «card» cuando el dominio está
+    // registrado en Stripe (ya lo usan los otros cobros del sitio).
     const session = await stripe.checkout.sessions.create({
+      ui_mode: "embedded",
       mode: "payment",
       payment_method_types: ["card"],
       locale: en ? "en" : "es",
@@ -174,13 +180,12 @@ export async function POST(req: NextRequest) {
             : "No emitimos facturas. Sin cancelaciones, reembolsos ni cambios de fecha. La guía obligatoria se paga en la taquilla de Las Pozas.",
         },
       },
-      success_url: `${appUrl}${ruta}/gracias?folio=${encodeURIComponent(orden.folio)}&session_id={CHECKOUT_SESSION_ID}`,
-      cancel_url: `${appUrl}${ruta}?cancelado=1`,
+      return_url: `${appUrl}${ruta}/gracias?folio=${encodeURIComponent(orden.folio)}&session_id={CHECKOUT_SESSION_ID}`,
     }, { idempotencyKey: `jardin-checkout-${orden.id}` });
 
     await prisma.boletoJardinOrden.update({ where: { id: orden.id }, data: { stripeSessionId: session.id } });
     actividad("🎟️  CHECKOUT JARDÍN", mxn(d.total), `${d.boletosTotales} boletos`, fechaTxt, fuente);
-    return NextResponse.json({ url: session.url, folio: orden.folio });
+    return NextResponse.json({ clientSecret: session.client_secret, folio: orden.folio });
   } catch (e) {
     await prisma.boletoJardinOrden.update({
       where: { id: orden.id },

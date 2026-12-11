@@ -41,7 +41,8 @@ export async function GET(req: NextRequest) {
     const horarios = r.valor
       .filter((h) => !horarioPasado(fecha, h.hora))
       .map((h) => ({ hora: h.hora, quedan: Math.min(h.cupo, MAX_BOLETOS), guiaIngles: !!h.guiaIngles }));
-    return NextResponse.json({ horarios }, { headers: { "Cache-Control": "no-store" } });
+    // `confirmacion`: el cupo sale del calendario manual (Las Pozas no se pudo leer): el horario lo confirma el equipo al comprarlo.
+    return NextResponse.json({ horarios, confirmacion: r.fuente !== "las-pozas" }, { headers: { "Cache-Control": "no-store" } });
   } catch (e) {
     // Ni Las Pozas ni el calendario manual (la base): que el cliente lo sepa.
     logger.error("jardin_dispo_error", { reason: e instanceof Error ? e.message : String(e) });

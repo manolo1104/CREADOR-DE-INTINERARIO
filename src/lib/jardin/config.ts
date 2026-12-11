@@ -39,8 +39,18 @@ export const GUIA_EN_TAQUILLA_OTRO_IDIOMA = POZAS_ACCESO.guiaOtroIdioma;
 /** Martes = 2 (0 = domingo). El jardín cierra los martes. */
 export const DIA_CERRADO = 2;
 
-/** Horarios de respaldo del calendario manual: los 10 turnos que tenía Las Pozas el 27 nov 2026 (último acceso 16:00). */
-export const HORARIOS_BASE = ["08:00", "09:00", "09:30", "10:00", "11:00", "12:00", "13:30", "15:00", "15:30", "16:00"];
+/**
+ * Los únicos horarios que se venden (Manolo, 11 dic 2026: «solo vende los 4
+ * horarios que yo puedo vender»): los de la plataforma de AGENCIAS de Las
+ * Pozas, según su correo. 8:00 solo sábado y domingo; 11:30, 13:00 y 14:00
+ * todos los días que abre el jardín. Antes se vendían los 10 turnos del
+ * público (8:00 … 16:00), que la agencia no puede comprar.
+ */
+export const HORARIOS_AGENCIA = ["08:00", "11:30", "13:00", "14:00"] as const;
+/** El horario de 8:00 solo existe sábado y domingo. */
+export const HORARIO_SOLO_FIN_DE_SEMANA = "08:00";
+/** Los horarios del calendario manual: los de agencia. */
+export const HORARIOS_BASE: string[] = [...HORARIOS_AGENCIA];
 
 /** Cupo de respaldo por horario cuando se usa el calendario manual sin cupo puesto. */
 export const CUPO_MANUAL_POR_DEFECTO = 20;

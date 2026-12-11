@@ -13,12 +13,16 @@
  * se muestran con las mismas reglas que cobra el servidor (`calcularTotal`),
  * pero el monto final lo decide él.
  */
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import dynamic from "next/dynamic";
 import { ArrowUpRight, CalendarDays, Clock, Languages, Lock, Minus, Plus, Ticket, UserRound } from "lucide-react";
 import { TourCalendar } from "@/components/booking/TourCalendar";
 import { calcularTotal, guiaEnTaquilla, horarioSirve, type Cantidades } from "@/lib/jardin/reglas";
 import { CARGO_SERVICIO_POR_BOLETO, GUIA_EN_TAQUILLA, GUIA_EN_TAQUILLA_OTRO_IDIOMA, MAX_BOLETOS, PRECIOS_BOLETO } from "@/lib/jardin/config";
 import { politicas } from "@/lib/jardin/politicas";
+
+// Stripe.js pesa: se baja solo cuando alguien presiona «Pagar».
+const PagoBoletosModal = dynamic(() => import("./PagoBoletosModal"), { ssr: false });
 
 export interface ExtraJardin { slug: string; nombre: string; tagline: string; precio: string; href: string; imagen: string }
 
@@ -55,6 +59,8 @@ export default function CompraBoletosJardin({ locale, extras }: { locale: "es" |
   const [fecha, setFecha] = useState("");
   const [horarios, setHorarios] = useState<Horario[] | null>(null);
   const [cargandoHorarios, setCargandoHorarios] = useState(false);
+  // El cupo viene del calendario manual: el horario lo confirma el equipo al comprarlo en el sistema oficial.
+  const [porConfirmar, setPorConfirmar] = useState(false);
   const [hora, setHora] = useState("");
   // En la página en inglés se ofrece de entrada la guía en inglés.
   const [guiaIngles, setGuiaIngles] = useState(en);
@@ -65,6 +71,11 @@ export default function CompraBoletosJardin({ locale, extras }: { locale: "es" |
   const [acepta, setAcepta] = useState(false);
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // La sesión de pago abierta y para qué pedido es: si cierra la ventana y vuelve
+  // a «Pagar» sin cambiar nada, se reabre la MISMA (no se aparta el cupo dos veces).
+  const [pago, setPago] = useState<{ clientSecret: string; clave: string } | null>(null);
+  const [pagoAbierto, setPagoAbierto] = useState(false);
+  const cerrarPago = useCallback(() => setPagoAbierto(false), []);
 
   useEffect(() => {
     if (new URLSearchParams(window.location.search).get("cancelado")) {
@@ -94,7 +105,7 @@ export default function CompraBoletosJardin({ locale, extras }: { locale: "es" |
     setCargandoHorarios(true);
     fetch(`/api/jardin/disponibilidad?fecha=${f}`)
       .then((r) => r.json())
-      .then((j) => setHorarios(Array.isArray(j.horarios) ? j.horarios : []))
+      .then((j) => { setHorarios(Array.isArray(j.horarios) ? j.horarios : []); setPorConfirmar(j.confirmacion === true); })
       .catch(() => setHorarios([]))
       .finally(() => setCargandoHorarios(false));
   }
@@ -151,6 +162,8 @@ export default function CompraBoletosJardin({ locale, extras }: { locale: "es" |
 
   async function pagar() {
     if (!listo || !acepta || enviando) return;
+    const clave = JSON.stringify({ fecha, hora, c, nombre, email, whatsapp, guiaIngles });
+    if (pago?.clave === clave) { setPagoAbierto(true); return; }
     setEnviando(true);
     setError(null);
     try {
@@ -160,8 +173,10 @@ export default function CompraBoletosJardin({ locale, extras }: { locale: "es" |
         body: JSON.stringify({ fecha, hora, cantidades: c, nombre, email, whatsapp, aceptaPoliticas: acepta, locale, guiaIngles }),
       });
       const j = await r.json().catch(() => ({}));
-      if (r.ok && j.url) {
-        window.location.href = j.url;
+      if (r.ok && j.clientSecret) {
+        setPago({ clientSecret: j.clientSecret, clave });
+        setPagoAbierto(true);
+        setEnviando(false);
         return;
       }
       setError(j.error ?? (en ? "We couldn't start the payment." : "No pudimos iniciar el pago."));
@@ -279,6 +294,13 @@ export default function CompraBoletosJardin({ locale, extras }: { locale: "es" |
                   );
                 })}
               </div>
+            )}
+            {porConfirmar && !!horarios?.length && (
+              <p className="mt-4 rounded-xl border border-dorado/25 bg-dorado/[0.07] px-4 py-3 font-dm text-[13px] leading-relaxed text-crema/80">
+                {en
+                  ? "We book your time slot in the official Las Pozas system after you pay and email you the voucher. If that slot has just filled up, we refund 100% to your card."
+                  : "Apartamos tu horario en el sistema oficial de Las Pozas después de tu pago y te mandamos el comprobante por correo. Si ese horario se acaba de llenar, te devolvemos el 100 % a tu tarjeta."}
+              </p>
             )}
             {!guiaIngles && horarios?.some((h) => h.guiaIngles) && (
               <p className="mt-3 flex items-center gap-1.5 font-dm text-[12.5px] text-crema/55">
@@ -426,10 +448,11 @@ export default function CompraBoletosJardin({ locale, extras }: { locale: "es" |
             {enviando ? (en ? "Opening payment…" : "Abriendo el pago…") : en ? `Pay ${$(d.total)}` : `Pagar ${$(d.total)}`}
           </button>
           <p className="mt-2.5 text-center font-dm text-[12px] text-crema/55">
-            {falta ?? (en ? "Secure card payment · No invoices issued" : "Pago seguro con tarjeta · No emitimos facturas")}
+            {falta ?? (en ? "Card, Apple Pay or Google Pay · No invoices issued" : "Tarjeta, Apple Pay o Google Pay · No emitimos facturas")}
           </p>
         </div>
       </aside>
+      {pago && pagoAbierto && <PagoBoletosModal clientSecret={pago.clientSecret} total={$(d.total)} en={en} onCerrar={cerrarPago} />}
     </div>
   );
 }
