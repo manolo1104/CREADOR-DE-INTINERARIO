@@ -12,7 +12,7 @@ import { POZAS_ACCESO } from "@/lib/lasPozasAcceso";
 import { buildBreadcrumbNode, ORG_REF } from "@/lib/jsonld";
 import { GOOGLE_PERFIL_URL, GOOGLE_RATING, GOOGLE_RESENAS } from "@/lib/resenas";
 import { waLink } from "@/lib/whatsapp";
-import { CARGO_SERVICIO_POR_BOLETO, DIAS_VENTANA, GUIA_EN_TAQUILLA, GUIA_EN_TAQUILLA_OTRO_IDIOMA, MAX_BOLETOS, PRECIOS_BOLETO, RUTA_JARDIN, RUTA_JARDIN_EN } from "@/lib/jardin/config";
+import { CARGO_SERVICIO_POR_BOLETO, DIAS_VENTANA, GUIA_EN_TAQUILLA, MAX_BOLETOS, PRECIOS_BOLETO, RUTA_JARDIN, RUTA_JARDIN_EN } from "@/lib/jardin/config";
 import CompraBoletosJardin, { type ExtraJardin } from "@/components/jardin/CompraBoletosJardin";
 
 /**
@@ -113,7 +113,7 @@ export default function BoletosJardinPage() {
       { q: "What days and hours is Las Pozas open?", a: `Wednesday to Monday, ${POZAS_ACCESO.abre} to ${POZAS_ACCESO.cierra}, with last entry at ${POZAS_ACCESO.ultimoAcceso}. It closes on Tuesdays, except some holiday Tuesdays: if a date shows up in the calendar, it is open.` },
       { q: "What time slots can I book?", a: "Four: 8:00 a.m. (Saturdays and Sundays only), 11:30 a.m., 1:00 p.m. and 2:00 p.m. The garden organizes its guided groups by these times, so please be on time." },
       { q: "How far in advance can I buy?", a: `Up to ${DIAS_VENTANA} days ahead, and also on the same day while the time slot still has places. Weekends and holidays sell out first, so book early for those dates.` },
-      { q: "Is the guide included in the ticket?", a: `No. The visit is guided and the guide is mandatory; it is paid at the garden: ${$(GUIA_EN_TAQUILLA)} MXN per person in Spanish or ${$(GUIA_EN_TAQUILLA_OTRO_IDIOMA)} MXN in English. English guides are only available at some time slots; choose English before picking your time and you will only see those.` },
+      { q: "Is the guide included in the ticket?", a: `No. The visit is guided and the guide is mandatory; it is paid at the garden: ${$(GUIA_EN_TAQUILLA)} MXN per person (the time slots we sell online are guided in Spanish). Need an English-speaking guide? Message us on WhatsApp before buying and we'll tell you the options.` },
       { q: "Can I cancel or change my date?", a: "No. There are no cancellations, refunds, or date or time changes. The only exception: if we can't confirm your time slot, we refund 100% to your card." },
       { q: "What happens if I arrive late?", a: `Arrive at least ${POZAS_ACCESO.llegarAntesMin} minutes before your time slot. Late arrivals lose their slot and there is no refund.` },
       { q: "How long does the visit take?", a: "The guided tour of the garden takes about an hour and a half, in groups of up to 25 people. The quietest slot is the first one: 8:00 a.m. on weekends, 11:30 a.m. on weekdays." },
@@ -126,7 +126,7 @@ export default function BoletosJardinPage() {
       { q: "¿Qué días y a qué hora abre Las Pozas?", a: `De miércoles a lunes, de ${POZAS_ACCESO.abre} a ${POZAS_ACCESO.cierra}, con último acceso a las ${POZAS_ACCESO.ultimoAcceso}. Cierra los martes, salvo algunos martes de temporada: si la fecha aparece en el calendario, ese día abre.` },
       { q: "¿Qué horarios puedo comprar?", a: "Cuatro: 8:00 am (solo sábado y domingo), 11:30 am, 1:00 pm y 2:00 pm. El jardín organiza sus grupos con guía por estos horarios, así que llega puntual." },
       { q: "¿Con cuánta anticipación puedo comprar?", a: `Hasta ${DIAS_VENTANA} días antes, y también el mismo día mientras el horario tenga lugares. Fines de semana, puentes y vacaciones se llenan primero: para esas fechas compra con tiempo.` },
-      { q: "¿La guía está incluida en el boleto?", a: `No. La visita es guiada y la guía es obligatoria; se paga en el jardín: ${$(GUIA_EN_TAQUILLA)} por persona en español o ${$(GUIA_EN_TAQUILLA_OTRO_IDIOMA)} en inglés. La guía en inglés solo sale en algunos horarios; si la eliges antes de escoger la hora, verás solo esos.` },
+      { q: "¿La guía está incluida en el boleto?", a: `No. La visita es guiada y la guía es obligatoria; se paga en el jardín: ${$(GUIA_EN_TAQUILLA)} por persona (los horarios que vendemos en línea son con guía en español). ¿Necesitas guía en inglés? Escríbenos por WhatsApp antes de comprar y te decimos las opciones.` },
       { q: "¿Puedo cancelar o cambiar la fecha?", a: "No. No hay cancelaciones, reembolsos ni cambios de fecha u horario. La única excepción: si no podemos confirmar tu horario, te devolvemos el 100 % a tu tarjeta." },
       { q: "¿Qué pasa si llego tarde?", a: `Llega al menos ${POZAS_ACCESO.llegarAntesMin} minutos antes de tu horario. Quien llega tarde pierde su turno y no hay reembolso.` },
       { q: "¿Cuánto dura la visita a Las Pozas?", a: "El recorrido guiado del jardín dura cerca de hora y media, en grupos de hasta 25 personas. El horario más tranquilo es el primero: 8:00 los sábados y domingos, 11:30 entre semana." },
@@ -222,13 +222,13 @@ export default function BoletosJardinPage() {
     ? [
       { Icon: Clock3, t: `Open ${POZAS_ACCESO.abre} to ${POZAS_ACCESO.cierra}`, d: `Last entry at ${POZAS_ACCESO.ultimoAcceso}. Arrive ${POZAS_ACCESO.llegarAntesMin} minutes early: late arrivals lose their slot.` },
       { Icon: CalendarX2, t: "Closed on Tuesdays", d: "Some holiday Tuesdays open; if a date shows up in the calendar, it's available." },
-      { Icon: Users, t: "Guided visit", d: `The guide is mandatory and is paid at the garden: ${$(GUIA_EN_TAQUILLA)} per person in Spanish, ${$(GUIA_EN_TAQUILLA_OTRO_IDIOMA)} in English (only at some time slots).` },
+      { Icon: Users, t: "Guided visit", d: `The guide is mandatory and is paid at the garden: ${$(GUIA_EN_TAQUILLA)} per person. Online time slots are guided in Spanish; for English, message us on WhatsApp.` },
       { Icon: ReceiptText, t: "No changes or invoices", d: "No cancellations, refunds or date changes. We do not issue invoices (facturas)." },
     ]
     : [
       { Icon: Clock3, t: `Abre de ${POZAS_ACCESO.abre} a ${POZAS_ACCESO.cierra}`, d: `Último acceso a las ${POZAS_ACCESO.ultimoAcceso}. Llega ${POZAS_ACCESO.llegarAntesMin} minutos antes: si llegas tarde, pierdes tu turno.` },
       { Icon: CalendarX2, t: "Cierra los martes", d: "Algunos martes de temporada abre; si la fecha aparece en el calendario, está disponible." },
-      { Icon: Users, t: "Visita con guía", d: `La guía es obligatoria y se paga en el jardín: ${$(GUIA_EN_TAQUILLA)} por persona en español, ${$(GUIA_EN_TAQUILLA_OTRO_IDIOMA)} en inglés (solo en algunos horarios).` },
+      { Icon: Users, t: "Visita con guía", d: `La guía es obligatoria y se paga en el jardín: ${$(GUIA_EN_TAQUILLA)} por persona. Los horarios en línea son con guía en español; para inglés, escríbenos por WhatsApp.` },
       { Icon: ReceiptText, t: "Sin cambios ni facturas", d: "No hay cancelaciones, reembolsos ni cambios de fecha. No emitimos facturas." },
     ];
 

@@ -127,17 +127,19 @@ export async function fechasJardin() {
   return proveedor().fechas();
 }
 
-export async function horariosJardin(fecha: string, opciones: { fresco?: boolean } = {}) {
-  let r = await proveedor().horarios(fecha, opciones);
-  // Solo se venden los horarios de agencia (11 dic 2026). La lectura del sitio
-  // oficial es la del PÚBLICO: si de ahí no sale ninguno de agencia, manda el
-  // calendario manual (que ya solo trae esos).
-  if (r.fuente === "las-pozas") {
-    const deAgencia = r.valor.filter((h) => esHorarioDeAgencia(fecha, h.hora));
-    r = deAgencia.length
-      ? { ...r, valor: deAgencia }
-      : { fuente: "manual", valor: horariosManual(await leerManual(), fecha) };
-  }
+/**
+ * Los horarios de un día: SIEMPRE los de agencia, del calendario manual.
+ *
+ * 🔴 11 dic 2026 (2.ª vuelta, Manolo: «solo me aparecen horarios a las 8am»):
+ * la lectura del sitio oficial es la del PÚBLICO (8:00, 9:00, 10:00…), y los
+ * de agencia 11:30, 13:00 y 14:00 no existen ahí. Cruzarlas dejaba solo las
+ * 8:00 los fines de semana cuando la lectura funcionaba. Ahora el sitio
+ * oficial solo decide QUÉ DÍAS abre (`fechasJardin`); la hora y el cupo los
+ * pone el calendario de agencia, y el horario se confirma al comprarlo.
+ * `opciones` se conserva por compatibilidad (el cobro pide «fresco»).
+ */
+export async function horariosJardin(fecha: string, _opciones: { fresco?: boolean } = {}) {
+  const r = { fuente: "manual" as "manual" | "las-pozas", valor: horariosManual(await leerManual(), fecha).filter((h) => esHorarioDeAgencia(fecha, h.hora)) };
   const ocupados = await ocupadosDe(fecha, r.fuente);
   return { ...r, valor: restarOcupados(r.valor, ocupados) as HorarioJardin[] };
 }

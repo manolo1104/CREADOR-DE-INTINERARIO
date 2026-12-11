@@ -20,6 +20,7 @@ import { TourCalendar } from "@/components/booking/TourCalendar";
 import { calcularTotal, guiaEnTaquilla, horarioSirve, type Cantidades } from "@/lib/jardin/reglas";
 import { CARGO_SERVICIO_POR_BOLETO, GUIA_EN_TAQUILLA, GUIA_EN_TAQUILLA_OTRO_IDIOMA, MAX_BOLETOS, PRECIOS_BOLETO } from "@/lib/jardin/config";
 import { politicas } from "@/lib/jardin/politicas";
+import { waLink } from "@/lib/whatsapp";
 
 // Stripe.js pesa: se baja solo cuando alguien presiona «Pagar».
 const PagoBoletosModal = dynamic(() => import("./PagoBoletosModal"), { ssr: false });
@@ -62,8 +63,9 @@ export default function CompraBoletosJardin({ locale, extras }: { locale: "es" |
   // El cupo viene del calendario manual: el horario lo confirma el equipo al comprarlo en el sistema oficial.
   const [porConfirmar, setPorConfirmar] = useState(false);
   const [hora, setHora] = useState("");
-  // En la página en inglés se ofrece de entrada la guía en inglés.
-  const [guiaIngles, setGuiaIngles] = useState(en);
+  // 11 dic 2026: los horarios de AGENCIA solo traen guía en español (visto en su
+  // plataforma, 4 fechas). La guía en inglés ya no se elige aquí: se atiende por WhatsApp.
+  const guiaIngles = false;
   const [c, setC] = useState<Cantidades>({ adultos: 2, reducidos: 0, menores: 0 });
   const [nombre, setNombre] = useState("");
   const [email, setEmail] = useState("");
@@ -118,13 +120,6 @@ export default function CompraBoletosJardin({ locale, extras }: { locale: "es" |
 
   const elegido = horarios?.find((h) => h.hora === hora && horarioSirve(h, guiaIngles));
   const precioGuia = guiaIngles ? GUIA_EN_TAQUILLA_OTRO_IDIOMA : GUIA_EN_TAQUILLA;
-  const conIngles = horarios?.filter((h) => h.guiaIngles && h.quedan > 0).length ?? 0;
-
-  function elegirIdioma(ingles: boolean) {
-    setGuiaIngles(ingles);
-    const h = horarios?.find((x) => x.hora === hora);
-    if (h && !horarioSirve(h, ingles)) setHora("");
-  }
   const total = c.adultos + c.reducidos + c.menores;
   const tope = Math.min(MAX_BOLETOS, elegido?.quedan ?? MAX_BOLETOS);
   const d = calcularTotal(c);
@@ -225,43 +220,20 @@ export default function CompraBoletosJardin({ locale, extras }: { locale: "es" |
             <h2 id="q-hora" className={H2}><Clock className={ICONO_H2} aria-hidden="true" />{en ? "What time?" : "¿A qué hora?"}</h2>
             <p className="mt-1.5 font-dm text-[14px] first-letter:uppercase text-crema/65">{fechaBonita(fecha, en)}</p>
 
-            <fieldset className="mt-5">
-              <legend className="font-dm text-[14px] font-medium text-crema">{en ? "Guide language" : "¿En qué idioma quieres la guía?"}</legend>
-              <p className="mt-1 font-dm text-[13px] text-crema/60">
-                {en ? "The guided visit is mandatory. The guide is paid at the garden, not here." : "La visita guiada es obligatoria. La guía se paga en el jardín, no aquí."}
-              </p>
-              <div className="mt-3 grid grid-cols-2 gap-2.5" role="radiogroup">
-                {([[false, en ? "Spanish" : "Español", GUIA_EN_TAQUILLA], [true, en ? "English" : "Inglés", GUIA_EN_TAQUILLA_OTRO_IDIOMA]] as const).map(([ingles, etiqueta, precio]) => {
-                  const activo = guiaIngles === ingles;
-                  return (
-                    <button
-                      key={etiqueta}
-                      type="button"
-                      role="radio"
-                      aria-checked={activo}
-                      onClick={() => elegirIdioma(ingles)}
-                      className={`rounded-xl border px-4 py-3 text-left transition-[border-color,background-color,transform] duration-150 active:scale-[0.98] ${
-                        activo ? "border-dorado bg-dorado/[0.14]" : "border-crema/15 hover:border-crema/40"
-                      }`}
-                    >
-                      <span className="flex items-center gap-2 font-dm text-[15px] font-medium text-crema">
-                        {ingles && <Languages className="h-4 w-4 text-dorado" aria-hidden="true" />}{etiqueta}
-                      </span>
-                      <span className="block font-dm text-[12.5px] text-crema/60">
-                        {$(precio)} {en ? "per person, paid at the garden" : "por persona, en el jardín"}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-              {guiaIngles && horarios && !cargandoHorarios && (
-                <p className="mt-2.5 font-dm text-[13px] text-dorado">
-                  {conIngles
-                    ? (en ? "Only some time slots have an English-speaking guide; the others are greyed out." : "Solo algunos horarios tienen guía en inglés; los demás aparecen apagados.")
-                    : (en ? "No English-guide slots left that day. Try another date." : "Ese día ya no quedan horarios con guía en inglés. Prueba otra fecha.")}
-                </p>
-              )}
-            </fieldset>
+            <p className="mt-4 rounded-xl border border-crema/10 bg-white/[0.03] px-4 py-3 font-dm text-[13px] leading-relaxed text-crema/75">
+              <Languages className="mr-1.5 inline h-4 w-4 align-[-3px] text-dorado" aria-hidden="true" />
+              {en
+                ? `The guided visit is in Spanish and mandatory: ${$(GUIA_EN_TAQUILLA)} per person, paid at the garden. Need an English-speaking guide? `
+                : `La visita es guiada en español y obligatoria: ${$(GUIA_EN_TAQUILLA)} por persona, se paga en el jardín. ¿Necesitas guía en inglés? `}
+              <a
+                href={waLink(en ? "Hi! I want Las Pozas tickets with an English-speaking guide. What are my options?" : "¡Hola! Quiero boletos de Las Pozas con guía en inglés. ¿Qué opciones hay?")}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-dorado underline underline-offset-2 hover:text-crema"
+              >
+                {en ? "Message us on WhatsApp" : "Escríbenos por WhatsApp"}
+              </a>
+            </p>
             {cargandoHorarios ? (
               <div className="mt-5 grid grid-cols-2 gap-2.5 sm:grid-cols-3" aria-busy="true" aria-label={en ? "Loading time slots" : "Cargando horarios"}>
                 {Array.from({ length: 6 }).map((_, i) => <div key={i} className="h-[68px] animate-pulse rounded-xl bg-white/[0.05]" />)}

@@ -7,14 +7,14 @@
  * mande el texto literal del jardín, se pega aquí y se sube
  * `VERSION_POLITICAS` en `config.ts` (cada orden guarda la versión aceptada).
  */
-import { GUIA_EN_TAQUILLA, GUIA_EN_TAQUILLA_OTRO_IDIOMA } from "./config";
+import { GUIA_EN_TAQUILLA } from "./config";
 import { POZAS_ACCESO } from "@/lib/lasPozasAcceso";
 
 export const POLITICAS_ES: string[] = [
   "No hay cancelaciones, reembolsos ni cambios de fecha u horario.",
   "Recoges tus boletos impresos en la taquilla de pre-reservas del jardín presentando el comprobante (voucher) que te enviamos por correo y una identificación.",
   `Llega al menos ${POZAS_ACCESO.llegarAntesMin} minutos antes de tu horario: si llegas tarde, pierdes el turno.`,
-  `La guía es obligatoria y se paga en la taquilla de Las Pozas: $${GUIA_EN_TAQUILLA} por persona en español o $${GUIA_EN_TAQUILLA_OTRO_IDIOMA} en inglés.`,
+  `La visita es guiada en español; la guía es obligatoria y se paga en la taquilla de Las Pozas: $${GUIA_EN_TAQUILLA} por persona.`,
   "El reglamento del jardín aplica durante la visita; quien no lo respete sale sin reembolso.",
   "No emitimos facturas.",
   "Única excepción: si no podemos confirmar tu horario, te devolvemos el 100 % a tu tarjeta.",
@@ -24,7 +24,7 @@ export const POLITICAS_EN: string[] = [
   "No cancellations, refunds, or date or time changes.",
   "Pick up your printed tickets at the garden's pre-booking ticket office by showing the voucher we email you and a photo ID.",
   `Arrive at least ${POZAS_ACCESO.llegarAntesMin} minutes before your time slot: late arrivals lose their slot.`,
-  `A guide is mandatory and is paid at the Las Pozas ticket office: MXN $${GUIA_EN_TAQUILLA} per person in Spanish or $${GUIA_EN_TAQUILLA_OTRO_IDIOMA} in English.`,
+  `The guided visit is in Spanish; the guide is mandatory and is paid at the Las Pozas ticket office: MXN $${GUIA_EN_TAQUILLA} per person. For an English-speaking guide, message us on WhatsApp before buying.`,
   "The garden's rules apply during your visit; anyone who breaks them is asked to leave without a refund.",
   "We do not issue invoices (no facturas).",
   "Only exception: if we can't confirm your time slot, we refund 100% to your card.",

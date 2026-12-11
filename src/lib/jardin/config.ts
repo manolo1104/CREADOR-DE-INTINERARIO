@@ -66,7 +66,7 @@ export const PRODUCTO_STRIPE = "boletos-jardin";
  * Versión del texto de políticas que el cliente aceptó. Si cambia el texto en
  * `politicas.ts`, se sube la versión: cada orden guarda cuál aceptó.
  */
-export const VERSION_POLITICAS = "2026-11-27";
+export const VERSION_POLITICAS = "2026-12-11";
 
 /** Minutos que vive la sesión de pago de Stripe (el mínimo que permite Stripe son 30). */
 export const MINUTOS_SESION_PAGO = 30;
