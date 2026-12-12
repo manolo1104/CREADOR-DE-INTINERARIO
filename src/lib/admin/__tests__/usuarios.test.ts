@@ -57,6 +57,10 @@ describe("roles", () => {
   });
   it("nadie fuera del dueño ve Inicio, ni aunque se lo guarden", () => {
     expect(seccionesValidas("operacion", ["inicio", "reservas"])).toEqual(["reservas"]);
-    expect(rolDesdeToken("cualquier cosa")).toBe("dueno");
+  });
+  it("un token viejo sin rol es el dueño; un rol que no existe cae al más limitado, nunca a dueño", () => {
+    expect(rolDesdeToken(undefined)).toBe("dueno");
+    expect(rolDesdeToken("cualquier cosa")).toBe("guia");
+    expect(rolDesdeToken("proveedor")).toBe("guia");
   });
 });

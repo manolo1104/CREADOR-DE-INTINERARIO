@@ -252,10 +252,14 @@ export function veCostos(rol: RolAdmin, secciones: readonly SeccionAdmin[]): boo
 
 // Un token viejo (emitido antes de que existieran los roles) no trae rol:
 // se trata como dueño, porque hasta hoy la única credencial era la de Manolo.
+//
+// 🔴 Pero un rol que SÍ viene y no se reconoce (dic 2026) cae al más limitado,
+// el guía, y nunca a dueño: antes, una sesión firmada con un rol nuevo
+// (por ejemplo «proveedor») entraba con todos los permisos hasta que alguien
+// se acordara de agregarlo aquí.
 export function rolDesdeToken(valor: unknown): RolAdmin {
-  return valor === "socio" || valor === "operacion" || valor === "dueno" || valor === "guia"
-    ? valor
-    : "dueno";
+  if (valor === "socio" || valor === "operacion" || valor === "dueno" || valor === "guia") return valor;
+  return valor === undefined || valor === null || valor === "" ? "dueno" : "guia";
 }
 
 // ── Rutas restringidas ──────────────────────────────────────────────────────
