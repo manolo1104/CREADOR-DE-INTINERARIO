@@ -1,86 +1,138 @@
 import { describe, expect, it } from "vitest";
 import {
-  calcularCorte, comisionDeCobro, etiquetaSemana, lunesDe, repartir, repartirExacto, repartirRzr,
-  type CobroSemana, type SalidaCorte,
+  calcularCorte, comisionDe, etiquetaSemana, juntarPorSalida, lunesDe, repartirExacto, resultadoPorTarjeta,
+  cuentasDe, type Captura, type CatalogoCostos, type SalidaCorte,
 } from "../corteSemanal";
+import { armarEstadoMes, rangoDelMes, semanasDelMes, resumenParaGuardar } from "../estadoMes";
 
 /** Una tarjeta del corte con lo mínimo que el motor necesita. */
 function tarjeta(clave: string, ventas: number, extra: Partial<SalidaCorte> = {}): SalidaCorte {
   const [fecha, id, slug] = clave.split("|");
   return {
-    clave, fecha, tour: slug, personas: 2, slug, zona: null, extras: 0, ventas, hospedaje: 0, costosSugeridos: [],
+    clave, fecha, tour: slug, personas: 2, slug, zona: null, extras: 0, ventas, stripe: 0, hospedaje: 0, costosSugeridos: [],
     reserva: { id, folio: `HP-M-${id}`, cliente: id, personas: 2, cobrado: ventas, hospedaje: 0, cobradoReserva: ventas, tours: 1, precioTour: ventas, totalReserva: ventas, saldo: 0 },
     ...extra,
   };
 }
 
-describe("el corte cerrado del 19–25 oct 2026 (línea base), paso por paso", () => {
-  // Lo cobrado esa semana: $37,730 escritos a mano en «La semana»; $20,762 de
-  // ellos por Stripe; $1,600 de un RZR que cobró Martín.
-  const cobros: CobroSemana[] = [
-    { monto: 20762, recibio: "Manolo", concepto: "pagos por Stripe", stripe: true,  rzr: false },
-    { monto: 10768, recibio: "Manolo", concepto: "transferencias",   stripe: false, rzr: false },
-    { monto: 4600,  recibio: "Martín", concepto: "efectivo",         stripe: false, rzr: false },
-    { monto: 1600,  recibio: "Martín", concepto: "RZR",              stripe: false, rzr: true  },
-  ];
-  const salidas = [
-    tarjeta("2026-10-19|r1|ruta-surrealista-edward-james", 36130),
-    tarjeta("2026-10-21|r2|rzr-xilitla", 1600, { rzr: true }),
-  ];
-  const captura = {
-    [salidas[0].clave]: { incluida: true, costos: [{ concepto: "Costos de tours", monto: 24560 }] },
-    [salidas[1].clave]: { incluida: true, costos: [] },
-  };
-  const r = calcularCorte(salidas, captura, cobros);
+const CATALOGO: CatalogoCostos = {
+  "ruta-surrealista-edward-james": [
+    { concepto: "Guía", monto: 800, tipo: "fijo" },
+    { concepto: "Gasolina", monto: 600, tipo: "fijo" },
+    { concepto: "Entradas", monto: 100, tipo: "persona" },
+  ],
+};
 
-  it("ventas − costos NO es la utilidad: antes salen Stripe, Railway y lo de Erick", () => {
-    expect(r.ventas).toBe(37730);
-    expect(r.costos).toBe(24560);
-    expect(r.ventas - r.costos).toBe(13170);
-    expect(r.comisionStripe).toBe(867);   // 3.6 % + IVA de $20,762
-    expect(r.hosting).toBe(755);          // 2 % de $37,730
-    expect(r.rzr.vendedor).toBe(160);     // 10 % del RZR de $1,600
-    expect(r.quedaReal).toBe(35948);
-    expect(r.utilidad).toBe(11388);
-    expect(r.margen).toBe(30);
+// Los ejemplos que Manolo aprobó con el plan (11 dic 2026).
+describe("el corte sin socios: los ejemplos del plan", () => {
+  it("tour normal: dos reservas de la misma salida, anticipo por Stripe de otra semana", () => {
+    // Ana (4 p.) pagó $5,600: $2,000 de anticipo con tarjeta (Stripe) y $3,600 en efectivo.
+    // Luis (2 p.) pagó $2,800 por transferencia.
+    const ana  = tarjeta("2026-12-12|ana|ruta-surrealista-edward-james", 5600, { personas: 4, stripe: 2000 });
+    const luis = tarjeta("2026-12-12|luis|ruta-surrealista-edward-james", 2800, { personas: 2 });
+    const captura = juntarPorSalida([ana, luis], {}, CATALOGO);
+    // Van juntas solas, con los fijos una vez: guía 800 + gasolina 600 + entradas 100 × 6.
+    expect(cuentasDe([ana, luis], captura)).toHaveLength(1);
+    const r = calcularCorte([ana, luis], captura);
+    expect(r.ventas).toBe(8400);
+    expect(r.comisionStripe).toBe(84);
+    expect(r.costos).toBe(2000);
+    expect(r.utilidad).toBe(6316);
   });
-  it("los tours van 50/50 y el RZR 20/80 ya sin Erick", () => {
-    expect(r.tours).toEqual({ ventas: 36130, comisionStripe: 867, hosting: 723, costos: 24560, ganancia: 9980 });
-    expect(r.rzr).toMatchObject({ cobrado: 1600, hosting: 32, vendedor: 160, queda: 1408, manolo: 282, martin: 1126, costos: 0 });
+
+  it("RZR: toda la ganancia es del negocio (ya no hay 10 % de Erick ni 80 % de Martín)", () => {
+    const rzr = tarjeta("2026-12-13|beto|rzr-xilitla", 4000, { rzr: true });
+    const r = calcularCorte([rzr], { [rzr.clave]: { incluida: true, costos: [{ concepto: "Gasolina y lo del Cotizador", monto: 700 }] } });
+    expect(r.utilidad).toBe(3300);
+    expect(r).not.toHaveProperty("socios");
+    expect(r).not.toHaveProperty("liquidacion");
   });
-  it("por eso la parte de Manolo ($5,272) no es la mitad de la utilidad", () => {
-    const manolo = r.socios.find(s => s.nombre === "Manolo")!;
-    const martin = r.socios.find(s => s.nombre === "Martín")!;
-    expect(manolo.monto).toBe(4990 + 282);
-    expect(martin.monto).toBe(4990 + 1126);
-    expect(manolo.monto + martin.monto).toBe(r.utilidad);
-    expect(manolo.hosting).toBe(755);
-  });
-  it("lo que se le pasa a Martín: costos que pagó + su parte + lo de Erick − lo que cobró", () => {
-    expect(r.liquidacion).toEqual({ costosPagados: 24560, ganancia: 4990, rzr: 1126, vendedor: 160, cobro: 6200, pasa: 24636 });
+
+  it("paquete con hotel: la parte del hotel se resta", () => {
+    const t = tarjeta("2026-12-12|eva|expedicion-tamul", 6000, { hospedaje: 1500 });
+    const r = calcularCorte([t], { [t.clave]: { incluida: true, costos: [{ concepto: "Guía", monto: 1000 }] } });
+    expect(r.quedaReal).toBe(4500);
+    expect(r.utilidad).toBe(3500);
   });
 });
 
-describe("piezas del reparto", () => {
-  it("repartir: el peso impar va al primero", () => {
-    expect(repartir(9980)).toEqual([4990, 4990]);
-    expect(repartir(501)).toEqual([251, 250]);
+describe("solo los tours operados y lo que falta cobrar", () => {
+  it("«No se operó» saca lo cobrado y los costos; el saldo cuenta una vez por reserva", () => {
+    const a = tarjeta("2026-12-08|ra|expedicion-tamul", 3000, { reserva: { ...tarjeta("x|ra|y", 3000).reserva, saldo: 1000, tours: 2 } });
+    const a2 = tarjeta("2026-12-09|ra|gruta-de-xilo", 2000, { reserva: { ...tarjeta("x|ra|y", 2000).reserva, saldo: 1000, tours: 2 } });
+    const b = tarjeta("2026-12-10|rb|cascadas-del-meco", 2500);
+    const captura: Captura = {
+      [a.clave]: { incluida: true, costos: [{ concepto: "Guía", monto: 500 }] },
+      [a2.clave]: { incluida: true, costos: [] },
+      [b.clave]: { incluida: false, costos: [{ concepto: "Guía", monto: 900 }] },
+    };
+    const r = calcularCorte([a, a2, b], captura);
+    expect(r.ventas).toBe(5000);
+    expect(r.costos).toBe(500);
+    expect(r.porCobrar).toBe(1000);
   });
-  it("repartirRzr: 10 % de Erick de lo cobrado; 20/80 de lo que queda", () => {
-    expect(repartirRzr(10000, 0, 0)).toEqual({ vendedor: 1000, queda: 9000, manolo: 1800, martin: 7200 });
+});
+
+describe("costos por salida (juntarPorSalida)", () => {
+  const a = tarjeta("2026-12-12|ana|ruta-surrealista-edward-james", 5600, { personas: 4 });
+  const b = tarjeta("2026-12-12|luis|ruta-surrealista-edward-james", 2800);
+  it("si una ya se tocó (separada o con costos escritos), su salida se respeta", () => {
+    const separada: Captura = { [a.clave]: { incluida: true, costos: [] } };
+    expect(juntarPorSalida([a, b], separada, CATALOGO)).toBe(separada);
   });
+  it("una reserva sola, un personalizado o días distintos no se juntan", () => {
+    const otroDia = tarjeta("2026-12-13|luis|ruta-surrealista-edward-james", 2800);
+    const p1 = tarjeta("2026-12-12|r1|__personalizado:micos", 900, { slug: "__personalizado" });
+    const p2 = tarjeta("2026-12-12|r2|__personalizado:tirolesa", 900, { slug: "__personalizado" });
+    expect(juntarPorSalida([a, otroDia, p1, p2], {}, CATALOGO)).toEqual({});
+  });
+});
+
+describe("piezas", () => {
   it("repartirExacto no pierde ni gana un peso", () => {
-    const partes = repartirExacto(1000, [3, 3, 3]);
+    const partes = repartirExacto(1000, [1, 1, 1]);
     expect(partes.reduce((a, b) => a + b, 0)).toBe(1000);
-    expect(repartirExacto(10, [0, 0])).toEqual([5, 5]);
   });
-  it("comisionDeCobro solo descuenta lo que vino por Stripe", () => {
-    expect(comisionDeCobro({ monto: 10000, stripe: true })).toBe(418);
-    expect(comisionDeCobro({ monto: 10000, stripe: false })).toBe(0);
+  it("comisión de Stripe: 3.6 % + IVA", () => {
+    expect(comisionDe(10000)).toBe(418);
+    expect(comisionDe(0)).toBe(0);
   });
   it("las semanas van de lunes a domingo", () => {
-    expect(lunesDe("2026-11-03")).toBe("2026-11-02");
-    expect(lunesDe("2026-11-01")).toBe("2026-10-26");
+    expect(lunesDe("2026-10-25")).toBe("2026-10-19");
     expect(etiquetaSemana("2026-10-19")).toBe("19 – 25 oct 2026");
+  });
+});
+
+describe("estado de resultados del mes", () => {
+  it("la semana partida (28 dic – 3 ene) reparte sus tours por día; la cuenta junta reparte sus costos", () => {
+    expect(semanasDelMes("2026-12")).toEqual(["2026-11-30", "2026-12-07", "2026-12-14", "2026-12-21", "2026-12-28"]);
+    expect(rangoDelMes("2026-02")).toEqual({ desde: "2026-02-01", hasta: "2026-02-28" });
+    const dic = tarjeta("2026-12-30|ra|expedicion-tamul", 3000);
+    const ene = tarjeta("2027-01-02|ra|gruta-de-xilo", 1000);
+    // Fueron en una sola cuenta de costos ($800): se reparte al peso de lo cobrado.
+    const captura: Captura = {
+      [dic.clave]: { incluida: true, costos: [{ concepto: "Camioneta", monto: 800 }], cuenta: dic.clave },
+      [ene.clave]: { incluida: true, costos: [], cuenta: dic.clave },
+    };
+    const semana = { semana: "2026-12-28", estado: "cerrado" as const, salidas: [dic, ene], resultados: resultadoPorTarjeta([dic, ene], captura) };
+    const gastos = [{ id: "g1", concepto: "Google Ads", categoria: "marketing", monto: 1000 }];
+    const d = armarEstadoMes("2026-12", [semana], gastos, "2027-01-07");
+    const e = armarEstadoMes("2027-01", [semana], [], "2027-01-07");
+    expect([d.ventas, d.costos, d.utilidadBruta, d.utilidadNeta]).toEqual([3000, 600, 2400, 1400]);
+    expect([e.ventas, e.costos]).toEqual([1000, 200]);
+    expect(d.abiertas).toEqual([]);
+  });
+  it("una semana terminada sin corte deja el mes provisional", () => {
+    const t = tarjeta("2026-12-08|ra|expedicion-tamul", 3000);
+    const semana = { semana: "2026-12-07", estado: "borrador" as const, salidas: [t], resultados: resultadoPorTarjeta([t], {}) };
+    const e = armarEstadoMes("2026-12", [semana], [], "2027-01-07");
+    expect(e.abiertas).toEqual(["2026-12-07"]);
+    expect(resumenParaGuardar(e).provisional).toBe(true);
+    // Mientras la semana sigue en curso no falta nada.
+    expect(armarEstadoMes("2026-12", [semana], [], "2026-12-10").abiertas).toEqual([]);
+    // Las semanas de antes del primer corte (19 oct) nunca se pudieron cortar: no faltan.
+    const vieja = tarjeta("2026-10-07|rv|expedicion-tamul", 3000);
+    const antes = { semana: "2026-10-05", estado: null, salidas: [vieja], resultados: resultadoPorTarjeta([vieja], {}) };
+    expect(armarEstadoMes("2026-10", [antes], [], "2026-12-11").abiertas).toEqual([]);
   });
 });

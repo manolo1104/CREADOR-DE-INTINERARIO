@@ -6,7 +6,7 @@ import { hoyMX } from "@/lib/dates";
 import { ES_FECHA, sinTabla } from "@/lib/admin/corteSalidas";
 import { leerSemana, guardarSemana } from "@/lib/admin/corteGuardar";
 import {
-  lunesDe, etiquetaSemana, PRIMERA_SEMANA_CORTE, ERROR_SEMANA_ANTERIOR, type CambiosCorte,
+  lunesDe, etiquetaSemana, PRIMERA_SEMANA_CORTE, ERROR_SEMANA_ANTERIOR, conRepartoViejo, type CambiosCorte,
 } from "@/lib/admin/corteSemanal";
 
 export const dynamic = "force-dynamic";
@@ -23,9 +23,10 @@ export async function GET(req: NextRequest) {
           // Las de antes del corte no se listan (ver `PRIMERA_SEMANA_CORTE`).
           where: { semana: { gte: PRIMERA_SEMANA_CORTE } },
           orderBy: { semana: "desc" }, take: 52,
-          select: { semana: true, hasta: true, ventas: true, costos: true, utilidad: true, guardadoPor: true, updatedAt: true, estado: true, resumen: true },
+          select: { semana: true, hasta: true, ventas: true, costos: true, utilidad: true, guardadoPor: true, updatedAt: true, estado: true, cobros: true },
         });
-        return NextResponse.json({ cortes });
+        // `cobros` solo dice si se hizo con el reparto viejo: no se manda.
+        return NextResponse.json({ cortes: cortes.map(({ cobros, ...c }) => ({ ...c, conReparto: conRepartoViejo(cobros) })) });
       } catch (e: any) {
         if (sinTabla(e)) return NextResponse.json({ cortes: [], sinTabla: true });
         throw e;
@@ -40,7 +41,7 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ error: ERROR_SEMANA_ANTERIOR }, { status: 503 });
     }
     // Un corte hecho, con lo que había al hacerlo; las cuentas juntas sin
-    // principal, reacomodadas; y lo registrado en Cobros (lote 7, 10 nov 2026).
+    // principal, reacomodadas; y los pagos de cada reserva (11 dic 2026).
     return NextResponse.json(await leerSemana(semana));
   } catch (e: any) {
     console.error("admin/cortes GET:", e?.message);
@@ -77,8 +78,6 @@ export async function POST(req: NextRequest) {
     const cambios: CambiosCorte = {
       captura: b.cambios.captura && typeof b.cambios.captura === "object" ? b.cambios.captura : {},
       base: b.cambios.base && typeof b.cambios.base === "object" ? b.cambios.base : {},
-      cobros: Array.isArray(b.cambios.cobros) ? b.cambios.cobros : null,
-      baseCobros: Array.isArray(b.cambios.baseCobros) ? b.cambios.baseCobros : null,
     };
     const sesion = await sesionActual();
 
@@ -106,7 +105,7 @@ export async function POST(req: NextRequest) {
       entidad: "corte",
       referencia: semana,
       resumen: (r.estado === "cerrado"
-        ? `Corte semanal ${etiquetaSemana(semana)} · utilidad ${pesos(r.resumen.utilidad)} (${r.resumen.tarjetas} tours)`
+        ? `Corte semanal ${etiquetaSemana(semana)} · cobrado ${pesos(r.resumen.ventas)} · ganancia ${pesos(r.resumen.utilidad)} (${r.resumen.tarjetas} tours)`
         : `Costos del corte ${etiquetaSemana(semana)} (borrador) · costos ${pesos(r.resumen.costos)} (${r.resumen.tarjetas} tours)`)
         + (r.juntado ? " · juntado con lo que otro guardó" : ""),
     });

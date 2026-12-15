@@ -1,97 +1,54 @@
-// El corte semanal con el socio: qué salidas hubo de lunes a domingo, qué costó
-// cada una y cuánto le toca a cada quien.
+// El corte semanal: qué tours se operaron de lunes a domingo, cuánto pagó cada
+// reserva, qué costó cada salida y cuánto ganó el negocio.
 //
-// Cada tarjeta es UNA reserva en UN tour y día (20 oct 2026, Manolo): antes se
-// juntaban todas las reservas del mismo tour y día en una «salida», y una de
-// Ciudad Valles quedaba revuelta con una de Xilitla aunque su traslado cuesta
-// distinto. En las tarjetas solo se capturan COSTOS: si entra o no, y cuánto costó.
+// 🔴 11 dic 2026 (Manolo): ya NO hay reparto. Sin mitad para Martín, sin el
+// 10/20/80 del RZR con Erick y sin el 2 % de Railway: toda la ganancia es del
+// negocio. Lo cobrado ya no se escribe a mano: cada tarjeta trae lo que pagó su
+// reserva según Cobros (`Movimiento`), en la semana en que se OPERA el tour
+// (un anticipo de hace un mes cuenta en la semana del tour). Los costos llegan
+// propuestos del Cotizador por SALIDA: mismo tour y mismo día van juntos solos
+// (`juntarPorSalida`), con los fijos una sola vez.
 //
-// Lo cobrado NO sale del panel: se escribe a mano en «La semana», cobro por
-// cobro, con quién lo recibió y de qué reserva (Manolo, 20 oct 2026). De eso sale
-// lo que Manolo le debe a Martín, que paga los costos de operación. El hotel NO
-// es utilidad: lo recibe Manolo y él le paga al hotel, así que se descuenta antes
-// del 50/50 (sale de las reservas del panel, no de lo escrito).
-//
-// Este archivo es puro (sin Prisma): lo usan la página para recalcular en vivo
-// y la API para recalcular al guardar, y así nunca discrepan.
+// Este archivo es puro (sin Prisma): lo usan la página para recalcular en vivo,
+// la API para recalcular al guardar y el estado de resultados del mes, y así
+// nunca discrepan.
 
 import { addDaysYMD, weekdayYMD } from "@/lib/dates";
 import type { ConceptoCosto } from "./costos";
 
 /**
- * El reparto (Manolo, 20 oct 2026: «ESTO ES IMPORTANTE»):
- *  - Todos los tours MENOS el RZR: la ganancia (lo cobrado − hotel − Stripe −
- *    Railway − costos) va 50/50 entre Manolo y Martín, y a Martín se le
- *    reponen los costos que pagó. El peso impar del redondeo va al primero.
- *  - El RZR, cualquier ruta (`REPARTO_RZR`): de lo cobrado, el 10 % es de
- *    Erick, el vendedor; de lo que queda (ya sin su Stripe ni su Railway), el
- *    20 % de Manolo y el 80 % de Martín, que de ahí paga los costos del RZR y
- *    le paga a Erick.
- * Qué dinero es de RZR lo dice la casilla «Es de RZR» de cada cobro.
- */
-export const SOCIOS_CORTE = [
-  { nombre: "Manolo", pct: 50 },
-  { nombre: "Martín", pct: 50 },
-] as const;
-
-export const REPARTO_RZR = { vendedor: "Erick", pctVendedor: 10, pctManolo: 20 } as const;
-
-/**
  * La primera semana del corte (Manolo, 20 oct 2026). Las de antes NO se
  * enseñan: a petición suya, la API contesta con `ERROR_SEMANA_ANTERIOR` como
- * si fallara, en lugar de mostrarlas con el reparto nuevo. Es a propósito: no
- * es un error de verdad. Fija, no «la semana actual»: si no, cada lunes la
- * semana que se acaba de cerrar dejaría de poder cortarse.
+ * si fallara. Es a propósito: no es un error de verdad.
  */
 export const PRIMERA_SEMANA_CORTE = "2026-10-19";
 export const ERROR_SEMANA_ANTERIOR = "Error al cargar. Intenta más tarde.";
 
-/** Quién recibe el dinero del hospedaje y se lo paga al hotel. */
-export const SOCIO_HOTEL = "Manolo";
+/**
+ * ¿Ese corte se hizo con el reparto entre socios (antes del 11 dic 2026)? Esos
+ * escribían lo cobrado a mano en la columna `cobros`; los de ahora ya no la
+ * escriben. Se ven con el formato nuevo, con una nota, y no avisan de
+ * «cambios» por eso.
+ */
+export const conRepartoViejo = (cobros: unknown) => cobros !== null && cobros !== undefined;
 
 /**
- * El hosting de Railway: 2 % fijo de todo lo cobrado (Manolo, 20 oct 2026;
- * empezó en 1.8 %), que NO se edita. Sale de los ingresos generales antes de
- * la ganancia y lo recibe Manolo, que es quien le paga a Railway.
+ * Quién puede tener en sus manos un cobro (lo pregunta «Registrar cobro» en
+ * Reservas). El corte ya no lo usa: vive aquí porque lo importan Cobros.
  */
-export const HOSTING_PCT = 0.02;
-export const CONCEPTO_HOSTING = "Hosting Railway";
-export const SOCIO_HOSTING = "Manolo";
-
-/** Quién puede tener en sus manos lo cobrado: Manolo y Martín (Erick vende, no cobra). */
 export type Receptor = "Manolo" | "Martín";
 export const RECEPTORES: Receptor[] = ["Manolo", "Martín"];
-/** Quien vende el RZR (Erick): no cobra; su parte se la paga Martín (Manolo, 20 oct 2026). */
-export const VENDEDOR = REPARTO_RZR.vendedor;
-
-/**
- * Quién paga los costos de operación (guía, gasolina, entradas, comida): Martín
- * (Manolo, 20 oct 2026). Los de los tours se le reponen; los del RZR salen de
- * su 80 %. Lo que él cobra en efectivo se descuenta de lo que hay que pasarle.
- */
-export const SOCIO_COSTOS: Receptor = "Martín";
-
-/**
- * Un cobro de la semana, escrito a mano en «La semana»: cuánto, quién lo
- * recibió y de qué (texto libre: «anticipo de Erika», «saldo Tamul»…).
- * `stripe`: entró por Stripe y Stripe se quedó su comisión (Manolo, 20 oct 2026).
- * `rzr`: es dinero de un RZR, que se reparte aparte (`REPARTO_RZR`).
- */
-export interface CobroSemana { monto: number; recibio: Receptor; concepto: string; stripe: boolean; rzr: boolean }
-
-/**
- * La comisión de Stripe no la paga Martín: Stripe la descuenta del dinero que
- * le llega a Manolo. Cuenta en la utilidad, pero no se le repone a nadie.
- */
-export const esComisionStripe = (concepto: string) => /comisi[oó]n\s+(de\s+)?stripe/i.test(concepto);
 
 /** Lo que Stripe se queda de cada cobro con tarjeta: 3.6 % + IVA. */
 export const COMISION_STRIPE = 0.036 * 1.16;
 
-/** La comisión que se quedó Stripe de un cobro marcado «vino de Stripe». */
-export function comisionDeCobro(c: Pick<CobroSemana, "monto" | "stripe">): number {
-  return c.stripe ? Math.round((Number(c.monto) || 0) * COMISION_STRIPE) : 0;
+/** La comisión que se quedó Stripe de lo que entró por Stripe. */
+export function comisionDe(stripe: number): number {
+  return Math.round(Math.max(0, Number(stripe) || 0) * COMISION_STRIPE);
 }
+
+/** Un pago de la reserva, como está en Cobros. */
+export interface PagoCorte { fecha: string; monto: number; metodo: string; stripe: boolean }
 
 export interface ReservaCorte {
   id: string;
@@ -112,6 +69,8 @@ export interface ReservaCorte {
   totalReserva: number;
   /** Lo que falta cobrar de la reserva entera (0: pagada). */
   saldo: number;
+  /** Los pagos de la reserva entera en Cobros (vivos), del más viejo al más nuevo. */
+  pagos?: PagoCorte[];
 }
 
 export interface CostoCorte { concepto: string; monto: number }
@@ -128,7 +87,7 @@ export interface SalidaCorte {
   reserva: ReservaCorte;
   /** "valles": el cliente sale de Ciudad Valles y sus costos se revisan a mano. */
   zona: "valles" | null;
-  /** Recorrido en RZR (cualquier ruta): de lo cobrado por él sale el 10 % de Erick. */
+  /** Recorrido en RZR (cualquier ruta). Solo informativo desde el 11 dic 2026. */
   rzr?: boolean;
   /**
    * Solo en los tours que cobran el traslado desde Valles (la Ruta Surrealista):
@@ -153,10 +112,18 @@ export interface SalidaCorte {
    * rehacer el corte.
    */
   trasCorte?: "fuera" | "nueva";
+  /** Lo cobrado de su reserva que le toca a este tour (con su parte de hotel). */
   ventas: number;
+  /** De `ventas`, lo que entró por Stripe (de ahí sale la comisión). */
+  stripe?: number;
+  /**
+   * Solo en un corte hecho: lo que vale `ventas` HOY. Si es más, llegó un pago
+   * después de hacer el corte («Llegó $X después del corte»).
+   */
+  ventasAhora?: number;
   /** De `ventas`, lo que es del hotel. */
   hospedaje: number;
-  /** Lo que propone el Cotizador (+ extras) si no se ha capturado. La comisión de Stripe ya no va aquí: sale de los cobros marcados en «La semana». */
+  /** Lo que propone el Cotizador (+ extras) para esta tarjeta sola. */
   costosSugeridos: CostoCorte[];
 }
 
@@ -196,8 +163,10 @@ export interface ResultadoSalida {
   zona: "valles" | null;
   /** Cuántas tarjetas lleva (1 = no está junta con nada). */
   tarjetas: number;
-  /** De `costos`, la comisión de Stripe (no la paga `SOCIO_COSTOS`). */
-  costosStripe: number;
+  /** Lo cobrado de las reservas de la cuenta (su parte en estos tours). */
+  ventas: number;
+  /** Lo que se quedó Stripe de eso. */
+  comisionStripe: number;
   hospedaje: number;
   costos: number;
   detalleCostos: CostoCorte[];
@@ -208,48 +177,26 @@ export interface ResumenCorte {
   salidas: ResultadoSalida[];
   /** Cuántas tarjetas (reserva en un tour y día) entran al corte. */
   tarjetas: number;
-  /** Lo cobrado: la suma de los cobros escritos en «La semana». */
+  /** Lo cobrado: lo que pagaron las reservas de los tours operados (su parte). */
   ventas: number;
-  /** Lo que se quedó Stripe de los cobros marcados «vino de Stripe». */
+  /** De `ventas`, lo que entró por Stripe. */
+  ventasStripe: number;
+  /** Lo que se quedó Stripe (3.6 % + IVA de lo que entró por Stripe). */
   comisionStripe: number;
-  /** El `HOSTING_PCT` de lo cobrado para el hosting de Railway (no se edita). */
-  hosting: number;
-  /** Lo cobrado de hotel: no es utilidad, lo recibe `SOCIO_HOTEL` para pagarlo. */
+  /** Lo cobrado de hotel: no es del negocio, se le paga al hotel. */
   hospedaje: number;
-  /** Todos los costos de la semana (tours + RZR). */
-  costos: number;
-  /**
-   * Lo que queda de verdad de lo cobrado: ventas − Stripe − Railway − lo de
-   * Erick − hotel. Menos `costos` da `utilidad` (el orden en que lo lee Manolo).
-   */
+  /** Lo que queda de lo cobrado: ventas − Stripe − hotel. */
   quedaReal: number;
-  /** Los tours que no son RZR: su ganancia va 50/50. */
-  tours: { ventas: number; comisionStripe: number; hosting: number; costos: number; ganancia: number };
-  /**
-   * El RZR: `cobrado` (los cobros marcados «Es de RZR»), `vendedor` (el 10 % de
-   * Erick), `queda` (sin Erick, Stripe ni Railway), `manolo` 20 % y `martin` 80 %
-   * de `queda`; `costos`, los de sus tarjetas, que paga Martín de su 80 %.
-   * `registrado`: lo que dicen las tarjetas de RZR que se ha cobrado, para
-   * avisar si no cuadra con lo marcado.
-   */
-  rzr: { cobrado: number; comisionStripe: number; hosting: number; vendedor: number; queda: number; manolo: number; martin: number; costos: number; registrado: number };
-  /** Lo que les queda a Manolo y Martín después de todo: ganancia de tours + lo que queda del RZR − sus costos. */
+  /** Los costos de las salidas. */
+  costos: number;
+  /** La ganancia: lo que queda − costos. Toda del negocio. */
   utilidad: number;
   /** % de utilidad sobre ventas (0 si no hubo ventas). */
   margen: number;
-  /** Lo de cada socio sumando tours y RZR; `hotel` / `hosting`: lo que además recibe para pagar el hotel o Railway. */
-  socios: { nombre: string; pct: number; monto: number; hotel: number; hosting: number }[];
-  /** Lo cobrado de la semana, por quién lo tiene. */
-  recibido: Record<string, number>;
-  /** Cada cobro de la semana con su «de qué» ya en palabras (para la hoja impresa). */
-  cobrosDetalle: { recibio: Receptor; monto: number; deQue: string; comision: number; rzr: boolean }[];
-  /**
-   * Las cuentas con Martín (`SOCIO_COSTOS`): los costos de tours que pagó, su
-   * 50 % de la ganancia de tours, su 80 % del RZR y lo de Erick (él se lo paga),
-   * menos lo que ya tiene en la mano (sin lo que se quedó Stripe). `pasa` > 0:
-   * se le pasa esa cantidad; < 0: él la regresa.
-   */
-  liquidacion: { costosPagados: number; ganancia: number; rzr: number; vendedor: number; cobro: number; pasa: number };
+  /** Lo que falta cobrar de las reservas del corte (cada reserva una vez). */
+  porCobrar: number;
+  /** Corte hecho: lo que pagaron sus reservas DESPUÉS de hacerlo (no cuenta hasta rehacerlo). */
+  pagosTardios: number;
 }
 
 // ── Semanas ─────────────────────────────────────────────────────────────────
@@ -352,8 +299,11 @@ export function armarTarjetasDelCorte(
   const salidas = congeladas.map((c): SalidaCorte => {
     const v = porClave.get(c.clave);
     if (!v) return { ...c, trasCorte: "fuera" };
+    // Lo de Stripe también queda congelado (11 dic 2026). Un corte de antes no
+    // lo guardó: se toma lo de hoy, sin pasar de lo congelado.
+    const stripe = typeof c.stripe === "number" ? c.stripe : Math.min(c.ventas, v.stripe ?? 0);
     return {
-      ...v, ventas: c.ventas, hospedaje: c.hospedaje,
+      ...v, ventas: c.ventas, hospedaje: c.hospedaje, stripe, ventasAhora: v.ventas,
       reserva: { ...v.reserva, cobrado: c.reserva.cobrado, hospedaje: c.reserva.hospedaje },
     };
   }).sort(ordenTarjetas);
@@ -371,6 +321,7 @@ export function limpiarTarjetas(raw: unknown): SalidaCorte[] | null {
       ...x,
       tour: String(x.tour ?? ""), slug: String(x.slug ?? ""),
       personas: entero(x.personas), extras: entero(x.extras), ventas: entero(x.ventas), hospedaje: entero(x.hospedaje),
+      stripe: x.stripe === undefined || x.stripe === null ? undefined : entero(x.stripe),
       costosSugeridos: Array.isArray(x.costosSugeridos) ? x.costosSugeridos : [],
       // Texto siempre (revisión, 10 nov 2026): `ordenTarjetas` compara el cliente y el folio.
       reserva: {
@@ -406,53 +357,27 @@ export function limpiarCaptura(raw: unknown): Captura {
   return out;
 }
 
-/** Única puerta de entrada a los cobros de la semana (del navegador o de la base). */
-export function limpiarCobros(raw: unknown): CobroSemana[] {
-  if (!Array.isArray(raw)) return [];
-  return raw
-    .filter((c: any) => c && typeof c === "object")
-    .map((c: any) => ({
-      monto:    entero(c.monto),
-      recibio:  (RECEPTORES as string[]).includes(c.recibio) ? (c.recibio as Receptor) : RECEPTORES[0],
-      // `nota` era el «otro…» de cuando había una lista de reservas (mismo día).
-      concepto: String(c.concepto ?? c.nota ?? "").trim().slice(0, 120),
-      stripe:   c.stripe === true,
-      rzr:      c.rzr === true,
-    }))
-    .filter(c => c.monto > 0)
-    .slice(0, 200);
-}
-
 // ── Guardar por partes (lote 7, 10 nov 2026) ────────────────────────────────
 //
-// 🔴 Antes «Guardar» mandaba TODA la captura y todos los cobros, y el servidor
-// los escribía encima: si Manolo y Martín tenían abierta la misma semana, el
-// segundo en guardar borraba sin aviso lo del primero. Ahora la pantalla manda
-// solo lo que cambió (las tarjetas tocadas y, si se tocaron, los cobros) junto
-// con cómo estaban al abrir; el servidor lo junta con lo guardado y solo se
-// niega (409) si el otro cambió ESA misma tarjeta o los cobros.
+// 🔴 Antes «Guardar» mandaba TODA la captura y el servidor la escribía encima:
+// si dos personas tenían abierta la misma semana, el segundo en guardar borraba
+// sin aviso lo del primero. Ahora la pantalla manda solo las tarjetas que
+// cambiaron junto con cómo estaban al abrir; el servidor lo junta con lo
+// guardado y solo se niega (409) si el otro cambió ESA misma tarjeta.
 
 /** Lo que cambió desde que se abrió la semana. */
 export interface CambiosCorte {
-  /** Solo las tarjetas tocadas: su captura nueva, o null si se quitó («Separar»). */
+  /** Solo las tarjetas tocadas: su captura nueva, o null si se quitó. */
   captura: Record<string, CapturaSalida | null>;
   /** Cómo estaban esas tarjetas al abrir (null: sin captura). */
   base: Record<string, CapturaSalida | null>;
-  /** Los cobros de la semana, solo si se tocaron. */
-  cobros?: CobroSemana[] | null;
-  /** Cómo estaban los cobros al abrir. */
-  baseCobros?: CobroSemana[] | null;
 }
 
 const textoCaptura = (c: CapturaSalida | null | undefined): string =>
   c ? JSON.stringify(limpiarCaptura({ k: c }).k ?? null) : "null";
-const textoCobros = (c: CobroSemana[] | null | undefined): string => JSON.stringify(limpiarCobros(c ?? []));
 
 /** Lo que cambió entre lo que se abrió y lo que hay en pantalla. */
-export function cambiosDe(
-  abierto: { captura: Captura; cobros: CobroSemana[] },
-  actual: { captura: Captura; cobros: CobroSemana[] },
-): CambiosCorte {
+export function cambiosDe(abierto: { captura: Captura }, actual: { captura: Captura }): CambiosCorte {
   const out: CambiosCorte = { captura: {}, base: {} };
   const claves = Array.from(new Set([...Object.keys(abierto.captura), ...Object.keys(actual.captura)]));
   for (const k of claves) {
@@ -460,27 +385,23 @@ export function cambiosDe(
     out.captura[k] = actual.captura[k] ?? null;
     out.base[k] = abierto.captura[k] ?? null;
   }
-  if (textoCobros(abierto.cobros) !== textoCobros(actual.cobros)) {
-    out.cobros = actual.cobros;
-    out.baseCobros = abierto.cobros;
-  }
   return out;
 }
 
 /** Si los cambios no traen nada que guardar (para no escribir de balde). */
-export const sinCambios = (c: CambiosCorte) => Object.keys(c.captura).length === 0 && !c.cobros;
+export const sinCambios = (c: CambiosCorte) => Object.keys(c.captura).length === 0;
 
 /**
  * Junta lo que cambió con lo guardado. Choca (`conflictos`) solo si alguien más
- * cambió lo MISMO desde que se abrió: una tarjeta tocada por los dos (con
- * distinto resultado) o los cobros. Choque en una parte = no se guarda nada.
+ * cambió la MISMA tarjeta desde que se abrió (con distinto resultado). Choque
+ * en una = no se guarda nada.
  */
 export function juntarCambios(
-  guardado: { captura: Captura; cobros: CobroSemana[] },
+  guardado: { captura: Captura },
   cambios: CambiosCorte,
   /** Lo que propone el Cotizador para una tarjeta (la captura de una que nadie ha tocado). */
   sugerida?: (clave: string) => CapturaSalida | null,
-): { ok: true; captura: Captura; cobros: CobroSemana[] } | { ok: false; conflictos: string[] } {
+): { ok: true; captura: Captura } | { ok: false; conflictos: string[] } {
   const conflictos: string[] = [];
   const captura: Captura = { ...guardado.captura };
   for (const [k, nueva] of Object.entries(cambios.captura ?? {})) {
@@ -488,23 +409,12 @@ export function juntarCambios(
     const base = cambios.base?.[k] ?? null;
     // Revisión del lote 7 (10 nov 2026): sin tocar al abrir = lo del Cotizador.
     // Si mientras otro HIZO el corte, esa tarjeta quedó escrita con eso mismo:
-    // nadie la cambió y no es un choque (antes daba 409 a quien capturaba).
+    // nadie la cambió y no es un choque.
     const comoAlAbrir = ahora === textoCaptura(base) || (!base && !!sugerida && ahora === textoCaptura(sugerida(k)));
     if (!comoAlAbrir && ahora !== textoCaptura(nueva)) { conflictos.push(k); continue; }
     if (nueva) captura[k] = nueva; else delete captura[k];
   }
-  let cobros = limpiarCobros(guardado.cobros);
-  if (cambios.cobros) {
-    const ahora = textoCobros(guardado.cobros);
-    if (ahora !== textoCobros(cambios.baseCobros) && ahora !== textoCobros(cambios.cobros)) conflictos.push("cobros");
-    else cobros = limpiarCobros(cambios.cobros);
-  }
-  return conflictos.length ? { ok: false, conflictos } : { ok: true, captura: limpiarCaptura(captura), cobros };
-}
-
-/** «De qué» es un cobro, en palabras: lo que se escribió. */
-export function deQueCobro(c: Pick<CobroSemana, "concepto">): string {
-  return c.concepto.trim() || "Sin decir de qué";
+  return conflictos.length ? { ok: false, conflictos } : { ok: true, captura: limpiarCaptura(captura) };
 }
 
 /**
@@ -533,9 +443,9 @@ export function sugerirCostos(
     }
   }
   const extras = tarjetas.reduce((t, x) => t + x.extras, 0);
-  // El hotel NO va aquí: no es un costo de la salida, es dinero que pasa por
-  // Manolo y se descuenta aparte (ver `hospedaje`). La comisión de Stripe
-  // tampoco: sale de los cobros marcados «vino de Stripe» en «La semana».
+  // El hotel NO va aquí: no es un costo de la salida, es dinero del hotel y se
+  // descuenta aparte (ver `hospedaje`). La comisión de Stripe tampoco: sale de
+  // lo que entró por Stripe en cada reserva.
   if (extras > 0) out.push({ concepto: "Extras de las reservas", monto: extras });
   return out;
 }
@@ -656,24 +566,38 @@ export function costosRealesPorTarjeta(
   return out;
 }
 
-// ── El estado de resultados ─────────────────────────────────────────────────
+// ── Costos por salida (11 dic 2026) ─────────────────────────────────────────
 
-/** La ganancia de los tours, mitad y mitad (`SOCIOS_CORTE`): el peso impar va al primero. */
-export function repartir(ganancia: number): number[] {
-  const segundo = Math.floor(ganancia / 2);
-  return [ganancia - segundo, segundo];
-}
+/** Un tour «de verdad» (no un personalizado ni un concepto): sus reservas del mismo día son una salida. */
+const esTourReal = (slug: string) => !!slug && slug !== "__personalizado";
 
 /**
- * El dinero del RZR (`REPARTO_RZR`): Erick el 10 % de lo cobrado; de lo que
- * queda, ya sin Stripe ni Railway, Manolo el 20 % y Martín el resto.
+ * Las reservas del mismo tour el mismo día salen JUNTAS solas, en una sola
+ * cuenta de costos con los fijos una vez (Manolo, 11 dic 2026: «los costos por
+ * salida»). Solo las que nadie ha tocado: si una ya tiene captura (se escribió
+ * un costo, se separó o se juntó a mano), su grupo se respeta tal cual. Así
+ * «Separar» dura: la separada lleva su propia captura.
  */
-export function repartirRzr(cobrado: number, comisionStripe: number, hosting: number) {
-  const vendedor = Math.round((cobrado * REPARTO_RZR.pctVendedor) / 100);
-  const queda    = cobrado - comisionStripe - hosting - vendedor;
-  const manolo   = Math.round((queda * REPARTO_RZR.pctManolo) / 100);
-  return { vendedor, queda, manolo, martin: queda - manolo };
+export function juntarPorSalida(salidas: SalidaCorte[], captura: Captura, catalogo: CatalogoCostos): Captura {
+  const grupos = new Map<string, SalidaCorte[]>();
+  for (const s of salidas) {
+    if (!esTourReal(s.slug) || s.trasCorte) continue;
+    const k = `${s.fecha}|${s.slug}`;
+    const g = grupos.get(k);
+    if (g) g.push(s); else grupos.set(k, [s]);
+  }
+  let out: Captura | null = null;
+  for (const g of Array.from(grupos.values())) {
+    if (g.length < 2 || g.some(s => captura[s.clave])) continue;
+    out ??= { ...captura };
+    const cabeza = g[0].clave;
+    for (const s of g) out[s.clave] = { incluida: true, costos: [], cuenta: cabeza };
+    out[cabeza] = { incluida: true, costos: sugerirCostos(g, catalogo), cuenta: cabeza };
+  }
+  return out ?? captura;
 }
+
+// ── El estado de resultados ─────────────────────────────────────────────────
 
 /**
  * Reparte un entero en partes proporcionales a `pesos` sin perder ni ganar un
@@ -693,31 +617,55 @@ export function repartirExacto(total: number, pesos: number[]): number[] {
   return partes;
 }
 
-export function calcularCorte(salidas: SalidaCorte[], captura: Captura, cobros: CobroSemana[] = []): ResumenCorte {
+/** Lo de cada tarjeta en el corte: con esto se arma la semana y el mes. */
+export interface ResultadoTarjeta {
+  incluida: boolean;
+  ventas: number;
+  stripe: number;
+  comisionStripe: number;
+  hospedaje: number;
+  /** Su parte de los costos de su cuenta (al peso de lo cobrado). */
+  costos: number;
+}
+
+/**
+ * Cada tarjeta con su dinero y su parte de los costos de la cuenta. El estado
+ * de resultados del mes suma estas por día de tour (una cuenta junta de dos
+ * días, o una semana partida entre dos meses, se reparte sin perder un peso).
+ */
+export function resultadoPorTarjeta(salidas: SalidaCorte[], captura: Captura): Record<string, ResultadoTarjeta> {
+  const out: Record<string, ResultadoTarjeta> = {};
+  const partes = costosPorTarjeta(salidas, captura);
+  for (const t of salidas) {
+    const p = partes[t.clave] ?? { incluida: true, costos: 0 };
+    const stripe = Math.min(entero(t.stripe), entero(t.ventas));
+    out[t.clave] = {
+      incluida: p.incluida, ventas: entero(t.ventas), stripe, comisionStripe: comisionDe(stripe),
+      hospedaje: entero(t.hospedaje), costos: p.costos,
+    };
+  }
+  return out;
+}
+
+export function calcularCorte(salidas: SalidaCorte[], captura: Captura): ResumenCorte {
   const resultado: ResultadoSalida[] = [];
   const unicos = (xs: string[]) => xs.filter((x, i) => xs.indexOf(x) === i);
-  // Lo de las tarjetas de RZR: sus costos (los paga Martín de su 80 %) y lo que
-  // registran cobrado (para avisar si no cuadra con los cobros marcados).
-  let costosRzr = 0, costosStripeRzr = 0, registradoRzr = 0;
+  let ventasStripe = 0, pagosTardios = 0;
+  const saldos = new Map<string, number>();
   for (const cu of cuentasDe(salidas, captura)) {
-    // La cuenta entra o no entera: manda la casilla de su principal.
+    // La cuenta entra o no entera: manda la casilla de su principal («No se operó»).
     const c = capturaDe(cu.principal, captura);
     if (!c.incluida) continue;
     const ts        = cu.tarjetas;
     const costos    = c.costos.reduce((t, x) => t + entero(x.monto), 0);
-    const costosStripe = c.costos.filter(x => esComisionStripe(x.concepto)).reduce((t, x) => t + entero(x.monto), 0);
-    // Una cuenta junta puede mezclar un RZR con otro tour: sus costos se parten
-    // por lo que vale cada tarjeta, como en `costosPorTarjeta`.
-    const pesos     = ts.map(t => Math.max(0, t.ventas));
-    const partes    = repartirExacto(costos, pesos);
-    const partesStripe = repartirExacto(costosStripe, pesos);
-    ts.forEach((t, i) => {
-      if (!t.rzr) return;
-      costosRzr       += partes[i];
-      costosStripeRzr += partesStripe[i];
-      registradoRzr   += Math.max(0, t.ventas - t.hospedaje);
-    });
-    const hospedaje = ts.reduce((t, x) => t + x.hospedaje, 0);
+    const ventas    = ts.reduce((t, x) => t + entero(x.ventas), 0);
+    const stripes   = ts.map(x => Math.min(entero(x.stripe), entero(x.ventas)));
+    const hospedaje = ts.reduce((t, x) => t + entero(x.hospedaje), 0);
+    ventasStripe   += stripes.reduce((a, b) => a + b, 0);
+    for (const t of ts) {
+      pagosTardios += Math.max(0, entero(t.ventasAhora ?? t.ventas) - entero(t.ventas));
+      saldos.set(t.reserva.id, entero(t.reserva.saldo));
+    }
     // El grupo de cada reserva cuenta una vez aunque haga varios tours.
     const grupoPorReserva: Record<string, number> = {};
     for (const t of ts) grupoPorReserva[t.reserva.id] = Math.max(grupoPorReserva[t.reserva.id] ?? 0, t.personas);
@@ -731,69 +679,23 @@ export function calcularCorte(salidas: SalidaCorte[], captura: Captura, cobros: 
       cliente: unicos(ts.map(t => t.reserva.cliente)).join(" + "),
       zona: ts.some(t => t.zona === "valles") ? "valles" : null,
       tarjetas: ts.length,
-      costosStripe,
+      ventas, comisionStripe: stripes.reduce((a, b) => a + comisionDe(b), 0),
       hospedaje, costos,
       detalleCostos: c.costos.filter(x => x.concepto !== "" || x.monto > 0),
     });
   }
-  // Lo cobrado es lo escrito a mano en «La semana», no lo de cada tarjeta.
-  const ventas         = cobros.reduce((t, x) => t + entero(x.monto), 0);
-  const comisionStripe = cobros.reduce((t, x) => t + comisionDeCobro(x), 0);
+  const ventas         = resultado.reduce((t, s) => t + s.ventas, 0);
+  const comisionStripe = resultado.reduce((t, s) => t + s.comisionStripe, 0);
   const hospedaje      = resultado.reduce((t, s) => t + s.hospedaje, 0);
   const costos         = resultado.reduce((t, s) => t + s.costos, 0);
-  const hosting        = Math.round(ventas * HOSTING_PCT);
-
-  // El RZR: lo marcado «Es de RZR», con su Stripe y su Railway.
-  const rzrCobros   = cobros.filter(x => x.rzr);
-  const rzrCobrado  = rzrCobros.reduce((t, x) => t + entero(x.monto), 0);
-  const rzrStripe   = rzrCobros.reduce((t, x) => t + comisionDeCobro(x), 0);
-  const rzrHosting  = Math.min(hosting, Math.round(rzrCobrado * HOSTING_PCT));
-  const rzrReparto  = repartirRzr(rzrCobrado, rzrStripe, rzrHosting);
-
-  // Los demás tours: lo que no es RZR, menos hotel, Stripe, Railway y costos → 50/50.
-  const tours = {
-    ventas: ventas - rzrCobrado,
-    comisionStripe: comisionStripe - rzrStripe,
-    hosting: hosting - rzrHosting,
-    costos: costos - costosRzr,
-    ganancia: 0,
-  };
-  tours.ganancia = tours.ventas - tours.comisionStripe - tours.hosting - hospedaje - tours.costos;
-  const [gManolo, gMartin] = repartir(tours.ganancia);
-
-  const socios: ResumenCorte["socios"] = [
-    { nombre: "Manolo", pct: 50, monto: gManolo + rzrReparto.manolo, hotel: SOCIO_HOTEL === "Manolo" ? hospedaje : 0, hosting: SOCIO_HOSTING === "Manolo" ? hosting : 0 },
-    { nombre: "Martín", pct: 50, monto: gMartin + rzrReparto.martin, hotel: 0, hosting: 0 },
-  ];
-  const utilidad = tours.ganancia + rzrReparto.queda - costosRzr;
-
-  const recibido: Record<string, number> = Object.fromEntries(RECEPTORES.map(q => [q, 0]));
-  for (const x of cobros) recibido[x.recibio] = (recibido[x.recibio] ?? 0) + entero(x.monto);
-  const cobrosDetalle = cobros
-    .filter(x => entero(x.monto) > 0)
-    .map(x => ({ recibio: x.recibio, monto: entero(x.monto), deQue: deQueCobro(x), comision: comisionDeCobro(x), rzr: x.rzr === true }));
-  // Las cuentas con Martín: se le reponen los costos de tours que pagó (los del
-  // RZR salen de su 80 %), más su 50 % de tours, su 80 % del RZR y lo de Erick
-  // (él se lo paga), menos lo que ya tiene en la mano porque lo cobró él.
-  const costosPagados = tours.costos - (resultado.reduce((t, s) => t + s.costosStripe, 0) - costosStripeRzr);
-  const cobro         = (recibido[SOCIO_COSTOS] ?? 0)
-    - cobros.filter(x => x.recibio === SOCIO_COSTOS).reduce((t, x) => t + comisionDeCobro(x), 0);
+  const quedaReal      = ventas - comisionStripe - hospedaje;
+  const utilidad       = quedaReal - costos;
   return {
     salidas: resultado, tarjetas: resultado.reduce((t, s) => t + s.tarjetas, 0),
-    ventas, comisionStripe, hosting, hospedaje, costos,
-    quedaReal: ventas - comisionStripe - hosting - rzrReparto.vendedor - hospedaje,
-    tours,
-    rzr: {
-      cobrado: rzrCobrado, comisionStripe: rzrStripe, hosting: rzrHosting, ...rzrReparto,
-      costos: costosRzr, registrado: registradoRzr,
-    },
-    utilidad,
+    ventas, ventasStripe, comisionStripe, hospedaje, quedaReal, costos, utilidad,
     margen: ventas > 0 ? Math.round((utilidad / ventas) * 100) : 0,
-    socios, recibido, cobrosDetalle,
-    liquidacion: {
-      costosPagados, ganancia: gMartin, rzr: rzrReparto.martin, vendedor: rzrReparto.vendedor, cobro,
-      pasa: costosPagados + gMartin + rzrReparto.martin + rzrReparto.vendedor - cobro,
-    },
+    porCobrar: Array.from(saldos.values()).reduce((a, b) => a + b, 0),
+    pagosTardios,
   };
 }
 
@@ -802,71 +704,28 @@ export function calcularCorte(salidas: SalidaCorte[], captura: Captura, cobros: 
 export interface DiferenciaCorte { que: string; antes: number; ahora: number; pesos: boolean }
 
 /**
- * Qué cambió entre lo guardado y lo de ahora. Antes el aviso solo miraba lo
- * cobrado, los costos y cuántas cuentas había: un saldo cobrado después (que
- * mueve el hotel) o un cambio en lo que se le pasa a Martín no avisaba.
+ * Qué cambió entre lo guardado y lo de ahora: lo cobrado, el hotel, los costos,
+ * la ganancia y cuántos tours entran.
  */
 export function diferenciasDelCorte(
   antes: Partial<ResumenCorte>, ahora: ResumenCorte, opciones: { comoAntes?: boolean } = {},
 ): DiferenciaCorte[] {
-  // Revisión del lote 7 (10 nov 2026): un resumen sin `tarjetas` (de antes del
-  // 22 oct) se compara cuenta contra cuenta; antes se comparaban sus cuentas
-  // contra las tarjetas de hoy y una cuenta junta avisaba sin que nada cambiara.
+  // Un resumen sin `tarjetas` (de antes del 22 oct) se compara cuenta contra cuenta.
   const cuantos: [string, number | undefined, number, boolean] = typeof antes.tarjetas === "number" && !opciones.comoAntes
     ? ["Tours en el corte", antes.tarjetas, ahora.tarjetas, false]
     : ["Cuentas en el corte", antes.salidas?.length, ahora.salidas.length, false];
-  // 🔴 `comoAntes` (revisión del lote 7, 10 nov 2026): un corte HECHO antes del
-  // lote 7 no guardó sus tarjetas y se ve con las reservas de hoy. Ahí se compara
-  // solo lo de siempre (lo cobrado, los costos y cuántas cuentas): el hotel, la
-  // ganancia y lo de Martín se mueven con cualquier saldo cobrado después, y el
-  // aviso saldría el primer día en cortes ya pagados sin que nadie tocara nada.
+  // `comoAntes`: un corte HECHO sin tarjetas guardadas se ve con las reservas de
+  // hoy; ahí solo se comparan los costos y cuántas cuentas hay.
   const campos: [string, number | undefined, number, boolean][] = opciones.comoAntes
-    ? [["Lo cobrado", antes.ventas, ahora.ventas, true], ["Costos", antes.costos, ahora.costos, true], cuantos]
+    ? [["Costos", antes.costos, ahora.costos, true], cuantos]
     : [
         ["Lo cobrado", antes.ventas, ahora.ventas, true],
         ["Hotel", antes.hospedaje, ahora.hospedaje, true],
         ["Costos", antes.costos, ahora.costos, true],
         ["Ganancia", antes.utilidad, ahora.utilidad, true],
-        [`Lo que se le pasa a ${SOCIO_COSTOS}`, antes.liquidacion?.pasa, ahora.liquidacion.pasa, true],
         cuantos,
       ];
   return campos
     .filter(([, a, b]) => typeof a === "number" && a !== b)
     .map(([que, a, b, pesos]) => ({ que, antes: a as number, ahora: b, pesos }));
-}
-
-/** Lo registrado en Cobros (el panel) en la semana: todo y lo que entró por Stripe. */
-export interface CobrosDelPanel { total: number; stripe: number }
-
-export interface CuadreCobros {
-  escrito: number; registrado: number; diferencia: number;
-  escritoStripe: number; registradoStripe: number; diferenciaStripe: number;
-}
-
-/**
- * Lo escrito a mano en «Lo cobrado» contra lo registrado en Cobros esa semana
- * (lote 7, 10 nov 2026): un cobro olvidado, o anotado en dos semanas, cambia
- * lo que se reparte y nadie lo veía. Solo avisa: decide una persona.
- */
-export function cuadreCobros(escritos: CobroSemana[], panel: CobrosDelPanel): CuadreCobros {
-  const escrito = escritos.reduce((t, c) => t + entero(c.monto), 0);
-  const escritoStripe = escritos.filter(c => c.stripe).reduce((t, c) => t + entero(c.monto), 0);
-  return {
-    escrito, registrado: panel.total, diferencia: escrito - panel.total,
-    escritoStripe, registradoStripe: panel.stripe, diferenciaStripe: escritoStripe - panel.stripe,
-  };
-}
-
-/** El aviso del cuadre en palabras (vacío si cuadra). */
-export function avisosCuadre(c: CuadreCobros): string[] {
-  const out: string[] = [];
-  if (c.diferencia < 0) {
-    out.push(`Faltan ${fmx(-c.diferencia)}: en Cobros se registraron ${fmx(c.registrado)} esta semana y aquí van ${fmx(c.escrito)}. ¿Un cobro sin anotar?`);
-  } else if (c.diferencia > 0) {
-    out.push(`Aquí van ${fmx(c.diferencia)} más de lo registrado en Cobros esta semana (${fmx(c.registrado)}). ¿Un cobro de otra semana, anotado dos veces o que falta registrar en Cobros?`);
-  }
-  if (c.diferenciaStripe !== 0) {
-    out.push(`Marcado «Vino de Stripe»: ${fmx(c.escritoStripe)}; en Cobros entró por Stripe ${fmx(c.registradoStripe)}. La comisión depende de esto.`);
-  }
-  return out;
 }

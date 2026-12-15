@@ -1,9 +1,9 @@
 // Lote 7 (10 nov 2026): corte semanal y costos reales, sin cambiar la fórmula.
 import { describe, expect, it } from "vitest";
 import {
-  armarTarjetasDelCorte, avisosCuadre, calcularCorte, cambiosDe, claveDeTarjeta, costosRealesPorTarjeta, cuadreCobros,
+  armarTarjetasDelCorte, calcularCorte, cambiosDe, claveDeTarjeta, costosRealesPorTarjeta,
   cuentasDe, diferenciasDelCorte, juntarCambios, limpiarTarjetas, normalizarCuentas, puedeHacerCorte, sinCambios, tourDeTarjeta,
-  type Captura, type CobroSemana, type SalidaCorte,
+  type Captura, type SalidaCorte,
 } from "../corteSemanal";
 import { diasDeTourDe, numerosConCorte, viajeConTodoCancelado, claveDeSalida, type ReservaParaSalidas } from "../salidas";
 import { filasPorTour, type SalidaParaTour } from "../rentabilidadPorTour";
@@ -18,8 +18,6 @@ function tarjeta(clave: string, ventas: number, extra: Partial<SalidaCorte> = {}
     ...extra,
   };
 }
-const cobro = (monto: number, extra: Partial<CobroSemana> = {}): CobroSemana =>
-  ({ monto, recibio: "Manolo", concepto: "pago", stripe: false, rzr: false, ...extra });
 
 describe("la clave de la tarjeta es la misma en el corte y en los costos de la salida", () => {
   it("los personalizados y los conceptos van por su nombre; los demás, por su tour", () => {
@@ -74,21 +72,23 @@ describe("un corte hecho se calcula con lo que había al hacerlo", () => {
     ]);
     expect(nuevas.map(n => [n.clave, n.trasCorte])).toEqual([["2026-11-04|r3|cascadas-del-meco", "nueva"]]);
   });
-  it("el hotel, la ganancia y lo de Martín no se mueven solos", () => {
+  it("lo cobrado, el hotel y la ganancia no se mueven solos", () => {
     const captura: Captura = {
       [congeladas[0].clave]: { incluida: true, costos: [{ concepto: "Guía", monto: 1000 }] },
       [congeladas[1].clave]: { incluida: true, costos: [{ concepto: "Guía", monto: 700 }] },
     };
-    const cobros = [cobro(9000)];
-    const alCerrar = calcularCorte(congeladas, captura, cobros);
-    const hoy = calcularCorte(armarTarjetasDelCorte(vivas, congeladas, "cerrado").salidas, captura, cobros);
+    const alCerrar = calcularCorte(congeladas, captura);
+    const hoy = calcularCorte(armarTarjetasDelCorte(vivas, congeladas, "cerrado").salidas, captura);
     expect(diferenciasDelCorte(alCerrar, hoy)).toEqual([]);
     expect(hoy.hospedaje).toBe(1500);
     expect(hoy.costos).toBe(1700);
+    expect(hoy.ventas).toBe(9000);
+    // r1 pagó $3,000 más después del corte: se avisa, pero no cuenta hasta rehacerlo.
+    expect(hoy.pagosTardios).toBe(3000);
     // Con las reservas de hoy, el aviso dice qué cambiaría al rehacerlo.
-    const enVivo = calcularCorte(vivas, normalizarCuentas(vivas, captura).captura, cobros);
+    const enVivo = calcularCorte(vivas, normalizarCuentas(vivas, captura).captura);
     const que = diferenciasDelCorte(alCerrar, enVivo).map(d => d.que);
-    expect(que).toEqual(expect.arrayContaining(["Hotel", "Ganancia", "Lo que se le pasa a Martín"]));
+    expect(que).toEqual(expect.arrayContaining(["Lo cobrado", "Hotel", "Ganancia"]));
   });
   it("un borrador o un corte de antes (sin tarjetas guardadas) usa las de hoy", () => {
     expect(armarTarjetasDelCorte(vivas, congeladas, "borrador").salidas).toBe(vivas);
@@ -172,38 +172,35 @@ describe("guardar por partes: no se pisa lo que otro guardó", () => {
   const k1 = "2026-11-02|r1|expedicion-tamul", k2 = "2026-11-03|r2|gruta-de-xilo";
   const abierto = {
     captura: { [k1]: { incluida: true, costos: [{ concepto: "Guía", monto: 800 }] } } as Captura,
-    cobros: [cobro(5000)],
   };
   it("solo manda lo que cambió", () => {
-    const c = cambiosDe(abierto, { captura: { ...abierto.captura, [k2]: { incluida: true, costos: [{ concepto: "Lancha", monto: 300 }] } }, cobros: [cobro(5000), cobro(0)] });
+    const c = cambiosDe(abierto, { captura: { ...abierto.captura, [k2]: { incluida: true, costos: [{ concepto: "Lancha", monto: 300 }] } } });
     expect(Object.keys(c.captura)).toEqual([k2]);
     expect(c.base[k2]).toBeNull();
-    expect(c.cobros).toBeUndefined(); // un renglón en $0 no es un cambio
     expect(sinCambios(cambiosDe(abierto, abierto))).toBe(true);
   });
   it("Manolo cambió una tarjeta y Martín otra: se juntan las dos", () => {
-    // Lo guardado ya trae lo de Martín en k1 y un cobro nuevo.
-    const guardado = { captura: { [k1]: { incluida: true, costos: [{ concepto: "Guía", monto: 900 }] } } as Captura, cobros: [cobro(5000), cobro(1200)] };
-    const mio = cambiosDe(abierto, { captura: { ...abierto.captura, [k2]: { incluida: false, costos: [] } }, cobros: abierto.cobros });
+    // Lo guardado ya trae lo de Martín en k1.
+    const guardado = { captura: { [k1]: { incluida: true, costos: [{ concepto: "Guía", monto: 900 }] } } as Captura };
+    const mio = cambiosDe(abierto, { captura: { ...abierto.captura, [k2]: { incluida: false, costos: [] } } });
     const r = juntarCambios(guardado, mio);
     expect(r.ok).toBe(true);
     if (!r.ok) return;
     expect(r.captura[k1].costos[0].monto).toBe(900);
     expect(r.captura[k2].incluida).toBe(false);
-    expect(r.cobros.map(x => x.monto)).toEqual([5000, 1200]);
   });
-  it("los dos cambiaron la misma tarjeta (o los cobros): choque y no se guarda nada", () => {
-    const guardado = { captura: { [k1]: { incluida: true, costos: [{ concepto: "Guía", monto: 900 }] } } as Captura, cobros: [cobro(5000), cobro(1200)] };
-    const mio = cambiosDe(abierto, { captura: { [k1]: { incluida: true, costos: [{ concepto: "Guía", monto: 1000 }] } }, cobros: [cobro(5000), cobro(700)] });
+  it("los dos cambiaron la misma tarjeta: choque y no se guarda nada", () => {
+    const guardado = { captura: { [k1]: { incluida: true, costos: [{ concepto: "Guía", monto: 900 }] } } as Captura };
+    const mio = cambiosDe(abierto, { captura: { [k1]: { incluida: true, costos: [{ concepto: "Guía", monto: 1000 }] } } });
     const r = juntarCambios(guardado, mio);
-    expect(r).toEqual({ ok: false, conflictos: [k1, "cobros"] });
+    expect(r).toEqual({ ok: false, conflictos: [k1] });
   });
-  it("si los dos hicieron el mismo cambio, no es choque; «Separar» borra la tarjeta", () => {
-    const guardado = { captura: { [k1]: { incluida: true, costos: [{ concepto: "Guía", monto: 1000 }] } } as Captura, cobros: abierto.cobros };
-    const igual = juntarCambios(guardado, cambiosDe(abierto, { captura: { [k1]: { incluida: true, costos: [{ concepto: "Guía", monto: 1000 }] } }, cobros: abierto.cobros }));
+  it("si los dos hicieron el mismo cambio, no es choque; quitar una tarjeta la borra", () => {
+    const guardado = { captura: { [k1]: { incluida: true, costos: [{ concepto: "Guía", monto: 1000 }] } } as Captura };
+    const igual = juntarCambios(guardado, cambiosDe(abierto, { captura: { [k1]: { incluida: true, costos: [{ concepto: "Guía", monto: 1000 }] } } }));
     expect(igual.ok).toBe(true);
-    const separar = juntarCambios(abierto, cambiosDe(abierto, { captura: {}, cobros: abierto.cobros }));
-    expect(separar.ok && separar.captura).toEqual({});
+    const quitar = juntarCambios(abierto, cambiosDe(abierto, { captura: {} }));
+    expect(quitar.ok && quitar.captura).toEqual({});
   });
 });
 
@@ -212,18 +209,6 @@ describe("el corte se hace cuando termina la semana", () => {
     expect(puedeHacerCorte("2026-11-09", "2026-11-10")).toBe(false);
     expect(puedeHacerCorte("2026-11-09", "2026-11-15")).toBe(false);
     expect(puedeHacerCorte("2026-11-09", "2026-11-16")).toBe(true);
-  });
-});
-
-describe("cuadre de lo escrito con lo registrado en Cobros", () => {
-  it("avisa si falta o sobra, y si no cuadra lo de Stripe", () => {
-    expect(avisosCuadre(cuadreCobros([cobro(5000, { stripe: true }), cobro(2000)], { total: 7000, stripe: 5000 }))).toEqual([]);
-    const falta = avisosCuadre(cuadreCobros([cobro(5000, { stripe: true })], { total: 7000, stripe: 5000 }));
-    expect(falta).toHaveLength(1);
-    expect(falta[0]).toContain("Faltan $2,000");
-    const sobra = avisosCuadre(cuadreCobros([cobro(5000), cobro(5000)], { total: 5000, stripe: 5000 }));
-    expect(sobra[0]).toContain("$5,000 más");
-    expect(sobra[1]).toContain("Vino de Stripe");
   });
 });
 
@@ -251,23 +236,22 @@ describe("revisión del lote 7: cortes hechos antes y choques que no lo son", ()
     [A.clave]: { incluida: true, costos: [{ concepto: "Camioneta", monto: 2000 }], cuenta: A.clave },
     [B.clave]: { incluida: true, costos: [], cuenta: A.clave },
   };
-  const cobros = [cobro(8000)];
 
   it("un corte hecho sin tarjetas guardadas: un saldo cobrado después NO avisa (solo lo de siempre)", () => {
-    const alCerrar = calcularCorte([A, B], captura, cobros);
+    const alCerrar = calcularCorte([A, B], captura);
     // Hoy A pagó su saldo: su parte de hotel subió. Nadie tocó el corte.
-    const hoy = calcularCorte([{ ...A, hospedaje: 1500 }, B], captura, cobros);
+    const hoy = calcularCorte([{ ...A, hospedaje: 1500 }, B], captura);
     expect(diferenciasDelCorte(alCerrar, hoy).map(d => d.que)).toEqual(expect.arrayContaining(["Hotel", "Ganancia"]));
     expect(diferenciasDelCorte(alCerrar, hoy, { comoAntes: true })).toEqual([]);
     // Lo que avisaba antes sigue avisando: unos costos que cambiaron o una cuenta menos.
-    const otrosCostos = calcularCorte([A, B], { ...captura, [A.clave]: { ...captura[A.clave], costos: [{ concepto: "Camioneta", monto: 2500 }] } }, cobros);
+    const otrosCostos = calcularCorte([A, B], { ...captura, [A.clave]: { ...captura[A.clave], costos: [{ concepto: "Camioneta", monto: 2500 }] } });
     expect(diferenciasDelCorte(alCerrar, otrosCostos, { comoAntes: true }).map(d => d.que)).toEqual(["Costos"]);
-    const sinB = calcularCorte([A, tarjeta("2026-10-22|rc|gruta-de-xilo", 1000)], { [A.clave]: { incluida: true, costos: [] } }, cobros);
+    const sinB = calcularCorte([A, tarjeta("2026-10-22|rc|gruta-de-xilo", 1000)], { [A.clave]: { incluida: true, costos: [] } });
     expect(diferenciasDelCorte(alCerrar, sinB, { comoAntes: true }).map(d => d.que)).toContain("Cuentas en el corte");
   });
 
   it("un resumen sin `tarjetas` (de antes del 22 oct) compara cuentas con cuentas: la cuenta junta no avisa", () => {
-    const r = calcularCorte([A, B], captura, cobros);
+    const r = calcularCorte([A, B], captura);
     const { tarjetas: _t, ...viejo } = r;
     expect(r.tarjetas).toBe(2);
     expect(r.salidas).toHaveLength(1);
@@ -275,16 +259,16 @@ describe("revisión del lote 7: cortes hechos antes y choques que no lo son", ()
   });
 
   it("si otro hizo el corte mientras, la tarjeta que nadie tocó (lo del Cotizador) no es choque", () => {
-    const abierto = { captura: {} as Captura, cobros };
-    const mio = cambiosDe(abierto, { captura: { [B.clave]: { incluida: true, costos: [{ concepto: "Guía", monto: 650 }] } }, cobros });
+    const abierto = { captura: {} as Captura };
+    const mio = cambiosDe(abierto, { captura: { [B.clave]: { incluida: true, costos: [{ concepto: "Guía", monto: 650 }] } } });
     // Al hacer el corte, cada tarjeta sin tocar quedó escrita con lo del Cotizador.
-    const trasElCorte = { captura: { [B.clave]: { incluida: true, costos: B.costosSugeridos } } as Captura, cobros };
+    const trasElCorte = { captura: { [B.clave]: { incluida: true, costos: B.costosSugeridos } } as Captura };
     const sugerida = (k: string) => (k === B.clave ? { incluida: true, costos: B.costosSugeridos } : null);
     expect(juntarCambios(trasElCorte, mio).ok).toBe(false); // sin saber lo sugerido, choca
     const r = juntarCambios(trasElCorte, mio, sugerida);
     expect(r.ok && r.captura[B.clave].costos[0].monto).toBe(650);
     // Pero si el otro sí la cambió (no es lo del Cotizador), choca.
-    const cambiada = { captura: { [B.clave]: { incluida: true, costos: [{ concepto: "Guía", monto: 700 }] } } as Captura, cobros };
+    const cambiada = { captura: { [B.clave]: { incluida: true, costos: [{ concepto: "Guía", monto: 700 }] } } as Captura };
     expect(juntarCambios(cambiada, mio, sugerida)).toEqual({ ok: false, conflictos: [B.clave] });
   });
 

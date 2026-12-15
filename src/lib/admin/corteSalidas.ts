@@ -15,7 +15,7 @@ import { addDaysYMD } from "@/lib/dates";
 import { MARGEN_DIAS, NO_CUENTAN } from "@/lib/cupoTour";
 import {
   claveDeTarjeta, ordenTarjetas, repartirExacto, sugerirCostos,
-  type SalidaCorte, type CatalogoCostos, type CobrosDelPanel,
+  type SalidaCorte, type CatalogoCostos, type PagoCorte,
 } from "@/lib/admin/corteSemanal";
 
 export const ES_FECHA = /^\d{4}-\d{2}-\d{2}$/;
@@ -52,6 +52,7 @@ export async function salidasDeLaSemana(lunes: string, domingo: string): Promise
     prisma.tourCosto.findMany(),
   ]);
   const costosPorSlug: CatalogoCostos = Object.fromEntries(catalogo.map(c => [c.tourSlug, conceptosDe(c.conceptos)]));
+  const pagosPorReserva = await pagosDeReservas(reservas.map(r => r.id));
 
   // `grupo`: el tamaño del grupo, por si los renglones no traen personas (RZR).
   interface Acumulada extends SalidaCorte { grupo: number }
@@ -62,6 +63,11 @@ export async function salidasDeLaSemana(lunes: string, domingo: string): Promise
     const hotel   = hotelDe(b);
     const tramos  = tramosDe(b, hotel);
     const cobrado = montoCobrado(b);
+    // Los pagos de la reserva en Cobros (11 dic 2026: «que se prellene todo lo
+    // pagado por reserva»). El total sigue siendo `montoCobrado` (el espejo de
+    // los cobros vivos); los renglones dicen cuándo y cómo, y cuánto fue Stripe.
+    const pagos = pagosDe(b, cobrado, pagosPorReserva.get(b.id) ?? []);
+    const stripeReserva = Math.min(cobrado, pagos.filter(x => x.stripe).reduce((t, x) => t + x.monto, 0));
     // La parte del hotel es su precio en la proporción de la reserva que ya se
     // cobró: pagada completa, el hotel recibe justo su precio. Un descuento o
     // un extra no le mueven nada al hotel: eso lo absorben los tours.
@@ -93,6 +99,7 @@ export async function salidasDeLaSemana(lunes: string, domingo: string): Promise
     // Pagada completa, cada tour recibe justo su peso; con anticipo, la misma
     // proporción. La suma siempre da lo cobrado.
     const cobradoPorTramo = repartirExacto(cobrado, pesosConHotel);
+    const stripePorTramo  = repartirExacto(stripeReserva, pesosConHotel);
     const hotelPorTramo   = tramos.map((_, i) => (i === iPrimero ? cobradoHotel : 0));
 
     tramos.forEach((t, i) => {
@@ -104,11 +111,11 @@ export async function salidasDeLaSemana(lunes: string, domingo: string): Promise
           clave, fecha: t.fecha, slug: t.slug, zona,
           rzr: TOURS_LISTA.find(x => x.slug === t.slug)?.precioUnidad === "vehiculo",
           tour: TOURS_LISTA.find(x => x.slug === t.slug)?.nombre ?? (t.nombre || "Sin tour"),
-          personas: 0, ventas: 0, hospedaje: 0, costosSugeridos: [],
+          personas: 0, ventas: 0, stripe: 0, hospedaje: 0, costosSugeridos: [],
           reserva: {
             id: b.id, folio: b.confirmationNumber, cliente: b.customerName.trim(),
             personas: 0, cobrado: 0, hospedaje: 0, cobradoReserva: cobrado, tours: numTours,
-            precioTour: 0, totalReserva: b.totalAmount, saldo: saldoPendiente(b),
+            precioTour: 0, totalReserva: b.totalAmount, saldo: saldoPendiente(b), pagos,
           },
           extras: 0, ventaExtras: 0, grupo: grupoDe(b).total,
         };
@@ -130,6 +137,7 @@ export async function salidasDeLaSemana(lunes: string, domingo: string): Promise
       s.reserva.hospedaje += h;
       s.personas  += t.personas;
       s.ventas    += c;
+      s.stripe     = (s.stripe ?? 0) + Math.min(c, stripePorTramo[i]);
       s.hospedaje += h;
       // Los extras (comida, transporte) son de la reserva, no de cada tour:
       // se cargan una sola vez, al primero (el mismo que lleva su venta).
@@ -150,10 +158,9 @@ export async function salidasDeLaSemana(lunes: string, domingo: string): Promise
         s.zona = "valles";
       }
       const tarjeta = s;
-      // Los costos fijos (guía, gasolina, transporte) van COMPLETOS en cada
-      // reserva, como si saliera sola (Manolo, 20 oct 2026). Si dos reservas
-      // fueron en la misma camioneta, se juntan en una cuenta desde la página
-      // (`sugerirCostos` con las dos) y los fijos quedan una sola vez.
+      // Lo que propone el Cotizador para esta tarjeta sola. Las reservas del
+      // mismo tour y día se juntan en una salida al leer la semana
+      // (`juntarPorSalida`, 11 dic 2026) y ahí los fijos van una sola vez.
       return { ...tarjeta, costosSugeridos: sugerirCostos([tarjeta], costosPorSlug) };
     })
     // De lunes a domingo, y el mismo día por cliente (Manolo, 20 oct 2026). La
@@ -201,37 +208,34 @@ function tramosDe(b: TourBooking, hotel: number) {
   });
 }
 
-/**
- * Lo registrado en Cobros (renglones vivos) con fecha en la semana, para el
- * cuadre con lo escrito a mano en «Lo cobrado» (lote 7, 10 nov 2026). Si la
- * base no responde, sin cuadre: el corte sigue.
- */
-export async function cobrosRegistrados(desde: string, hasta: string): Promise<(CobrosDelPanel & {
-  lista: { fecha: string; monto: number; metodo: string; recibio: string; folio: string; cliente: string }[];
-}) | null> {
+/** Los cobros vivos de unas reservas, por reserva. Si la base no responde, sin renglones: el corte sigue. */
+async function pagosDeReservas(ids: string[]): Promise<Map<string, PagoCorte[]>> {
+  const out = new Map<string, PagoCorte[]>();
+  if (ids.length === 0) return out;
   try {
     const movs = await prisma.movimiento.findMany({
-      where: { tipo: "cobro", anulado: false, fecha: { gte: desde, lte: hasta } },
-      select: { fecha: true, monto: true, metodoPago: true, recibidoPor: true, reservaId: true },
+      where: { tipo: "cobro", anulado: false, reservaId: { in: ids } },
+      select: { reservaId: true, fecha: true, monto: true, metodoPago: true },
       orderBy: { fecha: "asc" },
     });
-    const ids = Array.from(new Set(movs.map(m => m.reservaId).filter((x): x is string => !!x)));
-    const reservas = ids.length
-      ? await prisma.tourBooking.findMany({ where: { id: { in: ids } }, select: { id: true, confirmationNumber: true, customerName: true } })
-      : [];
-    const porId = new Map(reservas.map(r => [r.id, r]));
-    const lista = movs.map(m => ({
-      fecha: m.fecha, monto: m.monto, metodo: m.metodoPago ?? "", recibio: m.recibidoPor ?? "",
-      folio: (m.reservaId && porId.get(m.reservaId)?.confirmationNumber) || "",
-      cliente: ((m.reservaId && porId.get(m.reservaId)?.customerName) || "").trim(),
-    }));
-    return {
-      total: lista.reduce((t, m) => t + m.monto, 0),
-      stripe: lista.filter(m => m.metodo === "stripe").reduce((t, m) => t + m.monto, 0),
-      lista,
-    };
+    for (const m of movs) {
+      if (!m.reservaId) continue;
+      const p: PagoCorte = { fecha: m.fecha, monto: m.monto, metodo: m.metodoPago ?? "otro", stripe: m.metodoPago === "stripe" };
+      const l = out.get(m.reservaId);
+      if (l) l.push(p); else out.set(m.reservaId, [p]);
+    }
   } catch (e) {
-    console.error("cobros registrados de la semana:", (e as Error)?.message);
-    return null;
+    console.error("pagos de las reservas del corte:", (e as Error)?.message);
   }
+  return out;
+}
+
+/**
+ * Los pagos de una reserva. Una reserva vieja sin renglones en Cobros (de antes
+ * de que existieran) lleva uno solo con lo cobrado: por Stripe si se pagó ahí.
+ */
+function pagosDe(b: TourBooking, cobrado: number, registrados: PagoCorte[]): PagoCorte[] {
+  if (registrados.length > 0 || cobrado <= 0) return registrados;
+  const stripe = !!b.stripePaymentIntentId;
+  return [{ fecha: b.createdAt.toISOString().slice(0, 10), monto: cobrado, metodo: stripe ? "stripe" : "sin desglose", stripe }];
 }

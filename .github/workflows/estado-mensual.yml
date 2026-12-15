@@ -1,0 +1,21 @@
+name: Estado de resultados del mes (Tours)
+
+on:
+  schedule:
+    # Día 7 de cada mes a las 16:00 UTC (10:00 en México). No el día 1: la
+    # semana que cruza el fin de mes termina a más tardar el día 6 y su corte
+    # se hace el lunes. Congela el mes anterior y le manda el resumen a Manolo.
+    - cron: "0 16 7 * *"
+  workflow_dispatch: {}
+
+jobs:
+  estado-mensual:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Congelar el mes anterior y mandar el correo
+        run: |
+          # -f: un 401 (secreto mal puesto) hace fallar el job en vez de pasar callado.
+          curl -fsS -X POST \
+            -H "Authorization: Bearer ${{ secrets.BLOG_AGENT_SECRET }}" \
+            https://www.huasteca-potosina.com/api/cron/estado-mensual
