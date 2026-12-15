@@ -25,6 +25,7 @@ import { PageViewTracker } from "@/components/PageViewTracker";
 import { TrackedLink } from "@/components/TrackedLink";
 import { TarjetaViajeCdmx } from "@/components/viajeCdmx/TarjetaViajeCdmx";
 import { FranjaBoletosPozas, TarjetaBoletosPozas } from "@/components/jardin/TarjetaBoletosPozas";
+import { TarjetaXilitla4x4 } from "@/components/TarjetaXilitla4x4";
 import { RUTA_JARDIN, RUTA_JARDIN_EN } from "@/lib/jardin/config";
 import { AvatarResena } from "@/components/AvatarResena";
 import {
@@ -341,6 +342,8 @@ export function Pagina({ params, locale }: Props & { locale: Locale }) {
             <TarjetaBoletosPozas origen={`destino-${destino.slug}${en ? "-en" : ""}`} locale={en ? "en" : "es"} />
           </div>
         )}
+        {/* Xilitla 4x4 (14 dic 2026): empresa hermana, solo ligas. Apagada hasta NEXT_PUBLIC_XO_PUBLICADO=1. */}
+        <TarjetaXilitla4x4 slug={destino.slug} locale={en ? "en" : "es"} />
         {conAgua && (
           <div className="max-w-4xl mx-auto px-6 pb-12">
             <EstadoRioFicha en={en} destino={base.slug} />
