@@ -174,7 +174,7 @@ export async function Pagina({ locale: localeProp }: { locale: Locale }) {
   ];
 
   return (
-    <main id="main-content" className="min-h-screen overflow-x-clip bg-negro">
+    <main id="main-content" className="fondo-topografico min-h-screen overflow-x-clip bg-negro">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(schema) }} />
       <PageViewTracker event="VIEW_PACKAGES" data={{ locale }} />
       <ListaToursTracker

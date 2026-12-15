@@ -4,6 +4,8 @@ import Link from "next/link";
 import { headers } from "next/headers";
 import { DESTINOS_DB } from "@/lib/destinos";
 import { PAQUETES_DB } from "@/lib/paquetes";
+import { FotoDeTarjeta, HeroConFoto, fotoDestino } from "@/components/cola/Fotos";
+import { MapaBases } from "@/components/cola/MapaBases";
 import { waLink } from "@/lib/whatsapp";
 import { SITE, asLocale, buildAlternates, localePath, localeUrl } from "@/lib/i18n/config";
 import { buildBreadcrumbNode } from "@/lib/jsonld";
@@ -66,40 +68,50 @@ export default function XilitlaOCiudadVallesPage() {
     ],
   };
 
+  // Hero con la foto que comparte la página (og:image); cada respuesta lleva
+  // la foto de su lado: Micos está a 20 min de Valles, el pueblo es Xilitla.
+  const portada = fotoDestino("las-pozas-jardin-surrealista", locale) ?? { src: "/imagenes/las-pozas-jardin-surrealista/hero.jpg", alt: "Las Pozas, Xilitla" };
+  const fotoValles = fotoDestino("cascadas-de-micos", locale);
+  const fotoXilitla = fotoDestino("xilitla-pueblo-magico", locale);
+
   return (
-    <main id="main-content" className="min-h-screen bg-negro">
+    <main id="main-content" className="cola-larga min-h-screen bg-negro">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(schema) }} />
 
       {/* ── HERO ── */}
-      <section className="px-6 pt-36 pb-14 text-center">
-        <p className="text-[10px] tracking-[4px] uppercase text-verde-vivo mb-4 font-dm">
-          {t.heroEyebrow}
-        </p>
+      <HeroConFoto src={portada.src} alt={portada.alt} className="px-6 pt-36 pb-14 text-center">
         <h1 className="font-cormorant font-light text-crema mb-5 leading-tight" style={{ fontSize: "clamp(34px,5.5vw,62px)" }}>
-          {t.h1Pre}<em className="shimmer-gold italic">{t.h1A}</em>{t.h1Medio}<em className="shimmer-gold italic">{t.h1B}</em>{t.h1Post}
+          {t.h1Pre}<span className="text-dorado">{t.h1A}</span>{t.h1Medio}<span className="text-dorado">{t.h1B}</span>{t.h1Post}
         </h1>
         <p className="text-crema/70 font-dm text-sm leading-relaxed max-w-2xl mx-auto">
           {t.heroIntro}
         </p>
-      </section>
+      </HeroConFoto>
 
       {/* ── TABLA ── */}
       <section className="px-6 pb-16">
-        <div className="max-w-4xl mx-auto">
+        <div className="max-w-5xl mx-auto">
           <h2 className="font-cormorant font-light text-crema text-2xl mb-6">{t.tablaTitulo}</h2>
+          {/* 12 dic 2026 (prueba): el mapa al lado de la tabla. La tabla se
+              queda completa: es lo que lee Google y un lector de pantalla. */}
+          <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] gap-10 items-center">
+          <MapaBases filas={COMPARATIVA} locale={locale} />
+          <div>
           <div className="overflow-x-auto">
             <table className="w-full border-collapse text-left">
               <thead>
                 <tr className="border-b border-white/15">
-                  <th className="py-3 pr-4 font-dm text-[10px] tracking-[2px] uppercase text-lima/70">{t.colDestino}</th>
-                  <th className="py-3 px-4 font-dm text-[10px] tracking-[2px] uppercase text-lima/70 whitespace-nowrap">{t.colValles}</th>
-                  <th className="py-3 pl-4 font-dm text-[10px] tracking-[2px] uppercase text-lima/70 whitespace-nowrap">{t.colXilitla}</th>
+                  <th className="py-3 pr-4 font-dm text-xs text-lima/70">{t.colDestino}</th>
+                  <th className="py-3 px-4 font-dm text-xs text-lima/70 whitespace-nowrap">{t.colValles}</th>
+                  <th className="py-3 pl-4 font-dm text-xs text-lima/70 whitespace-nowrap">{t.colXilitla}</th>
                 </tr>
               </thead>
               <tbody>
-                {fichas.map((f) => (
+                {fichas.map((f, i) => (
                   <tr key={f.slug} className="border-b border-white/8">
                     <td className="py-3 pr-4">
+                      {/* El número es el del punto en el mapa. */}
+                      <span aria-hidden className="mr-2.5 inline-grid h-5 w-5 place-items-center rounded-full bg-verde-vivo align-middle font-dm text-[11px] font-medium text-negro">{i + 1}</span>
                       <Link href={localePath(`/destinos/${f.slug}`, locale)} className="font-dm text-sm text-crema/85 hover:text-lima transition-colors">
                         {f.destino.nombre}
                       </Link>
@@ -114,27 +126,35 @@ export default function XilitlaOCiudadVallesPage() {
           <p className="mt-4 text-crema/40 font-dm text-xs">
             {t.tablaNota}
           </p>
+          </div>
+          </div>
         </div>
       </section>
 
       {/* ── LAS DOS RESPUESTAS ── */}
       <section className="px-6 pb-16">
         <div className="max-w-4xl mx-auto grid grid-cols-1 md:grid-cols-2 gap-6">
-          <div className="rounded-2xl border border-white/10 bg-verde-profundo/30 p-6">
-            <p className="text-[9px] tracking-[2px] uppercase font-dm text-lima/60 mb-3">{t.vallesSi}</p>
+          <div className="rounded-2xl overflow-hidden border border-white/10 bg-verde-profundo/30">
+            {fotoValles && <FotoDeTarjeta src={fotoValles.src} alt={fotoValles.alt} sizes="(max-width: 768px) 100vw, 440px" />}
+            <div className="p-6">
+            <p className="text-xs font-dm text-lima/60 mb-3">{t.vallesSi}</p>
             <ul className="space-y-2 text-crema/70 font-dm text-sm leading-relaxed">
               {t.vallesBullets.map((b) => (
                 <li key={b}>{b}</li>
               ))}
             </ul>
+            </div>
           </div>
-          <div className="rounded-2xl border border-lima/25 bg-verde-profundo/40 p-6">
-            <p className="text-[9px] tracking-[2px] uppercase font-dm text-lima/60 mb-3">{t.xilitlaSi}</p>
+          <div className="rounded-2xl overflow-hidden border border-lima/25 bg-verde-profundo/40">
+            {fotoXilitla && <FotoDeTarjeta src={fotoXilitla.src} alt={fotoXilitla.alt} sizes="(max-width: 768px) 100vw, 440px" />}
+            <div className="p-6">
+            <p className="text-xs font-dm text-lima/60 mb-3">{t.xilitlaSi}</p>
             <ul className="space-y-2 text-crema/70 font-dm text-sm leading-relaxed">
               {t.xilitlaBullets.map((b) => (
                 <li key={b}>{b}</li>
               ))}
             </ul>
+            </div>
           </div>
         </div>
       </section>
@@ -165,19 +185,19 @@ export default function XilitlaOCiudadVallesPage() {
           <div className="flex flex-wrap gap-3">
             <Link
               href={localePath("/tours", locale)}
-              className="rounded-xl inline-flex items-center gap-2 border border-lima/40 text-lima font-dm text-xs tracking-[1.5px] uppercase px-6 py-3 hover:bg-lima/10 transition-colors"
+              className="rounded-xl inline-flex items-center gap-2 border border-lima/40 text-lima font-dm text-sm px-6 py-3 hover:bg-lima/10 transition-colors"
             >
               {t.btnTours}
             </Link>
             <Link
               href={localePath(`/paquetes/${paqueteBase.slug}`, locale)}
-              className="rounded-xl inline-flex items-center gap-2 border border-white/15 text-crema/80 font-dm text-xs tracking-[1.5px] uppercase px-6 py-3 hover:border-lima/40 hover:text-lima transition-colors"
+              className="rounded-xl inline-flex items-center gap-2 border border-white/15 text-crema/80 font-dm text-sm px-6 py-3 hover:border-lima/40 hover:text-lima transition-colors"
             >
               {t.btnPaquete}
             </Link>
             <Link
               href={localePath("/tours-en-ciudad-valles", locale)}
-              className="rounded-xl inline-flex items-center gap-2 border border-white/15 text-crema/80 font-dm text-xs tracking-[1.5px] uppercase px-6 py-3 hover:border-lima/40 hover:text-lima transition-colors"
+              className="rounded-xl inline-flex items-center gap-2 border border-white/15 text-crema/80 font-dm text-sm px-6 py-3 hover:border-lima/40 hover:text-lima transition-colors"
             >
               {t.btnValles}
             </Link>
@@ -199,7 +219,7 @@ export default function XilitlaOCiudadVallesPage() {
               <details key={f.q} className="border border-white/10 bg-negro/30 group">
                 <summary className="px-5 py-4 cursor-pointer text-crema/80 font-dm text-sm hover:text-crema transition-colors list-none flex items-center justify-between gap-3">
                   {f.q}
-                  <span className="text-verde-vivo flex-shrink-0 text-lg leading-none group-open:rotate-45 transition-transform">+</span>
+                  <span className="text-verde-vivo flex-shrink-0 text-lg leading-none group-open:rotate-45 transition-transform motion-reduce:transition-none">+</span>
                 </summary>
                 <div className="px-5 pb-5 border-t border-white/8 pt-4">
                   <p className="text-crema/55 font-dm text-sm leading-relaxed">{f.a}</p>
@@ -212,7 +232,7 @@ export default function XilitlaOCiudadVallesPage() {
               href={waLink(t.waTexto)}
               target="_blank"
               rel="noopener noreferrer"
-              className="rounded-xl inline-flex items-center gap-2 bg-[#25D366] text-negro font-dm font-bold text-xs tracking-[1.5px] uppercase px-8 py-4 hover:brightness-110 transition-all"
+              className="rounded-xl inline-flex items-center gap-2 bg-whatsapp text-negro font-dm font-bold text-sm px-8 py-4 hover:brightness-110 transition-[filter] motion-reduce:transition-none"
             >
               {t.waBoton}
             </a>

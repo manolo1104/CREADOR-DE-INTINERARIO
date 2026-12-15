@@ -51,7 +51,7 @@ export default function CompararPage({ searchParams }: { searchParams: Record<st
   const breadcrumb = buildBreadcrumbJsonLd([{ name: ui.meta.breadcrumb, path: "/comparar" }], locale);
 
   return (
-    <main id="main-content" className="min-h-screen bg-negro">
+    <main id="main-content" className="fondo-topografico min-h-screen bg-negro">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumb) }} />
       {/* Una vista por pestaña: cambiar columnas NO cuenta como visita nueva. */}
       <PageViewTracker

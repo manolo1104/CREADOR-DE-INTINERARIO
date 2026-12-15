@@ -466,7 +466,7 @@ export default async function Page({ searchParams }: { searchParams: { lider?: s
   );
 
   return (
-    <main id="main-content" lang={en ? "en" : "es"} className="min-h-screen bg-negro pb-24 lg:pb-0">
+    <main id="main-content" lang={en ? "en" : "es"} className="fondo-topografico min-h-screen bg-negro pb-24 lg:pb-0">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(buildOrganizationJsonLd(locale)) }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(esquema(salidas, [...faqsCdmx, ...faqs], locale)) }} />
 

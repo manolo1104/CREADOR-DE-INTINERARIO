@@ -76,7 +76,7 @@ export default function PreguntasFrecuentesPage() {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqSchema) }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema) }} />
 
-      <main id="main-content" className="min-h-screen bg-negro pt-28 pb-24">
+      <main id="main-content" className="fondo-topografico min-h-screen bg-negro pt-28 pb-24">
         <div className="max-w-3xl mx-auto px-6">
           {/* Breadcrumb */}
           <nav className="flex items-center gap-2 text-[9px] tracking-[3px] uppercase font-dm text-crema/30 mb-8">

@@ -20,6 +20,8 @@ const config: Config = {
       },
       colors: {
         negro: "#0e1710",
+        // Verde oficial del botón de WhatsApp (antes bg-[#25D366] suelto en cada página).
+        whatsapp: "#25D366",
         "verde-profundo": "#1a2e1a",
         "verde-bosque": "#243d20",
         "verde-selva": "#3a6b1a",

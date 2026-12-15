@@ -1013,7 +1013,7 @@ export function Pagina({ params, locale }: Props & { locale: Locale }) {
     : `Hola, me interesa hacer el tour "${tour.nombre}" de forma privada. ¿Cuál sería el costo?`;
 
   return (
-    <main id="main-content" className="min-h-screen bg-negro">
+    <main id="main-content" className="fondo-topografico min-h-screen bg-negro">
       {/* La empresa, con su `@id`. Va en la página porque el `provider` del tour
           la referencia por `@id`: sin el nodo completo aquí, la referencia queda
           colgando y el buscador no sabe a qué operadora apunta. */}
@@ -1797,14 +1797,27 @@ export function Pagina({ params, locale }: Props & { locale: Locale }) {
             <h2 className="font-cormorant text-crema text-2xl mb-5">
               {todoIncluido ? t.allIncluded : (locale === "en" ? "What's included" : "Qué incluye")}
             </h2>
-            <ul className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              {incluyeLista.map((item) => (
-                <li key={item} className="flex items-start gap-3 text-sm text-crema/65 font-dm">
-                  <span className="text-dorado mt-0.5 flex-shrink-0">✦</span>
-                  {item}
-                </li>
-              ))}
-            </ul>
+            {/* 12 dic 2026 (prueba, idea de usehallmark.com): el precio enorme
+                y lo que incluye en renglones con raya, cada uno con «Incluido».
+                Mismos textos que antes (`incluyeLista`); el precio y su unidad
+                salen de los mismos datos que el resto de la ficha. */}
+            <div>
+              <ul className="border-t border-crema/40">
+                {incluyeLista.map((item) => (
+                  <li key={item} className="flex items-baseline justify-between gap-4 border-b border-white/10 py-3 text-sm text-crema/80 font-dm">
+                    <span>{item}</span>
+                    <span className="text-verde-vivo text-xs flex-shrink-0">{locale === "en" ? "Included" : "Incluido"}</span>
+                  </li>
+                ))}
+              </ul>
+              <div className="mt-10 border-t border-crema/40 pt-5 flex flex-wrap items-end gap-x-4 gap-y-1">
+                <p className="font-cormorant text-crema leading-[0.85]" style={{ fontSize: "clamp(72px, 10vw, 120px)" }}>
+                  {hayRangoPrecio && <span className="font-dm text-sm text-crema/55 align-top mr-2">{locale === "en" ? "from" : "desde"}</span>}
+                  {money(precioMin)}
+                </p>
+                <p className="font-dm text-sm text-crema/55 pb-2">MXN {etiquetaUnidad(base, locale === "en")}</p>
+              </div>
+            </div>
 
           </section>
 

@@ -254,7 +254,7 @@ export function Pagina({ locale }: { locale: Locale }) {
   };
 
   return (
-    <main id="main-content" className="min-h-screen bg-negro">
+    <main id="main-content" className="fondo-topografico min-h-screen bg-negro">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(toursItemListSchema) }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({
         "@context": "https://schema.org",

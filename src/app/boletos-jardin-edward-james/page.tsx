@@ -247,7 +247,7 @@ export default function BoletosJardinPage() {
     ];
 
   return (
-    <main className="bg-negro text-crema">
+    <main className="fondo-topografico bg-negro text-crema">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
 
       {/* ── Hero: texto a la izquierda, foto a la derecha ─────────────────── */}

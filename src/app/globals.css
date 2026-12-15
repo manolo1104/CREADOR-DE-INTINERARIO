@@ -1,3 +1,6 @@
+/* Hallmark · checked: 2026-12-12 · genre: editorial (inferred) · copy: verbatim
+ * floor: see sweep · fixed: 10a, 11, 26a, 26b, 27, 38i, 48, 54, 63, 67 on the long-tail pages · structural: printed
+ * built: the project · redesign: polish · v2.0.0 */
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -13,6 +16,8 @@
   --arena: #e6d4b0;
   --dorado: #c4882a;
   --terracota: #9a4a1e;
+  /* Páginas de cola larga (12 dic 2026): sombra del texto sobre la foto del hero. */
+  --sombra-texto: rgb(14 23 16 / 0.9);
 
   /* ── Alto del menú fijo (19 nov 2026, Manolo: «que el navbar no tape parte
      de las fotos o los videos») ───────────────────────────────────────────
@@ -1108,3 +1113,39 @@ html[data-checkout-cerrado] {
   padding: 0;
 }
 .leaflet-tooltip.mapa-num::before { display: none; }
+
+/* ── Páginas de cola larga (12 dic 2026, pulido con Hallmark) ────────────────
+   /desde, /en/from, /tours-en-xilitla, /tours-en-ciudad-valles y
+   /xilitla-o-ciudad-valles. Anillo de foco visible al navegar con teclado,
+   respuesta al tocar, y la foto del hero que se desvanece sin borde. */
+.cola-larga a:focus-visible,
+.cola-larga summary:focus-visible {
+  outline: 2px solid var(--dorado);
+  outline-offset: 3px;
+}
+.cola-larga a:active { opacity: 0.85; }
+.cola-hero-foto {
+  -webkit-mask-image: linear-gradient(to bottom, var(--negro) 45%, transparent 100%);
+  mask-image: linear-gradient(to bottom, var(--negro) 45%, transparent 100%);
+}
+.cola-hero-texto { text-shadow: 0 1px 10px var(--sombra-texto); }
+/* Fondo topográfico (12 dic 2026, Manolo: «en fondos pon algo así de
+   topografía»). Curvas de nivel propias, generadas, que se repiten sin
+   costura: verde lima tenue y cada quinta curva en dorado, como un mapa de la
+   sierra. El archivo ya trae su color; aquí solo se coloca. */
+/* 12 dic (2): Manolo pidió el mismo fondo en «otras páginas con mucho fondo»:
+   tours, paquetes, precios, preguntas, grupos, comparar, experiencias, qué
+   hacer, boletos de Las Pozas y viaje CDMX llevan `fondo-topografico`. */
+.cola-larga,
+.fondo-topografico {
+  /* Encima del mapa va una capa del negro de la página que lo tapa en la zona
+     del hero y se desvanece después (Manolo: «que no llegue tan arriba, que no
+     se meta en la foto»). El hero mide ~450–520 px en computadora. */
+  background-image:
+    linear-gradient(to bottom, var(--negro) 0, var(--negro) 560px, transparent 820px),
+    url("/texturas/topografia.svg?v=2");
+  background-size: 100% 100%, 900px 900px;
+  background-repeat: no-repeat, repeat;
+}
+/* Orilla del mini mapa con relieve: se funde con el fondo de la página. */
+.cola-mapa-orilla { box-shadow: inset 0 0 60px var(--sombra-texto); }

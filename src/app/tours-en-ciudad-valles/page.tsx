@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import { TarjetaViajeCdmx } from "@/components/viajeCdmx/TarjetaViajeCdmx";
 import Link from "next/link";
 import { headers } from "next/headers";
-import { tourDurTexto } from "@/lib/tours";
+import { tourCollage, tourDurTexto } from "@/lib/tours";
+import { FotoDeTarjeta, HeroConFoto, fotoDestino } from "@/components/cola/Fotos";
 import { waLink } from "@/lib/whatsapp";
 import { SITE, asLocale, buildAlternates, localePath, localeUrl } from "@/lib/i18n/config";
 import { buildBreadcrumbNode } from "@/lib/jsonld";
@@ -80,17 +81,17 @@ export default function ToursCiudadVallesPage() {
     ],
   };
 
+  // La misma foto que comparte la página en redes (og:image).
+  const portada = fotoDestino("cascadas-de-micos", locale) ?? { src: "/imagenes/cascadas-de-micos/hero.jpg", alt: "Cascadas de Micos" };
+
   return (
-    <main id="main-content" className="min-h-screen bg-negro">
+    <main id="main-content" className="cola-larga min-h-screen bg-negro">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(schema) }} />
 
       {/* ── HERO ── */}
-      <section className="px-6 pt-36 pb-16 text-center">
-        <p className="text-[10px] tracking-[4px] uppercase text-verde-vivo mb-4 font-dm">
-          {t.heroEyebrow}
-        </p>
+      <HeroConFoto src={portada.src} alt={portada.alt} className="px-6 pt-36 pb-16 text-center">
         <h1 className="font-cormorant font-light text-crema mb-5 leading-tight" style={{ fontSize: "clamp(34px,5.5vw,62px)" }}>
-          {t.heroH1a}<em className="shimmer-gold italic">{t.heroH1em}</em>{t.heroH1b}
+          {t.heroH1a}<span className="text-dorado">{t.heroH1em}</span>{t.heroH1b}
         </h1>
         <p className="text-crema/70 font-dm text-sm leading-relaxed max-w-2xl mx-auto mb-8">
           {t.heroIntro}
@@ -99,11 +100,11 @@ export default function ToursCiudadVallesPage() {
           href={waLink(t.waDisponibilidad)}
           target="_blank"
           rel="noopener noreferrer"
-          className="rounded-xl inline-flex items-center gap-2 bg-[#25D366] text-negro font-dm font-bold text-xs tracking-[1.5px] uppercase px-8 py-4 hover:brightness-110 transition-all"
+          className="rounded-xl inline-flex items-center gap-2 bg-whatsapp text-negro font-dm font-bold text-sm px-8 py-4 hover:brightness-110 transition-[filter] motion-reduce:transition-none"
         >
           {t.ctaDisponibilidad}
         </a>
-      </section>
+      </HeroConFoto>
 
       {/* ── TOURS ── */}
       <section className="px-6 pb-20">
@@ -116,9 +117,11 @@ export default function ToursCiudadVallesPage() {
               <Link
                 key={x.slug}
                 href={localePath(`/tours/${x.slug}`, locale)}
-                className="rounded-xl border border-white/10 p-6 hover:border-dorado/50 transition-colors group flex flex-col"
+                className="rounded-xl overflow-hidden border border-white/10 hover:border-dorado/50 transition-colors group flex flex-col"
               >
-                <p className="text-[9px] tracking-[2px] uppercase text-verde-vivo font-dm mb-2">
+                {tourCollage(x)[0] && <FotoDeTarjeta src={tourCollage(x)[0].src} alt={tourCollage(x)[0].alt ?? x.nombre} pos={tourCollage(x)[0].pos} sizes="(max-width: 640px) 100vw, 480px" />}
+                <div className="p-6 flex flex-col flex-1">
+                <p className="text-xs text-verde-vivo font-dm mb-2">
                   {x.tipo} · {tourDurTexto(x, " h")}
                 </p>
                 <h3 className="font-cormorant text-crema text-xl leading-snug mb-3 group-hover:text-dorado transition-colors flex-1">
@@ -130,6 +133,7 @@ export default function ToursCiudadVallesPage() {
                       rappel no incluye entradas. Lo que sí comparten es el traslado. */}
                   <span className="text-crema/40 text-xs">{t.sufijoPrecio(x)}</span>
                 </p>
+                </div>
               </Link>
             ))}
           </div>
@@ -137,7 +141,7 @@ export default function ToursCiudadVallesPage() {
               llega a cada uno, con la frase del catálogo (`fraseRecogida`). */}
           {otros.length > 0 && (
             <div className="mt-8 border-t border-white/10 pt-6">
-              <h3 className="font-dm text-[10px] tracking-[2px] uppercase text-crema/50 mb-3">
+              <h3 className="font-dm text-xs text-crema/50 mb-3">
                 {t.otrosTitulo}
               </h3>
               <ul className="space-y-2">
@@ -168,7 +172,7 @@ export default function ToursCiudadVallesPage() {
         <p className="text-center mt-6">
           <Link
             href={localePath("/info-practica", locale)}
-            className="text-verde-vivo hover:text-dorado transition-colors font-dm text-xs tracking-[1px] uppercase underline underline-offset-4"
+            className="text-verde-vivo hover:text-dorado transition-colors font-dm text-sm underline underline-offset-4"
           >
             {t.llegarGuia}
           </Link>
@@ -206,13 +210,13 @@ export default function ToursCiudadVallesPage() {
             href={waLink(t.waReservar)}
             target="_blank"
             rel="noopener noreferrer"
-            className="rounded-xl inline-flex items-center gap-2 bg-[#25D366] text-negro font-dm font-bold text-xs tracking-[1.5px] uppercase px-8 py-4 hover:brightness-110 transition-all"
+            className="rounded-xl inline-flex items-center gap-2 bg-whatsapp text-negro font-dm font-bold text-sm px-8 py-4 hover:brightness-110 transition-[filter] motion-reduce:transition-none"
           >
             {t.ctaWhatsapp}
           </a>
           <Link
             href={localePath("/precios", locale)}
-            className="rounded-xl inline-flex items-center gap-2 border border-dorado/60 text-dorado font-dm font-bold text-xs tracking-[1.5px] uppercase px-8 py-4 hover:bg-dorado hover:text-negro transition-all"
+            className="rounded-xl inline-flex items-center gap-2 border border-dorado/60 text-dorado font-dm font-bold text-sm px-8 py-4 hover:bg-dorado hover:text-negro transition-colors"
           >
             {t.ctaPrecios}
           </Link>

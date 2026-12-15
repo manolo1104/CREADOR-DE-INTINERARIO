@@ -118,7 +118,7 @@ export default function ExperienciasPage() {
   };
 
   return (
-    <main className="min-h-screen bg-negro">
+    <main className="fondo-topografico min-h-screen bg-negro">
       {/* JSON-LD */}
       <script
         type="application/ld+json"

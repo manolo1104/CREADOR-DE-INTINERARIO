@@ -2,8 +2,9 @@ import type { Metadata } from "next";
 import { TarjetaViajeCdmx } from "@/components/viajeCdmx/TarjetaViajeCdmx";
 import Link from "next/link";
 import { headers } from "next/headers";
-import { TOURS_DB, tourDurTexto, esPorPersona, recogidaDeTour, ciudadUnicaDeRecogida, rankTour } from "@/lib/tours";
-import { PAQUETES_DB, precioVisible } from "@/lib/paquetes";
+import { TOURS_DB, tourDurTexto, esPorPersona, recogidaDeTour, ciudadUnicaDeRecogida, rankTour, tourCollage } from "@/lib/tours";
+import { PAQUETES_DB, collagePaquete, precioVisible } from "@/lib/paquetes";
+import { FotoDeTarjeta, HeroConFoto, fotoDestino } from "@/components/cola/Fotos";
 import { DESTINOS_DB } from "@/lib/destinos";
 import { waLink } from "@/lib/whatsapp";
 import { SITE, asLocale, buildAlternates, localePath, localeUrl } from "@/lib/i18n/config";
@@ -75,6 +76,7 @@ export default function ToursEnXilitlaPage() {
   const destinosXi = DESTINOS_DB.filter((d) => d.zona === "Xilitla").map((d) => localizeDestino(d, locale));
   // Los paquetes salen todos de aquí: el hotel está en Xilitla.
   const paquetes = [...PAQUETES_DB].sort((a, b) => a.dias - b.dias).map((p) => localizePaquete(p, locale));
+  const portada = fotoDestino("las-pozas-jardin-surrealista", locale) ?? { src: "/imagenes/las-pozas-jardin-surrealista/hero.jpg", alt: "Las Pozas, Xilitla" };
   const toursXi = TOURS_XI.map((x) => localizeTour(x, locale));
   // Los que pasan por ti en Xilitla Y en Valles (y no están arriba).
   const otrosDesdeXi = TOURS_DB
@@ -121,19 +123,16 @@ export default function ToursEnXilitlaPage() {
   };
 
   return (
-    <main id="main-content" className="min-h-screen bg-negro">
+    <main id="main-content" className="cola-larga min-h-screen bg-negro">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(schema) }} />
 
       {/* ── HERO ── */}
-      <section className="px-6 pt-36 pb-16 text-center">
-        <p className="text-[10px] tracking-[4px] uppercase text-verde-vivo mb-4 font-dm">
-          {t.heroEyebrow}
-        </p>
+      <HeroConFoto src={portada.src} alt={portada.alt} className="px-6 pt-36 pb-16 text-center">
         <h1
           className="font-cormorant font-light text-crema mb-5 leading-tight"
           style={{ fontSize: "clamp(34px,5.5vw,62px)" }}
         >
-          {t.heroH1a}<em className="shimmer-gold italic">{t.heroH1em}</em>{t.heroH1b}
+          {t.heroH1a}<span className="text-dorado">{t.heroH1em}</span>{t.heroH1b}
         </h1>
         <p className="text-crema/70 font-dm text-sm leading-relaxed max-w-2xl mx-auto mb-8">
           {t.heroIntro}
@@ -142,11 +141,11 @@ export default function ToursEnXilitlaPage() {
           href={waLink(t.waDisponibilidad)}
           target="_blank"
           rel="noopener noreferrer"
-          className="rounded-xl inline-flex items-center gap-2 bg-[#25D366] text-negro font-dm font-bold text-xs tracking-[1.5px] uppercase px-8 py-4 hover:brightness-110 transition-all"
+          className="rounded-xl inline-flex items-center gap-2 bg-whatsapp text-negro font-dm font-bold text-sm px-8 py-4 hover:brightness-110 transition-[filter] motion-reduce:transition-none"
         >
           {t.ctaDisponibilidad}
         </a>
-      </section>
+      </HeroConFoto>
 
       {/* ── PAQUETES ──
           El racimo de «paquetes a xilitla» son 209 impresiones con UN clic, todas
@@ -154,20 +153,21 @@ export default function ToursEnXilitlaPage() {
           página, y con el precio visible, que es lo que el otro resultado no da. */}
       <section className="px-6 pb-20">
         <div className="max-w-5xl mx-auto">
-          <h2 className="font-cormorant font-light text-crema text-3xl mb-3">
-            {t.paquetesTitulo}
-          </h2>
-          <p className="font-dm text-sm text-crema/55 leading-relaxed max-w-2xl mb-8">
-            {t.paquetesTexto}
-          </p>
+          {/* Encabezado en dos columnas (12 dic 2026, prueba): título a la izquierda, explicación a la derecha. */}
+          <div className="grid grid-cols-1 md:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] gap-x-12 gap-y-3 md:items-end mb-8">
+            <h2 className="font-cormorant font-light text-crema text-3xl md:text-4xl leading-tight">{t.paquetesTitulo}</h2>
+            <p className="font-dm text-sm text-crema/55 leading-relaxed">{t.paquetesTexto}</p>
+          </div>
           <div className="grid sm:grid-cols-2 gap-4">
             {paquetes.map((p) => (
               <Link
                 key={p.slug}
                 href={localePath(`/paquetes/${p.slug}`, locale)}
-                className="rounded-xl border border-white/10 p-6 hover:border-dorado/50 transition-colors group flex flex-col"
+                className="rounded-xl overflow-hidden border border-white/10 hover:border-dorado/50 transition-colors group flex flex-col"
               >
-                <p className="text-[9px] tracking-[2px] uppercase text-verde-vivo font-dm mb-2">{p.duracion}</p>
+                {(p.imagen || collagePaquete(p)[0]) && <FotoDeTarjeta src={p.imagen || collagePaquete(p)[0]} alt={p.nombre} sizes="(max-width: 640px) 100vw, 480px" />}
+                <div className="p-6 flex flex-col flex-1">
+                <p className="text-xs text-verde-vivo font-dm mb-2">{p.duracion}</p>
                 <h3 className="font-cormorant text-crema text-xl leading-snug mb-1 group-hover:text-dorado transition-colors">
                   {p.nombre}
                 </h3>
@@ -180,6 +180,7 @@ export default function ToursEnXilitlaPage() {
                   <span className="font-cormorant text-dorado text-2xl">{money(precioVisible(p))}</span>
                   <span className="text-crema/40 text-xs">{t.paqueteSufijo(p)}</span>
                 </p>
+                </div>
               </Link>
             ))}
           </div>
@@ -202,24 +203,26 @@ export default function ToursEnXilitlaPage() {
           RZR es por vehículo y el Edén por grupo) y hora de salida. */}
       <section className="px-6 pb-20">
         <div className="max-w-5xl mx-auto">
-          <h2 className="font-cormorant font-light text-crema text-3xl mb-3">
-            {t.recorridosTitulo}
-          </h2>
-          <p className="font-dm text-sm text-crema/55 leading-relaxed max-w-2xl mb-8">
-            {t.recorridosTexto}
-          </p>
+          {/* Encabezado en dos columnas (12 dic 2026, prueba): título a la izquierda, explicación a la derecha. */}
+          <div className="grid grid-cols-1 md:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] gap-x-12 gap-y-3 md:items-end mb-8">
+            <h2 className="font-cormorant font-light text-crema text-3xl md:text-4xl leading-tight">{t.recorridosTitulo}</h2>
+            <p className="font-dm text-sm text-crema/55 leading-relaxed">{t.recorridosTexto}</p>
+          </div>
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {toursXi.map((x) => {
               const salida = t.salidaLinea(x);
+              const foto = tourCollage(x)[0];
               // «Desde» cuando el precio sube con la ruta (RZR) o con el grupo (Edén).
               const desde = !esPorPersona(x) || (x.rutas?.length ?? 0) > 1;
               return (
                 <Link
                   key={x.slug}
                   href={localePath(`/tours/${x.slug}`, locale)}
-                  className="rounded-xl border border-white/10 p-5 hover:border-dorado/50 transition-colors group flex flex-col"
+                  className="rounded-xl overflow-hidden border border-white/10 hover:border-dorado/50 transition-colors group flex flex-col"
                 >
-                  <p className="text-[9px] tracking-[2px] uppercase text-verde-vivo font-dm mb-2">
+                  {foto && <FotoDeTarjeta src={foto.src} alt={foto.alt ?? x.nombreCorto} pos={foto.pos} />}
+                  <div className="p-5 flex flex-col flex-1">
+                  <p className="text-xs text-verde-vivo font-dm mb-2">
                     {x.tipo} · {tourDurTexto(x, " h")}
                   </p>
                   <h3 className="font-cormorant text-crema text-xl leading-snug mb-1 group-hover:text-dorado transition-colors">
@@ -236,6 +239,7 @@ export default function ToursEnXilitlaPage() {
                     <span className="font-cormorant text-dorado text-2xl">{money(x.precio)}</span>
                     <span className="text-crema/40 text-xs">{t.unidad(x)}</span>
                   </p>
+                  </div>
                 </Link>
               );
             })}
@@ -281,24 +285,26 @@ export default function ToursEnXilitlaPage() {
       {/* ── QUÉ HAY EN XILITLA ── */}
       <section className="px-6 pb-20">
         <div className="max-w-5xl mx-auto">
-          <h2 className="font-cormorant font-light text-crema text-3xl mb-3">
-            {t.destinosTitulo}
-          </h2>
-          <p className="font-dm text-sm text-crema/55 leading-relaxed max-w-2xl mb-8">
-            {t.destinosTexto(destinosXi.length)}
-          </p>
+          {/* Encabezado en dos columnas (12 dic 2026, prueba): título a la izquierda, explicación a la derecha. */}
+          <div className="grid grid-cols-1 md:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] gap-x-12 gap-y-3 md:items-end mb-8">
+            <h2 className="font-cormorant font-light text-crema text-3xl md:text-4xl leading-tight">{t.destinosTitulo}</h2>
+            <p className="font-dm text-sm text-crema/55 leading-relaxed">{t.destinosTexto(destinosXi.length)}</p>
+          </div>
           <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
             {destinosXi.map((d) => (
               <Link
                 key={d.slug}
                 href={localePath(`/destinos/${d.slug}`, locale)}
-                className="rounded-xl border border-white/10 p-5 hover:border-dorado/50 transition-colors group"
+                className="rounded-xl overflow-hidden border border-white/10 hover:border-dorado/50 transition-colors group"
               >
-                <p className="text-[9px] tracking-[2px] uppercase text-verde-vivo font-dm mb-2">{d.tipo}</p>
+                {fotoDestino(d.slug) && <FotoDeTarjeta src={fotoDestino(d.slug)!.src} alt={d.nombre} aspecto="aspect-[4/3]" sizes="(max-width: 640px) 100vw, 260px" />}
+                <div className="p-5">
+                <p className="text-xs text-verde-vivo font-dm mb-2">{d.tipo}</p>
                 <h3 className="font-cormorant text-crema text-lg leading-snug group-hover:text-dorado transition-colors">
                   {d.nombre}
                 </h3>
                 <p className="font-dm text-xs text-crema/40 mt-2">{d.duracion_hrs} h · {d.precio_entrada}</p>
+                </div>
               </Link>
             ))}
           </div>
@@ -383,13 +389,13 @@ export default function ToursEnXilitlaPage() {
             href={waLink(t.waReservar)}
             target="_blank"
             rel="noopener noreferrer"
-            className="rounded-xl inline-flex items-center gap-2 bg-[#25D366] text-negro font-dm font-bold text-xs tracking-[1.5px] uppercase px-8 py-4 hover:brightness-110 transition-all"
+            className="rounded-xl inline-flex items-center gap-2 bg-whatsapp text-negro font-dm font-bold text-sm px-8 py-4 hover:brightness-110 transition-[filter] motion-reduce:transition-none"
           >
             {t.ctaWhatsapp}
           </a>
           <Link
             href={localePath("/paquetes", locale)}
-            className="rounded-xl inline-flex items-center gap-2 border border-dorado/60 text-dorado font-dm font-bold text-xs tracking-[1.5px] uppercase px-8 py-4 hover:bg-dorado hover:text-negro transition-all"
+            className="rounded-xl inline-flex items-center gap-2 border border-dorado/60 text-dorado font-dm font-bold text-sm px-8 py-4 hover:bg-dorado hover:text-negro transition-colors"
           >
             {t.ctaPaquetes}
           </Link>
