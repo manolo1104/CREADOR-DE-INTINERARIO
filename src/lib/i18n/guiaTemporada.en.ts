@@ -126,10 +126,10 @@ function consejosEs(d: DatosGuiaTemporada): ReturnType<GuiaTemporadaTextos["cons
       enlace: { href: "/politica-de-cancelacion", texto: "Política de cancelación y clima" },
     },
     {
-      titulo: "Las Pozas cierra los martes",
+      titulo: "Las Pozas suele cerrar los martes",
       texto:
-        `El Jardín Surrealista de Edward James abre de ${d.pozas.abre} a ${d.pozas.cierra} (último acceso ${d.pozas.ultimoAcceso}) y cierra los martes` +
-        (martes.length ? `: en estas fechas, el ${lista(martes, "es")}` : "") +
+        `El Jardín Surrealista de Edward James abre de ${d.pozas.abre} a ${d.pozas.cierra} (último acceso ${d.pozas.ultimoAcceso}) y suele cerrar los martes` +
+        (martes.length ? ` (en estas fechas, el ${lista(martes, "es")}), aunque en temporada alta abre algunos: si la fecha aparece en nuestro calendario de boletos, hay lugar` : "") +
         `. Si vas por tu cuenta, reserva tu turno sin costo hasta ${d.pozas.reservaHastaDias} días antes y llega ${d.pozas.llegarAntesMin} minutos antes. En la Ruta Surrealista la entrada ya va incluida.`,
       enlace: { href: "/destinos/las-pozas-jardin-surrealista", texto: "Ficha de Las Pozas" },
     },
@@ -192,8 +192,8 @@ function faqEs(d: DatosGuiaTemporada, nombre: string): Faq[] {
     {
       q: "¿Las Pozas abre en esas fechas?",
       a:
-        `Abre de miércoles a lunes, de ${d.pozas.abre} a ${d.pozas.cierra}, y cierra los martes` +
-        (martes.length ? ` (en esta temporada: ${lista(martes, "es")})` : "") +
+        `Abre de miércoles a lunes, de ${d.pozas.abre} a ${d.pozas.cierra}, y suele cerrar los martes` +
+        (martes.length ? ` (en esta temporada: ${lista(martes, "es")}), aunque en temporada alta abre algunos: revisa el calendario de boletos antes de ir` : "") +
         `. El turno se reserva sin costo hasta ${d.pozas.reservaHastaDias} días antes y se pierde si llegas tarde. En nuestra Ruta Surrealista la entrada ya va incluida.`,
     },
     ...(cdmx
@@ -298,10 +298,10 @@ function consejosEn(d: DatosGuiaTemporada): ReturnType<GuiaTemporadaTextos["cons
       enlace: { href: "/en/politica-de-cancelacion", texto: "Cancellation and weather policy" },
     },
     {
-      titulo: "Las Pozas is closed on Tuesdays",
+      titulo: "Las Pozas usually closes on Tuesdays",
       texto:
-        `Edward James' surrealist garden opens ${d.pozas.abre}–${d.pozas.cierra} (last entry ${d.pozas.ultimoAcceso}) and is closed on Tuesdays` +
-        (martes.length ? `: during these dates, ${lista(martes, "en")}` : "") +
+        `Edward James' surrealist garden opens ${d.pozas.abre}–${d.pozas.cierra} (last entry ${d.pozas.ultimoAcceso}) and usually closes on Tuesdays` +
+        (martes.length ? ` (during these dates, ${lista(martes, "en")}), although some high-season Tuesdays open: if the date shows up in our ticket calendar, it is available` : "") +
         `. On your own, book your free time slot up to ${d.pozas.reservaHastaDias} days ahead and arrive ${d.pozas.llegarAntesMin} minutes early. On our Surrealist Route the entrance is already included.`,
       enlace: { href: "/en/destinos/las-pozas-jardin-surrealista", texto: "Las Pozas guide" },
     },
@@ -359,8 +359,8 @@ function faqEn(d: DatosGuiaTemporada, nombre: string): Faq[] {
     {
       q: "Is Las Pozas open during those dates?",
       a:
-        `It opens Wednesday to Monday, ${d.pozas.abre}–${d.pozas.cierra}, and is closed on Tuesdays` +
-        (martes.length ? ` (this season: ${lista(martes, "en")})` : "") +
+        `It opens Wednesday to Monday, ${d.pozas.abre}–${d.pozas.cierra}, and usually closes on Tuesdays` +
+        (martes.length ? ` (this season: ${lista(martes, "en")}), although some high-season Tuesdays open: check the ticket calendar before you go` : "") +
         `. Time slots are free to book up to ${d.pozas.reservaHastaDias} days ahead and are lost if you arrive late. On our Surrealist Route the entrance is already included.`,
     },
     ...(cdmx
@@ -460,8 +460,8 @@ export function hechosDeTemporada(d: DatosGuiaTemporada, locale: Locale): string
     `${en ? "Recommended tours (price per person for the season)" : "Recorridos recomendados (precio de la temporada)"}: ${tours.join("; ")}.`,
     martesDeTemporada(d.temporada).length
       ? en
-        ? `Las Pozas (Edward James' garden) is closed on Tuesdays: ${martesDeTemporada(d.temporada).join(", ")}.`
-        : `Las Pozas (jardín de Edward James) cierra los martes: ${martesDeTemporada(d.temporada).join(", ")}.`
+        ? `Las Pozas (Edward James' garden) usually closes on Tuesdays (${martesDeTemporada(d.temporada).join(", ")}); some high-season Tuesdays open.`
+        : `Las Pozas (jardín de Edward James) suele cerrar los martes (${martesDeTemporada(d.temporada).join(", ")}); en temporada alta abre algunos.`
       : "",
   ]
     .filter(Boolean)

@@ -35,7 +35,7 @@ import type { Locale } from "./i18n/config";
  */
 
 /** Cuándo se revisó por última vez el contenido de estas guías (dateModified, sitemap, «Actualizado el»). */
-export const GUIAS_REVISADAS = "2026-12-02";
+export const GUIAS_REVISADAS = "2026-12-14";
 
 export type GuiaTemporadaId = "vacaciones-diciembre-2026" | "semana-santa-2027";
 export const GUIAS_TEMPORADA: GuiaTemporadaId[] = ["vacaciones-diciembre-2026", "semana-santa-2027"];
@@ -152,7 +152,7 @@ export function fechaLarga(iso: string, locale: Locale, conDia = false): string 
   });
 }
 
-/** Los martes dentro de la temporada: Las Pozas cierra los martes (`dias_abierto` de su ficha). */
+/** Los martes dentro de la temporada: Las Pozas suele cerrar los martes (`dias_abierto` de su ficha); en temporada alta abre algunos (22 y 29 dic 2026). */
 export function martesDeTemporada(t: Pick<TemporadaFechada, "desde" | "hasta">): string[] {
   const [y1, m1, d1] = ymd(t.desde);
   const [y2, m2, d2] = ymd(t.hasta);
