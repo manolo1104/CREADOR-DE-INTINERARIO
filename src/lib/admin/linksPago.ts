@@ -1,4 +1,5 @@
 import Stripe from "stripe";
+import { DUENO, yaNoEsta } from "./equipo";
 import type { LinkPago, TourQuote } from "@prisma/client";
 import { stripe } from "@/lib/stripe";
 import { prisma } from "@/lib/prisma";
@@ -784,7 +785,7 @@ export async function abonarLigasDeCotizacion(cotizacionId: string, reservaId: s
  */
 async function convertirPorLigaPagada(q: TourQuote, link: LinkPago, montoPagado: number) {
   const lead = q.oportunidadId ? await prisma.oportunidad.findUnique({ where: { id: q.oportunidadId } }) : null;
-  const responsable = lead?.responsable && ["Manolo", "Martín", "Erick"].includes(lead.responsable) ? lead.responsable : "Erick";
+  const responsable = lead?.responsable && !yaNoEsta(lead.responsable) ? lead.responsable : DUENO;
   const hoy = hoyMX();
   let oportunidadId = q.oportunidadId;
   const tarea = (titulo: string, clave: string, quien = responsable) => prisma.tarea.create({

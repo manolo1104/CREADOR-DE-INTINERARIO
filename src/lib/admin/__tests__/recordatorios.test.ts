@@ -23,10 +23,16 @@ describe("correo de recordatorio", () => {
   });
   it("sin correo propio del responsable, va a los del equipo", () => {
     process.env.ADMIN_EMAIL_TOURS = "equipo@ejemplo.test";
-    delete process.env.ADMIN_EMAIL_ERICK;
-    expect(correoDe("Erick")).toEqual([{ email: "equipo@ejemplo.test" }]);
+    delete process.env.ADMIN_EMAIL_MANOLO;
+    expect(correoDe("Manolo")).toEqual([{ email: "equipo@ejemplo.test" }]);
+    process.env.ADMIN_EMAIL_MANOLO = "manolo@ejemplo.test";
+    expect(correoDe("Manolo")).toEqual([{ email: "manolo@ejemplo.test" }]);
+    delete process.env.ADMIN_EMAIL_MANOLO;
+  });
+  it("quien ya no está en el equipo (Erick, 14 dic 2026) ya no recibe nada aunque quede su variable", () => {
+    process.env.ADMIN_EMAIL_TOURS = "equipo@ejemplo.test";
     process.env.ADMIN_EMAIL_ERICK = "erick@ejemplo.test";
-    expect(correoDe("Erick")).toEqual([{ email: "erick@ejemplo.test" }]);
+    expect(correoDe("Erick")).toEqual([{ email: "equipo@ejemplo.test" }]);
     delete process.env.ADMIN_EMAIL_ERICK;
   });
 });

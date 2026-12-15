@@ -3,6 +3,7 @@
 // servidor cada 5 minutos (`recordatoriosTimer.ts`) y, de respaldo, el cron
 // horario. Todo es idempotente: la tarea se crea por su `claveRegla` única y el
 // resumen se reclama en `Config` antes de mandarse.
+import { DUENO, YA_NO_ESTAN } from "./equipo";
 import { prisma } from "@/lib/prisma";
 import { sendBrevoEmail } from "@/lib/brevo";
 import { addDaysYMD, diffDiasYMD } from "@/lib/dates";
@@ -13,7 +14,7 @@ import { sugerenciasAgrupar } from "./agruparDatos";
 import { tituloAgrupar } from "./agrupar";
 import { sincronizarProximoPaso } from "./crmDatos";
 import { usuariosAdmin } from "./usuarios";
-import { ahoraMX, cotizacionSalio, estaAbierta, normalizarEtapa } from "./crm";
+import { ETAPAS_ABIERTAS_BD, ahoraMX, cotizacionSalio, estaAbierta, normalizarEtapa } from "./crm";
 import { esLigaAutomatica } from "./ligasReglas";
 import { correoDe } from "./recordatorios";
 import {
@@ -270,12 +271,28 @@ export async function reabrirLasQueVolvieron(claves: string[]): Promise<Set<stri
 }
 
 /**
+ * Lo PENDIENTE de quien ya no trabaja con Manolo (Erick, Martín; 14 dic 2026)
+ * pasa a Manolo: sus seguimientos sin hacer y sus leads abiertos. Lo hecho y
+ * los leads cerrados se quedan con su nombre: es la bitácora. Corre con cada
+ * vuelta de las reglas; cuando ya no queda nada, no toca ninguna fila.
+ */
+export async function pasarAlDuenoLoDeQuienYaNoEsta(): Promise<{ seguimientos: number; leads: number }> {
+  const nombres = [...YA_NO_ESTAN];
+  const [seguimientos, leads] = await Promise.all([
+    prisma.tarea.updateMany({ where: { estado: "pendiente", responsable: { in: nombres } }, data: { responsable: DUENO } }),
+    prisma.oportunidad.updateMany({ where: { etapa: { in: ETAPAS_ABIERTAS_BD }, responsable: { in: nombres } }, data: { responsable: DUENO } }),
+  ]);
+  return { seguimientos: seguimientos.count, leads: leads.count };
+}
+
+/**
  * Crea las tareas que tocan y no existen todavía. Devuelve cuántas creó. Una
  * que ya existió (aunque esté hecha) no renace: la clave es única. Antes cierra
  * las que ya no aplican, y una que se cerró sola porque su motivo desapareció
  * vuelve a abrirse si el motivo regresa (p. ej. se anuló el cobro del saldo).
  */
 export async function aplicarReglas(ahora: Date = new Date()): Promise<{ creadas: number; porRegla: Record<string, number>; cerradas: number }> {
+  await pasarAlDuenoLoDeQuienYaNoEsta().catch(e => console.error("pasar pendientes al dueño:", (e as Error)?.message));
   const cerradas = await cerrarSeguimientosQueYaNoAplican(ahora).catch(e => { console.error("cerrar seguimientos:", (e as Error)?.message); return 0; });
   const tocan = await tareasQueTocan(ahora);
   if (!tocan.length) return { creadas: 0, porRegla: {}, cerradas };

@@ -17,6 +17,7 @@
 import bcrypt from "bcryptjs";
 import { randomBytes } from "crypto";
 import { prisma } from "@/lib/prisma";
+import { yaNoEsta } from "./equipo";
 import { usuariosAdmin, type RolAdmin, type UsuarioAdmin } from "./usuarios";
 
 const CLAVE = "panel:usuarios";
@@ -86,9 +87,9 @@ export async function todosLosUsuarios(): Promise<UsuarioAdmin[]> {
   }
 }
 
-/** Los nombres a quienes se les puede asignar un lead o un seguimiento (sin guías). */
+/** Los nombres a quienes se les puede asignar un lead o un seguimiento (sin guías ni quien ya no está). */
 export async function nombresResponsables(): Promise<string[]> {
-  return (await todosLosUsuarios()).filter(u => u.rol !== "guia").map(u => u.nombre);
+  return (await todosLosUsuarios()).filter(u => u.rol !== "guia" && !yaNoEsta(u.nombre)).map(u => u.nombre);
 }
 
 // ── Reglas de lo que se teclea ──────────────────────────────────────────────

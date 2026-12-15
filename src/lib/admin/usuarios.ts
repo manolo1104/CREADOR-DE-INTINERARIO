@@ -448,20 +448,7 @@ export function usuariosAdmin(): UsuarioAdmin[] {
       envPassword: "ADMIN_PASSWORD",
       envPasswordHash: "ADMIN_PASSWORD_HASH",
     },
-    {
-      user: "martin",
-      nombre: "Martín",
-      rol: "socio",
-      envPassword: "ADMIN_PASSWORD_MARTIN",
-      envPasswordHash: "ADMIN_PASSWORD_HASH_MARTIN",
-    },
-    {
-      user: "erick",
-      nombre: "Erick",
-      rol: "operacion",
-      envPassword: "ADMIN_PASSWORD_ERICK",
-      envPasswordHash: "ADMIN_PASSWORD_HASH_ERICK",
-    },
+    // Martín y Erick ya no trabajan con Manolo (14 dic 2026): sin acceso.
     // Un acceso para quien guía (3 nov 2026). Sin `ADMIN_PASSWORD_GUIA` en
     // Railway no puede entrar: no hay contraseña por defecto.
     {

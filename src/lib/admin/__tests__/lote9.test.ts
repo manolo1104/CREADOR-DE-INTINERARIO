@@ -306,7 +306,7 @@ describe("recordatorios: revisión del jueves y tours sin costos", () => {
   });
   it("tours sin costos: una al mes, a quien captura costos, con sus códigos", () => {
     const t = reglaToursSinCostos([{ codigo: "TAM" }, { codigo: "MEC" }], HOY);
-    expect(t[0]).toMatchObject({ claveRegla: "tours-sin-costos:2026-11", responsable: "Martín" });
+    expect(t[0]).toMatchObject({ claveRegla: "tours-sin-costos:2026-11", responsable: "Manolo" });
     expect(t[0].titulo).toContain("2 tours (TAM, MEC)");
     expect(reglaToursSinCostos([], HOY)).toEqual([]);
     expect(yaNoAplica("tours-sin-costos", { toursSinCostos: 0 }, HOY)).toBe(true);

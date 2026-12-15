@@ -285,8 +285,8 @@ describe("recordatorios de los datos que se capturan a mano", () => {
     expect(reglaLecturaGoogle("2026-10-28", HOY, "2026-11-02")[0]).toMatchObject({ claveRegla: "lectura-google:2026-11-02", responsable: "Manolo", vence: HOY });
     expect(reglaLecturaGoogle(null, HOY, "2026-11-02")).toHaveLength(1);
   });
-  it("corte del lunes: a Martín, vence el lunes siguiente; nada si ya está cerrado o es de antes del corte", () => {
-    expect(reglaCorteLunes(false, "2026-10-26", "2026-10-19")[0]).toMatchObject({ claveRegla: "corte-lunes:2026-10-26", responsable: "Martín", vence: "2026-11-02" });
+  it("corte del lunes: a Manolo (Martín ya no está, 14 dic 2026), vence el lunes siguiente; nada si ya está cerrado o es de antes del corte", () => {
+    expect(reglaCorteLunes(false, "2026-10-26", "2026-10-19")[0]).toMatchObject({ claveRegla: "corte-lunes:2026-10-26", responsable: "Manolo", vence: "2026-11-02" });
     expect(reglaCorteLunes(true, "2026-10-26", "2026-10-19")).toEqual([]);
     expect(reglaCorteLunes(false, "2026-10-12", "2026-10-19")).toEqual([]);
   });

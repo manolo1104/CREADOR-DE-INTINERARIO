@@ -107,8 +107,8 @@ export default function FichaLeadClient({ ficha: f, tours, responsables, hoy, qu
   }
 
   const [nota, setNota] = useState("");
-  // El próximo seguimiento: por omisión a Erick (él atiende el WhatsApp) salvo que el lead tenga responsable.
-  const porOmision = f.responsable && responsables.includes(f.responsable) ? f.responsable : responsables.find(r => r === "Erick") ?? responsables[0] ?? "";
+  // El próximo seguimiento: por omisión a Manolo (14 dic 2026: Erick ya no está) salvo que el lead tenga responsable.
+  const porOmision = f.responsable && responsables.includes(f.responsable) ? f.responsable : responsables.find(r => r === "Manolo") ?? responsables[0] ?? "";
   const [tarea, setTarea] = useState({ titulo: "", responsable: porOmision, vence: hoy, hora: "" });
   const siguiente = f.tareas.find(t => t.estado !== "hecha");
   const [folio, setFolio] = useState("");
@@ -488,7 +488,7 @@ export default function FichaLeadClient({ ficha: f, tours, responsables, hoy, qu
               <label className={etiquetaCls}>Correo<input type="email" value={d.correo} onChange={set("correo")} className={`${inputCls} mt-1 normal-case tracking-normal`} /></label>
               <label className={etiquetaCls}>Idioma<select value={d.idioma} onChange={set("idioma")} className={`${inputCls} mt-1 normal-case tracking-normal`}><option value="es">Español</option><option value="en">Inglés</option></select></label>
               <label className={etiquetaCls}>Canal<select value={d.canal} onChange={set("canal")} className={`${inputCls} mt-1 normal-case tracking-normal`}>{ORIGENES_ELEGIBLES.map(o => <option key={o} value={o}>{canalCorto(o)}</option>)}{!ORIGENES_ELEGIBLES.includes(d.canal as never) && <option value={d.canal}>{canalCorto(d.canal)}</option>}</select></label>
-              <label className={etiquetaCls}>Responsable<select value={d.responsable} onChange={set("responsable")} className={`${inputCls} mt-1 normal-case tracking-normal`}><option value="">—</option>{responsables.map(r => <option key={r} value={r}>{r}</option>)}</select></label>
+              <label className={etiquetaCls}>Responsable<select value={d.responsable} onChange={set("responsable")} className={`${inputCls} mt-1 normal-case tracking-normal`}><option value="">—</option>{responsables.map(r => <option key={r} value={r}>{r}</option>)}{f.responsable && !responsables.includes(f.responsable) && <option value={f.responsable}>{f.responsable}</option>}</select></label>
             </div>
             <fieldset>
               <legend className={etiquetaCls}>Tours</legend>

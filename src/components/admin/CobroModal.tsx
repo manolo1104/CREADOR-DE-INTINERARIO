@@ -5,7 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { X, Loader2, Banknote, ArrowLeftRight, Building2, CreditCard, MoreHorizontal, Check, Pencil } from "lucide-react";
 import { METODOS_COBRO, avisoDeCobro, requiereComprobante, type AccionCobro, type MetodoCobro } from "@/lib/admin/metodosCobro";
-import { RECEPTORES } from "@/lib/admin/corteSemanal";
+import { RECEPTORES_VIGENTES } from "@/lib/admin/equipo";
 import { playClick, playSuccess, playError } from "@/lib/admin/sfx";
 import Comprobantes, { type ArchivoComprobante } from "./Comprobantes";
 import VerificarCobro from "./VerificarCobro";
@@ -116,8 +116,8 @@ export default function CobroModal({
   const [montoTocado, setMontoTocado] = useState(false);
   const [metodo,      setMetodo]      = useState<MetodoCobro | "">("");
   const [fecha,       setFecha]       = useState(hoy());
-  // Arranca con quien abrió la ventana si es socio; si no (Erick), hay que elegir.
-  const [recibidoPor, setRecibidoPor] = useState((RECEPTORES as string[]).includes(quien) ? quien : "");
+  // Arranca con quien abrió la ventana si puede recibir cobros; si no, con el primero (hoy solo Manolo).
+  const [recibidoPor, setRecibidoPor] = useState(RECEPTORES_VIGENTES.includes(quien) ? quien : RECEPTORES_VIGENTES.length === 1 ? RECEPTORES_VIGENTES[0] : "");
   const [folio,       setFolio]       = useState("");
   const [nota,        setNota]        = useState("");
   const [archivos,    setArchivos]    = useState<ArchivoComprobante[]>([]);
@@ -158,7 +158,7 @@ export default function CobroModal({
     if (exigeComprobante && archivos.length === 0) {
       playError(); flash("❌ Ese método necesita comprobante: sube la captura o el PDF"); return;
     }
-    if (!recibidoPor) { playError(); flash(`❌ Falta decir quién lo recibió: ${RECEPTORES.join(" o ")}`); return; }
+    if (!recibidoPor) { playError(); flash(`❌ Falta decir quién lo recibió: ${RECEPTORES_VIGENTES.join(" o ")}`); return; }
 
     setGuardando(true);
     const r = await fetch(`/api/admin/reservas/${reserva.id}/cobros`, {
@@ -336,7 +336,7 @@ export default function CobroModal({
             <p className="block text-[10px] tracking-[2px] uppercase text-[#1B4332]/45 font-dm mb-1.5" id="cobro-recibio">
               ¿Quién lo recibió?
             </p>
-            <QuienRecibio valor={recibidoPor} onCambio={setRecibidoPor} etiqueta="cobro-recibio" />
+            <QuienRecibio valor={recibidoPor} onCambio={setRecibidoPor} etiqueta="cobro-recibio" opciones={RECEPTORES_VIGENTES} />
           </div>
 
           {/* Comprobante */}
@@ -457,8 +457,11 @@ function Renglon({ cobro: c, reservaId, onAnular, onCambio, onVerificado, flash 
   // La referencia que ya tenía (folio del SPEI, sesión de Stripe): vacía se conserva.
   const [folio,  setFolio]  = useState(c.referencia ?? "");
   const [archivos, setArchivos] = useState<ArchivoComprobante[]>([]);
-  // Los cobros viejos dicen «Erick», «Guía»…: aquí se corrige a uno de los socios.
-  const [recibio, setRecibio] = useState((RECEPTORES as string[]).includes(c.recibidoPor ?? "") ? (c.recibidoPor as string) : "");
+  // Quien lo recibió se conserva aunque ya no esté (Martín, 14 dic 2026: es la
+  // bitácora); los muy viejos que dicen «Guía», «Sitio web»… se corrigen a Manolo.
+  const opcionesRecibio = c.recibidoPor && !RECEPTORES_VIGENTES.includes(c.recibidoPor) && esPersonaQueRecibio(c.recibidoPor)
+    ? [...RECEPTORES_VIGENTES, c.recibidoPor] : [...RECEPTORES_VIGENTES];
+  const [recibio, setRecibio] = useState(opcionesRecibio.includes(c.recibidoPor ?? "") ? (c.recibidoPor as string) : "");
 
   async function guardar() {
     // Pasarlo a liga de pago o transferencia pide comprobante, como al registrarlo.
@@ -511,7 +514,7 @@ function Renglon({ cobro: c, reservaId, onAnular, onCambio, onVerificado, flash 
         </div>
         <p className="text-[11px] font-dm text-[#1B4332]/55 mb-1.5" id={`recibio-${c.id}`}>¿Quién lo recibió?</p>
         <div className="mb-2">
-          <QuienRecibio valor={recibio} onCambio={setRecibio} etiqueta={`recibio-${c.id}`} />
+          <QuienRecibio valor={recibio} onCambio={setRecibio} etiqueta={`recibio-${c.id}`} opciones={opcionesRecibio} />
         </div>
         <input
           value={folio} onChange={e => setFolio(e.target.value)}
@@ -574,11 +577,14 @@ function Renglon({ cobro: c, reservaId, onAnular, onCambio, onVerificado, flash 
   );
 }
 
-/** Dos botones: quién de los socios tiene el dinero. */
-function QuienRecibio({ valor, onCambio, etiqueta }: { valor: string; onCambio: (v: string) => void; etiqueta: string }) {
+/** Los que fueron socios y recibían dinero: su nombre se respeta en cobros viejos. */
+const esPersonaQueRecibio = (q: string) => q === "Martín";
+
+/** Un botón por persona que puede tener el dinero (hoy, Manolo). */
+function QuienRecibio({ valor, onCambio, etiqueta, opciones }: { valor: string; onCambio: (v: string) => void; etiqueta: string; opciones: readonly string[] }) {
   return (
     <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-labelledby={etiqueta}>
-      {RECEPTORES.map(q => {
+      {opciones.map(q => {
         const activo = valor === q;
         return (
           <button key={q} type="button" role="radio" aria-checked={activo}

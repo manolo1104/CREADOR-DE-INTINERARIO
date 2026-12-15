@@ -15,7 +15,7 @@ vi.mock("@/lib/prisma", () => {
 
 import * as almacen from "@/lib/prisma";
 import {
-  cambiarClave, crearUsuario, credencialesCreadas, errorDeClave, errorDeUsuario, ponerAcceso,
+  cambiarClave, crearUsuario, credencialesCreadas, errorDeClave, errorDeUsuario, nombresResponsables, ponerAcceso,
   sesionCreadaVigente, todosLosUsuarios, usuariosCreados,
 } from "../usuariosPanel";
 import { permisosDeTodos, guardarSeccionesDe } from "../permisos";
@@ -39,8 +39,8 @@ describe("usuarios creados desde el panel (8 dic 2026)", () => {
 
   it("crear: guarda el hash y nunca la contraseña; no deja crear dueños ni repetir a los de siempre", async () => {
     await expect(crearUsuario({ user: "jefe", nombre: "Jefe", rol: "dueno", password: CLAVE_A })).rejects.toThrow(/tipo de acceso/);
-    await expect(crearUsuario({ user: "martin", nombre: "Otro Martín", rol: "socio", password: CLAVE_A })).rejects.toThrow(/ya existe/);
-    await expect(crearUsuario({ user: "martin2", nombre: "Martín", rol: "socio", password: CLAVE_A })).rejects.toThrow(/ese nombre/);
+    await expect(crearUsuario({ user: "guia", nombre: "Otra guía", rol: "guia", password: CLAVE_A })).rejects.toThrow(/ya existe/);
+    await expect(crearUsuario({ user: "guia2", nombre: "Guía", rol: "guia", password: CLAVE_A })).rejects.toThrow(/ese nombre/);
     const u = await crearUsuario({ user: " Ana ", nombre: "Ana Prueba", rol: "operacion", password: CLAVE_A });
     expect(u).toMatchObject({ user: "ana", nombre: "Ana Prueba", rol: "operacion", activo: true });
     const guardado = (almacen as any).__filas.get("panel:usuarios") as string;
@@ -76,12 +76,19 @@ describe("usuarios creados desde el panel (8 dic 2026)", () => {
     expect((await todosLosUsuarios()).map(x => x.user)).not.toContain("ana");
     await ponerAcceso("ana", true);
     expect(await credencialesCreadas("ana", CLAVE_B)).not.toBeNull();
-    await expect(cambiarClave("martin", CLAVE_A)).rejects.toThrow(/Railway/);
+    await expect(cambiarClave("guia", CLAVE_A)).rejects.toThrow(/Railway/);
   });
 
   it("un guía creado en el panel no se queda fuera por la huella de la cuenta compartida", async () => {
     const secreto = new TextEncoder().encode("secreto-de-prueba");
     expect(await huellaDeSesionVigente({ rol: "guia", user: "lupita", creado: true, v: "x" }, secreto)).toBe(true);
     expect(await huellaDeSesionVigente({ rol: "guia", user: "guia" }, secreto)).toBe(false);
+  });
+
+  it("a quien ya no está no se le asigna nada, aunque tenga un usuario creado", async () => {
+    await crearUsuario({ user: "erick.v", nombre: "Erick", rol: "operacion", password: CLAVE_A });
+    const nombres = await nombresResponsables();
+    expect(nombres).toContain("Manolo");
+    expect(nombres).not.toContain("Erick");
   });
 });

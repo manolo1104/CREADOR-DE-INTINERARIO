@@ -9,7 +9,7 @@ import {
   metodoValido, requiereComprobante, cobroRepetidoReciente,
 } from "@/lib/admin/cobros";
 import { avisoCobroRepetido } from "@/lib/admin/cobroRepetido";
-import { RECEPTORES } from "@/lib/admin/corteSemanal";
+import { RECEPTORES_VIGENTES } from "@/lib/admin/equipo";
 import { evidenciasUsables, puedeAnularCobro } from "@/lib/admin/candadosCobro";
 
 /**
@@ -34,7 +34,9 @@ async function depositoActual(reservaId: string): Promise<number> {
  * texto libre y se anotaba «Erick», «Sitio web», «Guía del tour»…, y el corte no
  * podía saber de quién era cada peso para las cuentas con Martín.
  */
-const esReceptor = (v: unknown): v is string => typeof v === "string" && (RECEPTORES as string[]).includes(v);
+const esReceptor = (v: unknown): v is string => typeof v === "string" && RECEPTORES_VIGENTES.includes(v);
+// 14 dic 2026: Martín ya no recibe cobros nuevos, pero un cobro viejo suyo se
+// puede corregir (método, comprobante) sin cambiarle quién lo recibió.
 
 export const dynamic = "force-dynamic";
 
@@ -79,7 +81,7 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
       );
     }
     if (!esReceptor(b?.recibidoPor)) {
-      return NextResponse.json({ error: `Elige quién lo recibió: ${RECEPTORES.join(" o ")}.` }, { status: 400 });
+      return NextResponse.json({ error: `Elige quién lo recibió: ${RECEPTORES_VIGENTES.join(" o ")}.` }, { status: 400 });
     }
 
     const reserva = await prisma.tourBooking.findUnique({
@@ -223,8 +225,8 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
       if (b?.metodo !== undefined && !metodoValido(b.metodo)) {
         return NextResponse.json({ error: "Método de pago desconocido" }, { status: 400 });
       }
-      if (b?.recibidoPor !== undefined && !esReceptor(b.recibidoPor)) {
-        return NextResponse.json({ error: `Elige quién lo recibió: ${RECEPTORES.join(" o ")}.` }, { status: 400 });
+      if (b?.recibidoPor !== undefined && !esReceptor(b.recibidoPor) && b.recibidoPor !== cobro.recibidoPor) {
+        return NextResponse.json({ error: `Elige quién lo recibió: ${RECEPTORES_VIGENTES.join(" o ")}.` }, { status: 400 });
       }
       // Pasar un cobro a un método que pide comprobante (la liga de pago, una
       // transferencia) exige el comprobante, igual que al registrarlo. Solo si

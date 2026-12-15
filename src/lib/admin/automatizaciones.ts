@@ -8,16 +8,17 @@
 // estas reglas le dejan la tarea a una persona.
 import { addDaysYMD, diffDiasYMD } from "@/lib/dates";
 import { esLigaAutomatica } from "./ligasReglas";
+import { DUENO } from "./equipo";
 
-/** Quién recibe lo que no tiene dueño: el operador. */
-export const RESPONSABLE_OPERACION = "Erick";
+/** Quién recibe lo que no tiene dueño: era el operador (Erick); desde el 14 dic 2026, Manolo. */
+export const RESPONSABLE_OPERACION = DUENO;
 /** Quién registra el dinero: los saldos vencidos son suyos. */
 export const RESPONSABLE_COBROS = "Manolo";
 
 export type ReglaClave = "cotizado-24h" | "saldo-vencido" | "liga-24h" | "salida-48h" | "agrupar-salidas" | "minimo-7d" | "salida-cancelada" | "lectura-google" | "corte-lunes" | "consulta-nueva" | "revision-jueves" | "tours-sin-costos";
 
-/** Quién cierra el corte semanal (el socio que captura los costos). */
-export const RESPONSABLE_CORTE = "Martín";
+/** Quién cierra el corte semanal: era el socio (Martín); desde el 14 dic 2026, Manolo. */
+export const RESPONSABLE_CORTE = DUENO;
 /** Quién hace la revisión del jueves (el dueño: el score del operador). */
 export const RESPONSABLE_REVISION = "Manolo";
 

@@ -65,7 +65,7 @@ export default function ScoreClient({ semana, inicial, puedeEditar, tendencia, v
 
   async function guardar(mandar: boolean) {
     if (guardando) return;
-    if (mandar && !window.confirm("¿Guardar y mandarle a Erick su score con las recomendaciones?")) return;
+    if (mandar && !window.confirm("¿Guardar y mandar el score con las recomendaciones a tu correo?")) return;
     setGuardando(mandar ? "mandar" : "guardar"); setMsj(null);
     try {
       const res = await fetch("/api/admin/score", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ semana, rubrica: captura, version, revisadas, recomendaciones: recs, mandar }) });
@@ -73,7 +73,7 @@ export default function ScoreClient({ semana, inicial, puedeEditar, tendencia, v
       if (!res.ok || !d?.ok) { playError(); setMsj({ texto: d?.error || "No se pudo guardar", error: true }); return; }
       playSuccess();
       if (d.enviado) setEnviado(d.enviadoOperadorEn);
-      setMsj({ texto: d.enviado ? "Guardado y mandado a Erick" : "Guardado: el scorecard de Inicio ya usa este score" });
+      setMsj({ texto: d.enviado ? "Guardado y mandado a tu correo" : "Guardado: el scorecard de Inicio ya usa este score" });
       router.refresh();
     } catch { playError(); setMsj({ texto: "No se pudo guardar", error: true }); }
     finally { setGuardando(null); }
@@ -155,9 +155,9 @@ export default function ScoreClient({ semana, inicial, puedeEditar, tendencia, v
         <div className="flex flex-wrap items-center gap-3">
           <button type="button" onClick={() => void proponerConAgente()} disabled={revisando || !!guardando} className={`${botonSecundario} border-[#c9b8f0] text-[#5b3fa8]`}>{revisando ? "El agente está revisando…" : "Que el agente lo proponga"}</button>
           <button type="button" onClick={() => void guardar(false)} disabled={!!guardando} className={botonSecundario}>{guardando === "guardar" ? "Guardando…" : "Guardar"}</button>
-          <button type="button" onClick={() => void guardar(true)} disabled={!!guardando || r.score === null} className={botonPrimario}><Send className="h-4 w-4" aria-hidden="true" />{guardando === "mandar" ? "Mandando…" : "Guardar y mandar a Erick"}</button>
+          <button type="button" onClick={() => void guardar(true)} disabled={!!guardando || r.score === null} className={botonPrimario}><Send className="h-4 w-4" aria-hidden="true" />{guardando === "mandar" ? "Mandando…" : "Guardar y mandármelo"}</button>
           {msj && <p role="status" className={`text-[13px] font-dm ${msj.error ? "text-[var(--panel-problema)]" : "text-[var(--panel-bien)]"}`}>{msj.texto}</p>}
-          {enviado && !msj && <p className="text-[12px] font-dm text-[var(--panel-tinta-media)]">Mandado a Erick el {new Date(enviado).toLocaleDateString("es-MX", { weekday: "short", day: "numeric", month: "short" })}</p>}
+          {enviado && !msj && <p className="text-[12px] font-dm text-[var(--panel-tinta-media)]">Mandado el {new Date(enviado).toLocaleDateString("es-MX", { weekday: "short", day: "numeric", month: "short" })}</p>}
         </div>
       ) : (
         <p className="text-[12.5px] font-dm text-[var(--panel-tinta-media)]">Es tu score de la semana: lo capturan Manolo o Martín en la revisión de los jueves.{inicial.guardadoPor ? ` Última revisión: ${inicial.guardadoPor}.` : ""}</p>
