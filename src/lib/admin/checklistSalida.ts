@@ -36,7 +36,7 @@ export const CHECKLIST_POR_TOUR: Record<string, { clave: string; texto: string }
   ...Object.fromEntries(["rappel-sotano-del-cepillo", "rappel-sotano-de-las-huahuas", "rappel-sotano-de-las-golondrinas"].map((slug) => [slug, [
     { clave: "cuerdas", texto: "Cuerdas y arneses revisados (fecha de revisión)" },
     { clave: "instructor", texto: "Instructor confirmado para la fecha" },
-    { clave: "pesos-edades", texto: "Peso (máx. 100 kg) y edad (8+) de cada cliente confirmados" },
+    { clave: "pesos-edades", texto: "Peso (máx. 100 kg) y edad (12+) de cada cliente confirmados" },
     { clave: "desayunos", texto: "Desayunos pedidos" },
   ]])),
 };

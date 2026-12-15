@@ -75,6 +75,9 @@ const PARES: Record<string, string> = {
   "/transporte-y-alimentos-para-grupos": "/en/group-transport-and-meals",
   // Boletos del Jardín Edward James (27 nov 2026).
   "/boletos-jardin-edward-james": "/en/las-pozas-tickets",
+  // Guías de temporada alta (2 dic 2026).
+  "/vacaciones-de-diciembre-huasteca-potosina": "/en/huasteca-potosina-christmas-new-year",
+  "/semana-santa-huasteca-potosina": "/en/huasteca-potosina-holy-week-easter",
 };
 const PARES_EN: Record<string, string> = Object.fromEntries(Object.entries(PARES).map(([es, en]) => [en, es]));
 

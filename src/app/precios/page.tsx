@@ -262,7 +262,7 @@ function preciosUI(locale: Locale) {
         },
         {
           q: "Is there a discount for children?",
-          a: `Yes. On tours priced per person, kids 4–7 pay ${PCT_NINO} %; ages 3 and under ride free (they still take a seat); 8 and up pay the adult price. Tours with a minimum age of 8 have no child rate. The discount is applied automatically when you book online.${ninosOtraUnidad}`,
+          a: `Yes. On tours priced per person, kids 4–7 pay ${PCT_NINO} %; ages 3 and under ride free (they still take a seat); 8 and up pay the adult price. Tours with a minimum age (8, 11 or 12, shown on each tour page) have no child rate. The discount is applied automatically when you book online.${ninosOtraUnidad}`,
         },
         {
           q: "Can I pay by card, or do I have to pay cash?",
@@ -300,7 +300,7 @@ function preciosUI(locale: Locale) {
         },
         {
           q: "¿Hay descuento para niños?",
-          a: `Sí. En los recorridos que se cobran por persona, los niños de 4 a 7 años pagan el ${PCT_NINO} %; los de 3 años o menos van gratis (ocupan lugar), y de 8 en adelante pagan como adulto. Los recorridos con edad mínima de 8 años no tienen tarifa de niño. El descuento se aplica automáticamente al reservar en línea.${ninosOtraUnidad}`,
+          a: `Sí. En los recorridos que se cobran por persona, los niños de 4 a 7 años pagan el ${PCT_NINO} %; los de 3 años o menos van gratis (ocupan lugar), y de 8 en adelante pagan como adulto. Los recorridos con edad mínima (8, 11 o 12 años, según su ficha) no tienen tarifa de niño. El descuento se aplica automáticamente al reservar en línea.${ninosOtraUnidad}`,
         },
         {
           q: "¿Puedo pagar con tarjeta o tengo que pagar en efectivo?",

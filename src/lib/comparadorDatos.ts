@@ -223,10 +223,10 @@ function recogidaCelda(t: Tour, en: boolean, ui: ComparadorUI): Celda {
 
 /**
  * La edad, solo con lo que dicen los datos:
- * - edad mínima publicada (el buceo, 10; rappel, rafting, Gruta, Amanecer y
- *   Olla, 8 desde el 2 oct 2026);
- * - el RZR se cobra por vehículo: no hay tarifa de niño que prometer, y sus
- *   requisitos dicen que el conductor es mayor de edad;
+ * - edad mínima publicada (el buceo, 10; Gruta, Amanecer y Olla, 8 desde el
+ *   2 oct 2026; rafting 11 y rappeles, RZR y Café 12 desde el 2 dic 2026);
+ * - el RZR se cobra por vehículo y desde el 2 dic tiene edad mínima (12): sale
+ *   por la primera rama;
  * - el Edén cobra por grupo: el niño cuenta como persona;
  * - el resto vende boleto de niño (decisión de Manolo: "Niños con tarifa").
  */

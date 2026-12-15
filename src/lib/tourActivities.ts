@@ -30,21 +30,21 @@ Momentos que vas a vivir:
 - Desde la boca del Sótano del Cepillo (El Eterno), en la sierra de Aquismón, no se ve el fondo: solo un haz de luz que entra y se pierde hacia abajo.
 - Tras el briefing con el instructor, bajas colgado de la cuerda más de 120 metros, con la pared de roca a un lado y la luz al otro.
 - Abajo: una poza de agua y estalactitas y estalagmitas que casi nadie llega a ver.
-NOTA: $3,200 por persona. Sale desde 2 personas; mayores de 8 años y hasta 100 kg. Incluye traslado redondo desde el hospedaje en Xilitla o Ciudad Valles, desayuno, equipo de seguridad, briefing e instructor con constancia DC-3 (NOM-009-STPS-2011). No se necesita experiencia. Día completo.`,
+NOTA: $3,200 por persona. Sale desde 2 personas; desde 12 años y hasta 100 kg. Incluye traslado redondo desde el hospedaje en Xilitla o Ciudad Valles, desayuno, equipo de seguridad, briefing e instructor con constancia DC-3 (NOM-009-STPS-2011). No se necesita experiencia. Día completo.`,
 
   "tour-rappel-huahuas": `
 Momentos que vas a vivir:
 - El Sótano de las Huahuas (Aquismón) mide 478 metros de profundidad: uno de los abismos más profundos de México y Monumento Natural.
 - Bajas en rappel con el instructor mientras la boca se hace pequeña arriba y los pericos y vencejos cruzan el hueco.
 - En el fondo: musgo, bloques de roca enormes y la luz que entra por la grieta de la boca.
-NOTA: $4,200 por persona. Sale desde 2 personas; mayores de 8 años y hasta 100 kg. Incluye traslado redondo desde el hospedaje en Xilitla o Ciudad Valles, desayuno, equipo de seguridad, briefing e instructor con constancia DC-3 (NOM-009-STPS-2011). Día largo: pide buena condición. Distinto de la Expedición Tamul, que solo se asoma al borde.`,
+NOTA: $4,200 por persona. Sale desde 2 personas; desde 12 años y hasta 100 kg. Incluye traslado redondo desde el hospedaje en Xilitla o Ciudad Valles, desayuno, equipo de seguridad, briefing e instructor con constancia DC-3 (NOM-009-STPS-2011). Día largo: pide buena condición. Distinto de la Expedición Tamul, que solo se asoma al borde.`,
 
   "tour-rappel-golondrinas": `
 Momentos que vas a vivir:
 - El Sótano de las Golondrinas tiene 376 metros de caída libre: el segundo tiro más profundo de México.
 - Se baja cuando las aves ya salieron: colgado de la cuerda, sin pared cerca, con la luz de la boca y la niebla debajo.
 - Desde el fondo, del tamaño de tres campos de fútbol, la boca parece una ventana en el cielo.
-NOTA: $5,200 por persona. Sale desde 2 personas; mayores de 8 años y hasta 100 kg. Incluye traslado redondo desde el hospedaje en Xilitla o Ciudad Valles, desayuno, equipo de seguridad, briefing e instructor con constancia DC-3 (NOM-009-STPS-2011). En temporada de anidación se cierra: la fecha se confirma con la comunidad. No confundir con la visita al Sótano de las Golondrinas ($900, solo mirar las aves).`,
+NOTA: $5,200 por persona. Sale desde 2 personas; desde 12 años y hasta 100 kg. Incluye traslado redondo desde el hospedaje en Xilitla o Ciudad Valles, desayuno, equipo de seguridad, briefing e instructor con constancia DC-3 (NOM-009-STPS-2011). En temporada de anidación se cierra: la fecha se confirma con la comunidad. No confundir con la visita al Sótano de las Golondrinas ($900, solo mirar las aves).`,
 
   "tour-tamul": `
 Momentos que vas a vivir:

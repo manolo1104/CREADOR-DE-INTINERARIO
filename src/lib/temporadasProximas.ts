@@ -41,6 +41,15 @@ export interface TemporadaFechada {
   afluencia: Afluencia;
   tema: TemaTemporada;
   nota: { es: string; en: string };
+  /**
+   * Su guía propia (2 dic 2026, «páginas para las próximas temporadas»), con
+   * la ruta de cada idioma. La tarjeta del inicio la enlaza cuando existe.
+   */
+  guia?: { es: string; en: string };
+  /** Las vacaciones escolares SEP dentro de la temporada (las guías las citan). */
+  escolares?: { desde: string; hasta: string };
+  /** Los días de fiesta de la temporada, AAAA-MM-DD (fechas de calendario, no de operación). */
+  diasClave?: { fecha: string; es: string; en: string }[];
 }
 
 export const TEMPORADAS: TemporadaFechada[] = [
@@ -61,6 +70,15 @@ export const TEMPORADAS: TemporadaFechada[] = [
     desde: "2026-12-19", hasta: "2027-01-06",
     afluencia: "muy-alta",
     tema: "navidad",
+    guia: { es: "/vacaciones-de-diciembre-huasteca-potosina", en: "/en/huasteca-potosina-christmas-new-year" },
+    escolares: { desde: "2026-12-21", hasta: "2027-01-05" },
+    diasClave: [
+      { fecha: "2026-12-24", es: "Nochebuena", en: "Christmas Eve" },
+      { fecha: "2026-12-25", es: "Navidad", en: "Christmas Day" },
+      { fecha: "2026-12-31", es: "Fin de año", en: "New Year's Eve" },
+      { fecha: "2027-01-01", es: "Año Nuevo", en: "New Year's Day" },
+      { fecha: "2027-01-06", es: "Día de Reyes", en: "Three Kings' Day" },
+    ],
     nota: {
       es: "Vacaciones escolares del 21 de diciembre al 5 de enero. Navidad y Año Nuevo se llenan primero: aparta con tiempo.",
       en: "Mexican school break, Dec 21 to Jan 5. Christmas and New Year's fill up first: book early.",
@@ -94,6 +112,14 @@ export const TEMPORADAS: TemporadaFechada[] = [
     desde: "2027-03-21", hasta: "2027-04-04",
     afluencia: "muy-alta",
     tema: "semana-santa",
+    guia: { es: "/semana-santa-huasteca-potosina", en: "/en/huasteca-potosina-holy-week-easter" },
+    escolares: { desde: "2027-03-22", hasta: "2027-04-02" },
+    diasClave: [
+      { fecha: "2027-03-21", es: "Domingo de Ramos", en: "Palm Sunday" },
+      { fecha: "2027-03-25", es: "Jueves Santo", en: "Holy Thursday" },
+      { fecha: "2027-03-26", es: "Viernes Santo", en: "Good Friday" },
+      { fecha: "2027-03-28", es: "Domingo de Pascua", en: "Easter Sunday" },
+    ],
     nota: {
       es: "Las semanas más llenas del año. Vacaciones escolares del 22 de marzo al 2 de abril; Jueves y Viernes Santo son el 25 y el 26.",
       en: "The busiest weeks of the year. Mexican school break Mar 22 to Apr 2; Holy Thursday and Good Friday are Mar 25 and 26.",
@@ -123,6 +149,11 @@ export const TEMPORADAS: TemporadaFechada[] = [
     },
   },
 ];
+
+/** Una temporada por su id (las guías la leen de aquí: una sola fuente de fechas). */
+export function temporadaPorId(id: string): TemporadaFechada | undefined {
+  return TEMPORADAS.find((t) => t.id === id);
+}
 
 export interface TemporadaVista extends TemporadaFechada {
   /** Hoy cae dentro de sus fechas. */

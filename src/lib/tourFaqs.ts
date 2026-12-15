@@ -16,7 +16,7 @@ export const TOUR_FAQS: Record<string, FAQ[]> = {
     },
     {
       q: "¿Pueden ir niños?",
-      a: "Sí, según el vehículo. El RZR 500 lleva 2 adultos y 1 niño, y el Defender Familiar lleva 6 adultos y 2 niños. Avísanos las edades al reservar para asignarte la unidad adecuada.",
+      a: "Sí, desde 12 años: es la edad mínima para subir al RZR, también de copiloto o atrás. Cada unidad tiene sus lugares (el RZR 500 lleva 2 adultos y 1 menor; el Defender Familiar, 6 adultos y 2 menores). Avísanos las edades al reservar para asignarte la unidad adecuada.",
     },
     {
       q: "¿Está incluido el transporte y la comida?",
@@ -92,7 +92,7 @@ export const TOUR_FAQS: Record<string, FAQ[]> = {
     },
     {
       q: "¿Hay límite de edad o de peso?",
-      a: "Sí: mayores de 8 años y hasta 100 kg por persona. Dinos la edad y el peso de cada quien al reservar.",
+      a: "Sí: desde 12 años y hasta 100 kg por persona. Dinos la edad y el peso de cada quien al reservar.",
     },
     {
       q: "¿Qué incluye?",
@@ -114,7 +114,7 @@ export const TOUR_FAQS: Record<string, FAQ[]> = {
     },
     {
       q: "¿Hay límite de edad o de peso?",
-      a: "Sí: mayores de 8 años y hasta 100 kg por persona. Dinos la edad y el peso de cada quien al reservar.",
+      a: "Sí: desde 12 años y hasta 100 kg por persona. Dinos la edad y el peso de cada quien al reservar.",
     },
     {
       q: "¿Qué incluye?",
@@ -136,7 +136,7 @@ export const TOUR_FAQS: Record<string, FAQ[]> = {
     },
     {
       q: "¿Hay límite de edad o de peso?",
-      a: "Sí: mayores de 8 años y hasta 100 kg por persona. Dinos la edad y el peso de cada quien al reservar.",
+      a: "Sí: desde 12 años y hasta 100 kg por persona. Dinos la edad y el peso de cada quien al reservar.",
     },
     {
       q: "¿Qué incluye?",

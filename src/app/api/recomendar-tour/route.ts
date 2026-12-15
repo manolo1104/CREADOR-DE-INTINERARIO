@@ -184,7 +184,7 @@ function fallbackMatch(intereses: string[], grupo: string, actividad: string, de
     scores["tour-travesia-cafe"] += 1;
     scores["tour-tamul"]        -= 1;
     scores["tour-rappel-tamul"] -= 3;
-    sotanos(-4);                           // desde 8 años, hasta 100 kg
+    sotanos(-4);                           // desde 12 años, hasta 100 kg
     scores["tour-rafting-tampaon"] -= 2;
     scores["tour-buceo-media-luna"] -= 2;  // edad mínima 10 años
     scores["tour-gruta-xilo"]   -= 1;      // caminata nocturna

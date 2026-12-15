@@ -58,7 +58,7 @@ export const TOUR_FAQS_EN: Record<string, FAQ[]> = {
     },
     {
       q: "Can kids come along?",
-      a: "Yes, depending on the vehicle. The RZR 500 seats 2 adults and 1 child; the family Defender seats 6 adults and 2 children. Tell us everyone's ages when you book so we assign you the right unit.",
+      a: "Yes, from age 12: that's the minimum age to ride the RZR, also as a passenger. Each unit has its own seats (the RZR 500 takes 2 adults and 1 minor; the family Defender, 6 adults and 2 minors). Tell us everyone's ages when you book so we assign you the right unit.",
     },
     {
       q: "Are transport and food included?",
@@ -132,7 +132,7 @@ export const TOUR_FAQS_EN: Record<string, FAQ[]> = {
     },
     {
       q: "Is there an age or weight limit?",
-      a: "Yes: ages 8 and up, and up to 100 kg per person. Tell us each person's age and weight when you book.",
+      a: "Yes: ages 12 and up, and up to 100 kg per person. Tell us each person's age and weight when you book.",
     },
     {
       q: "What's included?",
@@ -154,7 +154,7 @@ export const TOUR_FAQS_EN: Record<string, FAQ[]> = {
     },
     {
       q: "Is there an age or weight limit?",
-      a: "Yes: ages 8 and up, and up to 100 kg per person. Tell us each person's age and weight when you book.",
+      a: "Yes: ages 12 and up, and up to 100 kg per person. Tell us each person's age and weight when you book.",
     },
     {
       q: "What's included?",
@@ -176,7 +176,7 @@ export const TOUR_FAQS_EN: Record<string, FAQ[]> = {
     },
     {
       q: "Is there an age or weight limit?",
-      a: "Yes: ages 8 and up, and up to 100 kg per person. Tell us each person's age and weight when you book.",
+      a: "Yes: ages 12 and up, and up to 100 kg per person. Tell us each person's age and weight when you book.",
     },
     {
       q: "What's included?",

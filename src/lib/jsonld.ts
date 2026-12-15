@@ -27,16 +27,23 @@ export const ORG_ID = `${BASE_URL}/#organization`;
 /** Referencia a la organización desde cualquier otro schema (`provider`, `publisher`…). */
 export const ORG_REF = { "@id": ORG_ID } as const;
 
-/** Reseñas verificadas en el Perfil de Empresa de Google. */
-const GOOGLE_REVIEWS_URL = "https://share.google/YS3dbxN4wrnHZ8lO9";
+/**
+ * La ficha de Huasteca Potosina Tours en Google Maps, por su CID.
+ *
+ * 4 dic 2026: era la liga corta share.google/YS3dbxN4…, que redirige a una
+ * búsqueda y no es una URL de entidad: Google y los asistentes de IA ligan la
+ * empresa con su ficha por esta forma. Mismo perfil (ftid 0x3d62fc1ad4853c98 =
+ * cid 4423374976196099224, el de las 169 reseñas; ver export-bot-data.ts).
+ */
+const GOOGLE_REVIEWS_URL = "https://maps.google.com/?cid=4423374976196099224";
 
 /**
  * La empresa, declarada UNA sola vez y en un solo sitio.
  *
  * Los datos son los que ya publicaba /nosotros (la versión rica), no los de la
  * home (la pobre). Lo que NO se declara es tan importante como lo que sí:
- * `CONTACTO.direccion` y `CONTACTO.razonSocial` están pendientes de confirmar,
- * así que no se inventa un domicilio exacto. `sameAs` solo lleva perfiles que
+ * `CONTACTO.razonSocial` está pendiente de confirmar. El domicilio es el de la
+ * ficha verificada de Google (4 dic 2026). `sameAs` solo lleva perfiles que
  * existen de verdad —antes incluía una URL de BÚSQUEDA de TripAdvisor, que no
  * es un perfil y no identifica a nadie.
  */
@@ -45,6 +52,9 @@ export function buildOrganizationNode(locale: Locale = "es", description?: strin
     "@type": ["TouristAgency", "Organization"],
     "@id": ORG_ID,
     name: CONTACTO.nombreComercial,
+    // 4 dic 2026: el nombre con el que aparece en Google Maps, Bing Places y
+    // TripAdvisor. Sin él, un asistente no une la ficha con este sitio.
+    alternateName: "Huasteca Potosina Tours",
     url: BASE_URL,
     inLanguage: locale === "en" ? "en" : "es-MX",
     description:
@@ -62,6 +72,9 @@ export function buildOrganizationNode(locale: Locale = "es", description?: strin
     paymentAccepted: "Cash, Credit Card, Debit Card",
     address: {
       "@type": "PostalAddress",
+      // 4 dic 2026: la dirección VERIFICADA del Perfil de Negocio de Google de
+      // Huasteca Potosina Tours (la misma que importó Bing Places).
+      streetAddress: "Camino a las Pozas 10, La Conchita",
       addressLocality: "Xilitla",
       addressRegion: "San Luis Potosí",
       postalCode: "79900",

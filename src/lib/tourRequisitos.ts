@@ -25,7 +25,8 @@ export interface TourRequisitos {
    * Solo si está publicada en algún lado o la dictó Manolo. `undefined` = no hay dato.
    *
    * 2 oct 2026, Manolo: rappel, rafting, Gruta de Xilo, Amanecer de Nubes y Olla de
-   * la Luz son "desde 8 años". Es INFORMATIVA (eligió "solo mostrarlo"): la reserva
+   * la Luz son "desde 8 años". 2 dic 2026, Manolo: rafting desde 11; los 4 rappeles
+   * y todo lo que va en RZR (RZR y Travesía del Café) desde 12. Es INFORMATIVA (eligió "solo mostrarlo"): la reserva
    * sigue vendiendo boleto de niño en esos cinco, nada la bloquea.
    *
    * 🔴 La ficha pinta "Edad mínima: N años." y pega `edadNota` detrás: la nota de un
@@ -81,8 +82,10 @@ export const TOUR_REQUISITOS: Record<string, TourRequisitos> = {
     requisitos: [
       "El conductor debe ser mayor de edad. Si prefieres no manejar, puedes ir de copiloto",
       "No se necesita experiencia: hay briefing de manejo y un guía instructor abre la ruta",
-      "Los niños van según el vehículo (el RZR 500 lleva 2 adultos y 1 niño; el Defender Familiar, 6 adultos y 2 niños). Avísanos las edades al reservar",
+      "Edad mínima 12 años para subir, también de copiloto o atrás. Avísanos las edades al reservar",
     ],
+    // 2 dic 2026 (Manolo): rappeles y RZR desde 12 años; rafting desde 11.
+    edadMinima: 12,
   },
 
   "tour-rappel-tamul": {
@@ -105,7 +108,7 @@ export const TOUR_REQUISITOS: Record<string, TourRequisitos> = {
       "Las fotos y el video con GoPro 13 y el video con dron van incluidos, sin costo extra",
       "Se reserva desde 1 persona: si vas solo, se suman $700 al precio",
     ],
-    edadMinima: 8,
+    edadMinima: 12,
     edadNota: "Si viajas con menores, cuéntanos su edad y complexión al reservar: confirmamos contigo que el descenso sea apto.",
   },
 
@@ -127,12 +130,12 @@ export const TOUR_REQUISITOS: Record<string, TourRequisitos> = {
       "Nosotros ponemos el equipo de seguridad",
     ],
     requisitos: [
-      "Edad mínima 8 años y peso máximo 100 kg por persona: dinos el peso de cada quien al reservar",
+      "Edad mínima 12 años y peso máximo 100 kg por persona: dinos el peso de cada quien al reservar",
       "No se necesita experiencia previa: antes de bajar hay briefing de seguridad con el instructor",
       "Es un día completo en la sierra de Aquismón: el descenso es de más de 120 metros",
       "Se reserva desde 1 persona: si vas solo, se suman $700 al precio",
     ],
-    edadMinima: 8,
+    edadMinima: 12,
   },
 
   "tour-rappel-huahuas": {
@@ -151,13 +154,13 @@ export const TOUR_REQUISITOS: Record<string, TourRequisitos> = {
       "Nosotros ponemos el equipo de seguridad",
     ],
     requisitos: [
-      "Edad mínima 8 años y peso máximo 100 kg por persona: dinos el peso de cada quien al reservar",
+      "Edad mínima 12 años y peso máximo 100 kg por persona: dinos el peso de cada quien al reservar",
       "No se necesita experiencia previa: antes de bajar hay briefing de seguridad con el instructor",
       "Es un día largo en la sierra: conviene buena condición física",
       "El sótano es Monumento Natural: se respetan las reglas de la comunidad (sin drones, sin basura y en silencio cerca de las aves)",
       "Se reserva desde 1 persona: si vas solo, se suman $700 al precio",
     ],
-    edadMinima: 8,
+    edadMinima: 12,
   },
 
   "tour-rappel-golondrinas": {
@@ -176,14 +179,14 @@ export const TOUR_REQUISITOS: Record<string, TourRequisitos> = {
       "Nosotros ponemos el equipo de seguridad",
     ],
     requisitos: [
-      "Edad mínima 8 años y peso máximo 100 kg por persona: dinos el peso de cada quien al reservar",
+      "Edad mínima 12 años y peso máximo 100 kg por persona: dinos el peso de cada quien al reservar",
       "No se necesita experiencia previa: antes de bajar hay briefing de seguridad con el instructor",
       "Es un día largo y el descenso es de 376 metros en caída libre: conviene buena condición física",
       "Se baja solo cuando las aves ya salieron y la comunidad lo permite; en temporada de anidación se cierra, así que al reservar confirmamos que tu fecha esté abierta",
       "El sótano es Monumento Natural: sin drones, sin basura y en silencio cerca de las aves",
       "Se reserva desde 1 persona: si vas solo, se suman $700 al precio",
     ],
-    edadMinima: 8,
+    edadMinima: 12,
   },
 
   "tour-rafting-tampaon": {
@@ -208,7 +211,7 @@ export const TOUR_REQUISITOS: Record<string, TourRequisitos> = {
       "La GoPro solo se permite con soporte de pecho o casco: las dos manos deben quedar libres",
       "La salida se confirma según el nivel del río; en temporada de lluvias (julio–septiembre) puede reprogramarse",
     ],
-    edadMinima: 8,
+    edadMinima: 11,
     edadNota: "Si viajas con menores, cuéntanos sus edades al reservar: en rápidos Clase III confirmamos contigo que la salida sea apta.",
   },
 
@@ -297,9 +300,11 @@ export const TOUR_REQUISITOS: Record<string, TourRequisitos> = {
       "Efectivo si quieres llevarte café de la finca",
     ],
     requisitos: [
-      "Recorrido tranquilo, sin exigencia física: apto para toda la familia",
+      "Recorrido tranquilo, sin exigencia física; se sube a la finca en RZR, así que es desde 12 años",
       "Sale con un mínimo de 2 personas",
     ],
+    // 2 dic 2026 (Manolo): todo lo que va en RZR es desde 12 años.
+    edadMinima: 12,
   },
 
   "tour-eden-jardin": {

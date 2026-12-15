@@ -45,6 +45,8 @@ export function SiteFooter() {
         // Traducidas el 10 nov 2026.
         { label: "Things to do in Huasteca Potosina", href: lp("/que-hacer-en-la-huasteca-potosina") },
         { label: "Huasteca Potosina waterfalls", href: "/en/huasteca-potosina-waterfalls" },
+        { label: "Christmas & New Year in Huasteca Potosina", href: "/en/huasteca-potosina-christmas-new-year" },
+        { label: "Holy Week & Easter in Huasteca Potosina", href: "/en/huasteca-potosina-holy-week-easter" },
         { label: "Where to stay in Huasteca Potosina", href: "/en/where-to-stay-in-huasteca-potosina" },
         { label: "Where is Huasteca Potosina?", href: lp("/sobre-la-huasteca-potosina") },
         { label: "Tours in Xilitla", href: lp("/tours-en-xilitla") },
@@ -87,6 +89,9 @@ export function SiteFooter() {
         { label: "Preguntas frecuentes", href: "/preguntas-frecuentes" },
         { label: "Qué hacer en la Huasteca", href: "/que-hacer-en-la-huasteca-potosina" },
         { label: "Cascadas de la Huasteca Potosina", href: "/cascadas-de-la-huasteca-potosina" },
+        // Guías de temporada alta (2 dic 2026).
+        { label: "Vacaciones de diciembre en la Huasteca", href: "/vacaciones-de-diciembre-huasteca-potosina" },
+        { label: "Semana Santa en la Huasteca Potosina", href: "/semana-santa-huasteca-potosina" },
         { label: "Dónde hospedarse en la Huasteca Potosina", href: "/donde-hospedarse-en-la-huasteca-potosina" },
         { label: "Tours en Ciudad Valles", href: "/tours-en-ciudad-valles" },
         { label: "Cómo llegar a la Huasteca Potosina", href: "/info-practica" },

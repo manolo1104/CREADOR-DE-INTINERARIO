@@ -765,8 +765,8 @@ export const ERRATAS_GRUPO_B: ErratasPorArticulo = {
     },
     {
       from: "familias con menores desde los 10 años, dependiendo de la operadora.",
-      to: "familias con menores desde los 8 años (la edad mínima de nuestro rafting).",
-      porque: "`tourRequisitos.ts` (tour-rafting-tampaon, Manolo 2 oct 2026): la edad mínima del rafting es de 8 años.",
+      to: "familias con menores desde los 11 años (la edad mínima de nuestro rafting).",
+      porque: "`tourRequisitos.ts` (tour-rafting-tampaon, Manolo 2 oct 2026): la edad mínima del rafting es de 11 años (Manolo, 2 dic 2026).",
     },
   ],
 };

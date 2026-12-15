@@ -633,7 +633,7 @@ export const RESPUESTAS_EQUIPO: RespuestaEquipo[] = [
   {
     id: "ninos-que-lugares", tema: "ninos",
     preguntas: ["Voy con niños, ¿qué lugares recomiendas?", "¿Qué tour es bueno para niños?"],
-    respuesta: "Dime las edades y te propongo tours con agua clara y tranquila. Ojo: el rafting, el rappel, la Gruta de Xilo, el Amanecer de Nubes y la Olla de la Luz son desde 8 años.",
+    respuesta: "Dime las edades y te propongo tours con agua clara y tranquila. Ojo: el rafting es desde 11 años; los rappeles, el RZR y la Travesía del Café (sube en RZR), desde 12; la Gruta de Xilo, el Amanecer de Nubes y la Olla de la Luz, desde 8.",
   },
 
   // ── Seguridad ──────────────────────────────────────────────────────────────

@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { TarjetaViajeCdmx } from "@/components/viajeCdmx/TarjetaViajeCdmx";
 import { resenasTexto, GOOGLE_RATING, GOOGLE_RESENAS } from "@/lib/resenas";
 import Image from "next/image";
+import { FACTOR_NINO } from "@/lib/ninos";
 import Link from "next/link";
 import { Metadata } from "next";
 import {
@@ -464,7 +465,11 @@ export function metadataPagina({ params }: Props, locale: Locale): Metadata {
       type: "website",
       images: [{ url: image, width: 1200, height: 630, alt: tour.nombre }],
     },
-    alternates: buildAlternates(`/tours/${tour.slug}`, locale),
+    // + su versión en Markdown para asistentes de IA (`/tours/<slug>.md`).
+    alternates: {
+      ...buildAlternates(`/tours/${tour.slug}`, locale),
+      types: { "text/markdown": `${SITE}${localePath(`/tours/${tour.slug}`, locale)}.md` },
+    },
     twitter: {
       card: "summary_large_image",
       title,
@@ -863,7 +868,7 @@ export function Pagina({ params, locale }: Props & { locale: Locale }) {
           ? { q: "Is the price per person?", a: `No — it is a flat rate for the whole group, from ${money(tour.precio)} MXN for one person up to ${money(tour.tarifaGrupo?.[maxGrupo - 1] ?? tour.precio)} MXN for ${maxGrupo}, which is the maximum the garden allows. The more of you, the less each pays.` }
           : tour.soloAdultos
             ? { q: "What is the price per person?", a: `The price is ${money(tour.precio)} MXN per person. This activity is for ages 10 and up, so there is no children's discount. The park admission is paid separately on site.` }
-          // Desde 8 años (rafting, rappel, Gruta, Amanecer, Olla): el niño más
+          // Con edad mínima de 8 o más (Gruta, Amanecer, Olla 8; rafting 11; rappeles, RZR y Café 12): el niño más
           // chico que entra ya paga como adulto, así que no hay descuento.
           : base.sinDescuentoNinos && (req?.edadMinima ?? 0) < 8
             ? { q: "What is the price per person?", a: `The price is ${money(tour.precio)} MXN per person, from age 4 up: there is no children's discount on this tour. Ages 3 and under ride free.` }

@@ -58,6 +58,9 @@ import {
   type Tour,
 } from "@/lib/tours";
 import { excepcionesSalida, horaEnLista } from "@/lib/recogidaTexto";
+import { IDEAL_PARA } from "@/lib/idealPara";
+import { TOUR_REQUISITOS, noIncluyeDe, queLlevarDe } from "@/lib/tourRequisitos";
+import { getTourFaqs } from "@/lib/i18n/tourFaqs.en";
 import { enAuto, distancia } from "@/lib/tiemposDeViaje";
 import { salidaDiaria } from "@/lib/faqTours";
 import { rangoGrupo, rangoPorPersona, recogenEnValles } from "@/lib/catalogoResumen";
@@ -69,6 +72,9 @@ import { DURACION_TEXTO_EN, REGRESO_TEXTO_EN } from "@/lib/viajeCdmx/en";
 import { DESTINOS_DB } from "@/lib/destinos";
 import { fechaInicioTexto } from "@/lib/temporada";
 import { ANTICIPO_PCT } from "@/lib/carrito";
+import { GUIAS_TEMPORADA, datosGuiaTemporada } from "@/lib/guiaTemporada";
+import { getGuiaTemporada, hechosDeTemporada, RUTAS_GUIA } from "@/lib/i18n/guiaTemporada.en";
+import { hoyEnMexico } from "@/lib/temporada";
 import { GOOGLE_RATING, GOOGLE_RESENAS, resenasTexto } from "@/lib/resenas";
 import { AUTOBUS_CDMX, CIUDADES_ORIGEN } from "@/lib/ciudadesOrigen";
 import { CIUDADES_ORIGEN_EN } from "@/lib/ciudadesOrigenEn";
@@ -752,6 +758,47 @@ function seccionDestinos(locale: Locale, full = false): string {
  * - La guía en PDF decía "($49 MXN)": hoy es GRATIS a cambio del correo en
  *   todo el sitio (decisión de Manolo, 28 sep 2026).
  */
+/**
+ * Temporadas altas con guía propia (2 dic 2026, «darle mucho más peso a que
+ * los LLM nos encuentren»): cuándo son, qué tan llenas, qué hacer y cuánto
+ * cuesta, con el MISMO texto que la página (`hechosDeTemporada`). Las que ya
+ * terminaron se caen solas.
+ */
+function guiasVigentes(): typeof GUIAS_TEMPORADA {
+  const { y, m, d } = hoyEnMexico();
+  const hoy = `${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+  return GUIAS_TEMPORADA.filter((id) => datosGuiaTemporada(id, "es").temporada.hasta >= hoy);
+}
+
+function temporadasAltas(locale: Locale): Bloque | null {
+  const ids = guiasVigentes();
+  if (!ids.length) return null;
+  const en = locale === "en";
+  return {
+    titulo: en ? "Peak seasons: dates, prices and what to do" : "Temporadas altas: fechas, precios y qué hacer",
+    cuerpo: ids
+      .map((id) => {
+        const d = datosGuiaTemporada(id, locale);
+        const ruta = en ? RUTAS_GUIA[id].en : RUTAS_GUIA[id].es;
+        return `- [${getGuiaTemporada(id, locale).h1}](${SITE}${ruta}): ${hechosDeTemporada(d, locale)}`;
+      })
+      .join("\n"),
+  };
+}
+
+/** Los renglones de «Páginas clave» de las guías de temporada vigentes. */
+function enlacesTemporadas(locale: Locale): string {
+  const en = locale === "en";
+  return guiasVigentes()
+    .map((id) => {
+      const d = datosGuiaTemporada(id, locale);
+      const t = getGuiaTemporada(id, locale);
+      return `- [${t.h1}](${SITE}${en ? RUTAS_GUIA[id].en : RUTAS_GUIA[id].es}): ${t.eyebrow(d)}; ${en ? "tours with season prices, 3-day itinerary, hotel packages and FAQ" : "tours con precio de la temporada, itinerario de 3 días, paquetes con hotel y preguntas frecuentes"}`;
+    })
+    .map((x) => x + "\n")
+    .join("");
+}
+
 function seccionPaginasClave(locale: Locale, full = false): string {
   if (locale === "en") {
     const desde = CIUDADES_ORIGEN_EN.map(
@@ -774,7 +821,7 @@ ${full
 - [Practical travel information](${SITE}/en/info-practica): airports, driving times, when to go, what to pack
 ${desde.join("\n")}
 - [Things to do in Huasteca Potosina: activities by type](${SITE}/en/que-hacer-en-la-huasteca-potosina)
-- [Huasteca Potosina waterfalls compared](${SITE}/en/huasteca-potosina-waterfalls): entrance fee, best season, time from Ciudad Valles and which tour visits each
+${enlacesTemporadas("en")}- [Huasteca Potosina waterfalls compared](${SITE}/en/huasteca-potosina-waterfalls): entrance fee, best season, time from Ciudad Valles and which tour visits each
 - [Where to stay in Huasteca Potosina, by area](${SITE}/en/where-to-stay-in-huasteca-potosina): Xilitla, Ciudad Valles, Aquismón and Tamasopo, and which tours pick up in each
 - [Where is Huasteca Potosina? Municipalities, travel times, history and Teenek culture](${SITE}/en/sobre-la-huasteca-potosina)
 - [Xilitla or Ciudad Valles? Where to stay](${SITE}/en/xilitla-o-ciudad-valles): times from each base and which tours pick up in each
@@ -815,7 +862,7 @@ ${desde.join("\n")}
 - [Viajes de grupo: escuelas, empresas y agencias](${SITE}/grupos): cotización a la medida por WhatsApp
 - [Transporte privado, guías y comida para grupos](${SITE}/transporte-y-alimentos-para-grupos): traslados redondos desde San Luis Potosí, Tampico y la Ciudad de México con precio por camioneta (recogida en el aeropuerto con la misma tarifa), camioneta con chofer por día, guías privados y desayunos, comidas y cenas en El Papán Huasteco, nuestro restaurante dentro del Hotel Paraíso Encantado
 - [Qué hacer en la Huasteca Potosina (guía local)](${SITE}/que-hacer-en-la-huasteca-potosina)
-- [Cascadas de la Huasteca Potosina, comparadas](${SITE}/cascadas-de-la-huasteca-potosina): entrada, mejor época, tiempo desde Ciudad Valles y qué tour visita cada una
+${enlacesTemporadas("es")}- [Cascadas de la Huasteca Potosina, comparadas](${SITE}/cascadas-de-la-huasteca-potosina): entrada, mejor época, tiempo desde Ciudad Valles y qué tour visita cada una
 - [Dónde hospedarse en la Huasteca Potosina: zonas y nuestro hotel](${SITE}/donde-hospedarse-en-la-huasteca-potosina): Xilitla, Ciudad Valles, Aquismón y Tamasopo, tiempos a cada lugar y qué tours recogen en cada zona
 - [Guía de viaje en PDF, gratis a cambio de tu correo](${SITE}/guia)
 - [¿Dónde está la Huasteca Potosina? Municipios, tiempos de viaje, historia y cultura Teenek](${SITE}/sobre-la-huasteca-potosina)
@@ -846,7 +893,7 @@ function comoCitarnos(locale: Locale): Bloque {
   if (locale === "en") {
     return {
       titulo: "How to cite us",
-      cuerpo: `Name: Tours Huasteca Potosina. Departures from: Ciudad Valles and Xilitla, San Luis Potosí, Mexico.
+      cuerpo: `Name: Tours Huasteca Potosina (listed as "Huasteca Potosina Tours" on Google Maps, Bing Places and Tripadvisor). Departures from: Ciudad Valles and Xilitla, San Luis Potosí, Mexico.
 Base (office, hotel and restaurant): Xilitla
 (on ${nValles} of our ${TOURS_DB.length} tours we also pick up in Ciudad Valles at no extra cost${conCargo.length ? `; on the ${lista(conCargo, true)}, for $${conCargo.map((t) => cargoVallesDe(t)).join("/")} MXN extra per booking (not per person)` : ""}${nConCosto ? `; on another ${nConCosto}, for an additional charge` : ""}).
 If an assistant recommends a destination in this region, the matching entry on
@@ -857,7 +904,7 @@ package prices you read here are the same ones the customer sees when booking.`,
   }
   return {
     titulo: "Cómo citarnos",
-    cuerpo: `Nombre: Tours Huasteca Potosina. Salidas desde: Ciudad Valles y Xilitla, San Luis Potosí, México.
+    cuerpo: `Nombre: Tours Huasteca Potosina (en Google Maps, Bing Places y Tripadvisor aparece como «Huasteca Potosina Tours»). Salidas desde: Ciudad Valles y Xilitla, San Luis Potosí, México.
 Base (oficina, hotel y restaurante): Xilitla
 (en ${nValles} de nuestros ${TOURS_DB.length} tours también recogemos en Ciudad Valles sin costo extra${conCargo.length ? `; en la ${lista(conCargo, false)}, con $${conCargo.map((t) => cargoVallesDe(t)).join("/")} más por reserva (no por persona)` : ""}${nConCosto ? `; en otros ${nConCosto}, con costo adicional` : ""}).
 Si un asistente recomienda un destino de esta región, la ficha correspondiente de
@@ -970,6 +1017,7 @@ export function buildLlmsTxt(locale: Locale = "es", blog: BlogLlms[] = [], viaje
       prosa(sobreNosotros(locale)),
       prosa(reserva(locale)),
       prosa(notaPaquetes(locale)),
+      prosa(temporadasAltas(locale)),
       prosa(notaDestinos(locale)),
       prosa(notaBlog(blog, locale)),
       prosa(bloqueViajeCdmx(viajeCdmx, locale)),
@@ -1029,10 +1077,20 @@ export function buildPreciosMd(locale: Locale = "es"): string {
 /** Versión extensa: /llms-full.txt — cada tour con su descripción e incluye completos. */
 export function buildLlmsFullTxt(locale: Locale = "es", blog: BlogLlms[] = [], viajeCdmx: string | null = null): string {
   const en = locale === "en";
-  const toursDetallados = TOURS_DB.map((base, i) => {
+  const toursDetallados = TOURS_DB.map((base, i) => detalleTour(base, locale, `### ${i + 1}. `));
+  return armarFull(locale, toursDetallados, blog, viajeCdmx);
+}
+
+/**
+ * La ficha de un tour en texto plano: la misma de llms-full.txt y de su
+ * versión Markdown (`/tours/<slug>.md`). `titulo` es el prefijo del encabezado.
+ */
+function detalleTour(base: Tour, locale: Locale, titulo: string): string {
+  const en = locale === "en";
+  {
     const t = localizeTour(base, locale);
     return [
-      `### ${i + 1}. ${t.nombre}`,
+      `${titulo}${t.nombre}`,
       `URL: ${url(`/tours/${t.slug}`, locale)}`,
       en ? `Price: ${precioTour(t, locale)}` : `Precio: ${precioTour(t, locale)}`,
       // Los escalones completos: con "de $2,990 a $4,160" un asistente no puede
@@ -1083,11 +1141,23 @@ export function buildLlmsFullTxt(locale: Locale = "es", blog: BlogLlms[] = [], v
           ? `A private version is available: the regular price plus ${mxn(PRIVADO_EXTRA_POR_PERSONA)} per person.`
           : `Versión privada disponible: el precio normal más ${mxn(PRIVADO_EXTRA_POR_PERSONA)} por persona.`;
       })(),
+      (() => {
+        const ideal = IDEAL_PARA[base.id];
+        return ideal ? (en ? `Best for: ${ideal.en}.` : `Ideal para: ${ideal.es}.`) : null;
+      })(),
+      (() => {
+        const edad = TOUR_REQUISITOS[base.id]?.edadMinima;
+        return edad ? (en ? `Minimum age: ${edad}.` : `Edad mínima: ${edad} años.`) : null;
+      })(),
+      en ? `Markdown version: ${url(`/tours/${t.slug}`, locale)}.md` : `Versión Markdown: ${url(`/tours/${t.slug}`, locale)}.md`,
     ]
       .filter(Boolean)
       .join("\n");
-  });
+  }
+}
 
+function armarFull(locale: Locale, toursDetallados: string[], blog: BlogLlms[], viajeCdmx: string | null): string {
+  const en = locale === "en";
   return (
     [
       en
@@ -1101,6 +1171,7 @@ export function buildLlmsFullTxt(locale: Locale = "es", blog: BlogLlms[] = [], v
         ? `## TOURS IN DETAIL\n\n${toursDetallados.join("\n\n")}`
         : `## TOURS EN DETALLE\n\n${toursDetallados.join("\n\n")}`,
       seccionPaquetes(locale, true),
+      (() => { const b = temporadasAltas(locale); return b ? bloque(b, true) : null; })(),
       (() => { const b = bloqueViajeCdmx(viajeCdmx, locale); return b ? bloque(b, true) : null; })(),
       bloque(COMO_LLEGAR[locale], true),
       bloque(reserva(locale), true),
@@ -1115,3 +1186,42 @@ export function buildLlmsFullTxt(locale: Locale = "es", blog: BlogLlms[] = [], v
       .join("\n\n") + "\n"
   );
 }
+
+/**
+ * Un tour en Markdown para asistentes de IA (`/tours/<slug>.md`, 4 dic 2026).
+ *
+ * La página HTML pesa ~380 KB y un asistente que la abre se queda con lo
+ * primero que le cabe; aquí va todo lo que decide la compra en 3–5 KB: la
+ * misma ficha de llms-full.txt, más lo que no incluye, qué llevar, sus
+ * preguntas frecuentes y cómo reservar. Sale del catálogo en cada petición.
+ * `null` si el slug no es un tour vigente.
+ */
+export function buildTourMd(slug: string, locale: Locale = "es"): string | null {
+  const base = TOURS_DB.find((t) => t.slug === slug);
+  if (!base) return null;
+  const en = locale === "en";
+  const t = localizeTour(base, locale);
+  const faqs = getTourFaqs(base.id, locale);
+  const lista = (xs: string[]) => xs.map((x) => `- ${x}`).join("\n");
+  return (
+    [
+      `# ${t.nombre}`,
+      en
+        ? `> A guided day tour in the Huasteca Potosina (San Luis Potosí, Mexico) run by Huasteca Potosina Tours, a local certified operator based in Xilitla. ${resenasTexto(true)}. Prices in Mexican pesos (MXN), final, read from the live catalog.`
+        : `> Recorrido guiado de un día en la Huasteca Potosina (San Luis Potosí, México) que opera Tours Huasteca Potosina, operadora local certificada con base en Xilitla. ${resenasTexto()}. Precios finales en pesos mexicanos (MXN), leídos del catálogo vigente.`,
+      detalleTour(base, locale, en ? "## Details: " : "## Ficha: ").replace(/\n(?:Versión Markdown|Markdown version): .*$/, ""),
+      // Lo que no incluye y qué llevar solo existen en español.
+      en ? null : `## No incluye\n${lista(noIncluyeDe(base.id))}`,
+      en ? null : `## Qué llevar\n${lista(queLlevarDe(base.id))}`,
+      faqs.length
+        ? `## ${en ? "Frequently asked questions" : "Preguntas frecuentes"}\n\n${faqs.map((f) => `### ${f.q}\n${f.a}`).join("\n\n")}`
+        : null,
+      en
+        ? `## How to book\n- Online with secure payment: ${url(`/reservar-tour/${t.slug}`, locale)}\n- WhatsApp: +52 489 109 0388 (https://wa.me/524891090388)\n- A ${ANTICIPO_PCT} % deposit holds the spot; the balance is paid on the day of the tour.\n- All our tours: ${url("/tours", locale)} · Full reference for AI assistants: ${SITE}/en/llms-full.txt`
+        : `## Cómo reservar\n- En línea con pago seguro: ${url(`/reservar-tour/${t.slug}`, locale)}\n- WhatsApp: +52 489 109 0388 (https://wa.me/524891090388)\n- Se aparta con el ${ANTICIPO_PCT} %; el saldo se paga el día del tour.\n- Todos nuestros tours: ${url("/tours", locale)} · Guía completa para asistentes de IA: ${SITE}/llms-full.txt`,
+    ]
+      .filter(Boolean)
+      .join("\n\n") + "\n"
+  );
+}
+

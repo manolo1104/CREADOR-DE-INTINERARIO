@@ -1,4 +1,6 @@
 import type { MetadataRoute } from "next";
+import { GUIAS_REVISADAS, GUIAS_TEMPORADA } from "@/lib/guiaTemporada";
+import { RUTAS_GUIA } from "@/lib/i18n/guiaTemporada.en";
 import { TOURS_DB } from "@/lib/tours";
 import { DESTINOS_DB } from "@/lib/destinos";
 import { guiaDe } from "@/lib/destinosGuia";
@@ -210,6 +212,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     // «cascadas de la huasteca» sin página propia). Slug distinto en cada idioma.
     ...parDeSlugs("/donde-hospedarse-en-la-huasteca-potosina", "/en/where-to-stay-in-huasteca-potosina", { changeFrequency: "monthly", priority: 0.8, ...CAT }),
     ...parDeSlugs("/cascadas-de-la-huasteca-potosina", "/en/huasteca-potosina-waterfalls", { changeFrequency: "monthly", priority: 0.8, ...CAT }),
+    // Guías de temporada alta (2 dic 2026): diciembre y Semana Santa. Rutas de
+    // `RUTAS_GUIA`; lastModified = la última revisión de su contenido.
+    ...GUIAS_TEMPORADA.flatMap((id) =>
+      parDeSlugs(RUTAS_GUIA[id].es, RUTAS_GUIA[id].en, { changeFrequency: "weekly", priority: 0.8, lastModified: GUIAS_REVISADAS }),
+    ),
     // Transporte privado, guías y comida para grupos (Manolo, 12 nov 2026). Enseña
     // las tarifas de traslados.ts: por eso lleva la fecha del catálogo.
     ...parDeSlugs("/transporte-y-alimentos-para-grupos", "/en/group-transport-and-meals", { changeFrequency: "monthly", priority: 0.7, ...CAT }),

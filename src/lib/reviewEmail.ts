@@ -39,12 +39,12 @@ const TEXTOS = {
     intro: (t: string) =>
       `Hace unos días saliste con nosotros a <strong>${t}</strong>. Ojalá hayas vuelto a casa con las fotos que querías y con ganas de regresar.`,
     pedido:
-      "Si el viaje valió la pena, ¿nos dejarías una reseña en Google? Nos toma dos minutos leerla y nos ayuda más de lo que parece: es lo que lee la siguiente persona que está decidiendo si venir.",
+      "Si el viaje valió la pena, ¿nos dejarías una reseña en Google? Nos toma dos minutos leerla y nos ayuda más de lo que parece: es lo que lee la siguiente persona que está decidiendo si venir. Si puedes, menciona el nombre del tour y lo que más te gustó.",
     cta: "Escribir una reseña",
     estrellas: "Primero, ¿qué calificación le das a tu tour? Toca una estrella.",
     bajoEstrellas: "1 = nada bien · 5 = excelente",
     yGoogle:
-      "Y si el viaje valió la pena, ¿nos dejarías también una reseña en Google? Es lo que lee la siguiente persona que está decidiendo si venir.",
+      "Y si el viaje valió la pena, ¿nos dejarías también una reseña en Google? Es lo que lee la siguiente persona que está decidiendo si venir. Si puedes, menciona el nombre del tour.",
     ctaGoogle: "Escribir una reseña en Google",
     honesto:
       "Y si algo no salió como esperabas, dínoslo a nosotros primero respondiendo a este correo. Preferimos enterarnos y arreglarlo.",
@@ -60,12 +60,12 @@ const TEXTOS = {
     // reseña en inglés le habla al siguiente viajero estadounidense, y hoy casi
     // no hay ninguna.
     pedido:
-      "If the trip was worth it, would you leave us a Google review — in English? It takes two minutes, and it matters more than you'd think: almost all our reviews are in Spanish, so yours is the one the next English-speaking traveler will actually read before deciding to come.",
+      "If the trip was worth it, would you leave us a Google review — in English? It takes two minutes, and it matters more than you'd think: almost all our reviews are in Spanish, so yours is the one the next English-speaking traveler will actually read before deciding to come. If you can, mention the name of the tour and what you liked most.",
     cta: "Write a review",
     estrellas: "First, how would you rate your tour? Tap a star.",
     bajoEstrellas: "1 = not good · 5 = excellent",
     yGoogle:
-      "And if the trip was worth it, would you also leave us a Google review — in English? Almost all our reviews are in Spanish, so yours is the one the next English-speaking traveler will actually read.",
+      "And if the trip was worth it, would you also leave us a Google review — in English? Almost all our reviews are in Spanish, so yours is the one the next English-speaking traveler will actually read. If you can, mention the name of the tour.",
     ctaGoogle: "Write a Google review",
     honesto:
       "And if something fell short, tell us first by replying to this email. We'd rather hear it and fix it.",

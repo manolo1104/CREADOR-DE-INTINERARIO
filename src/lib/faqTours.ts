@@ -125,7 +125,7 @@ const CONSULTAR_EDADES = TOURS_DB.filter((t) => {
   return !r?.edadMinima && /cuéntanos las edades|escríbenos antes de reservar/i.test(r?.edadNota ?? "");
 });
 
-/** Los que sí tienen edad mínima (el buceo, 10 años; rappel, rafting, Gruta, Amanecer y Olla, 8). */
+/** Los que sí tienen edad mínima (buceo 10; rafting 11; rappeles, RZR y Café 12; Gruta, Amanecer y Olla 8). */
 const CON_EDAD_MINIMA = TOURS_DB.filter((t) => TOUR_REQUISITOS[t.id]?.edadMinima);
 
 /**

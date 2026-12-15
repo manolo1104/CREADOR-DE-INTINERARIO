@@ -146,6 +146,16 @@ export function ProximasTemporadas({ en }: { en: boolean }) {
                   >
                     {en ? "Book on WhatsApp" : "Apartar por WhatsApp"}
                   </a>
+                  {/* Su guía propia (2 dic 2026), si la tiene: tours, precios y consejos de esas fechas. */}
+                  {t.guia && (
+                    <a
+                      href={t.guia[loc]}
+                      className="mt-3 block font-dm text-[13px] font-medium underline underline-offset-4 transition-opacity hover:opacity-80"
+                      style={{ color: tema.tinta, textDecorationColor: tema.suave }}
+                    >
+                      {en ? "See the season guide →" : "Ver guía de la temporada →"}
+                    </a>
+                  )}
                   </div>
                 </div>
               </li>

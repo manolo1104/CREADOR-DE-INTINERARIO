@@ -107,6 +107,15 @@ const nextConfig = {
       },
     ];
   },
+  // Cada tour en Markdown para asistentes de IA (4 dic 2026): /tours/<slug>.md
+  // la sirve src/app/tours/[slug]/md/route.ts. Es la convención de llms.txt
+  // (la misma URL de la página, terminada en .md).
+  async rewrites() {
+    return [
+      { source: "/tours/:slug.md", destination: "/tours/:slug/md" },
+      { source: "/en/tours/:slug.md", destination: "/en/tours/:slug/md" },
+    ];
+  },
   async redirects() {
     return [
       // ── Paquetes al checkout del carrito (13 nov 2026) ──────────────────
