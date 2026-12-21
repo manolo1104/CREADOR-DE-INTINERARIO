@@ -667,9 +667,9 @@
             "tamul aventura"
           ],
           "enfoque_agente": "Guía práctica del lugar: cómo llegar, precio, horario, qué llevar y con qué recorrido nuestro se combina.",
-          "estado": "pendiente",
-          "slug_publicado": null,
-          "fecha_publicacion": null
+          "estado": "publicado",
+          "slug_publicado": "rappel-en-la-cascada-de-tamul-que-se-siente-y-que-necesitas",
+          "fecha_publicacion": "2026-12-21T22:01:27.427Z"
         },
         {
           "id": 48,
