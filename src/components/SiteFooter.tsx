@@ -8,6 +8,11 @@ import { asLocale, localePath, type Locale } from "@/lib/i18n/config";
 import { CONTACTO } from "@/lib/contacto";
 import { CIUDADES_ORIGEN } from "@/lib/ciudadesOrigen";
 import { CIUDADES_ORIGEN_EN } from "@/lib/ciudadesOrigenEn";
+import { MapPin } from "lucide-react";
+import { trackTourEvent } from "@/lib/tourTracker";
+import { GOOGLE_MAPS_TOURS_URL } from "@/lib/resenas";
+import { IconoInstagram } from "@/components/IconoInstagram";
+import { MiniMapaPie } from "@/components/MiniMapaPie";
 import { FloatingLeaves } from "@/components/FloatingLeaves";
 import { getDict } from "@/lib/i18n/messages";
 import { EVENTO_ABRIR_COOKIES } from "@/lib/cookiesPrefs";
@@ -165,6 +170,29 @@ export function SiteFooter() {
             >
               {CONTACTO.email}
             </a>
+            {/* El Instagram de la empresa, la dirección y el mapa (Manolo, 23 dic
+                2026: «ya puedes poner el ig… y dirección con un mini mapa»). */}
+            <a
+              href={CONTACTO.instagram}
+              onClick={() => trackTourEvent("INSTAGRAM_CLICK", { origen: "pie" })}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mt-4 inline-flex min-h-[44px] items-center gap-2.5 font-dm text-sm text-crema/85 transition-colors hover:text-crema"
+            >
+              <IconoInstagram className="h-5 w-5 shrink-0 text-lima" />
+              @huasteca_potosina_tours_
+            </a>
+            <a
+              href={GOOGLE_MAPS_TOURS_URL}
+              onClick={() => trackTourEvent("MAPA_PIE_CLICK", { origen: "pie" })}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mb-4 mt-1 flex max-w-[320px] items-start gap-2.5 font-dm text-sm leading-relaxed text-crema/85 transition-colors hover:text-crema"
+            >
+              <MapPin className="mt-0.5 h-5 w-5 shrink-0 text-lima" aria-hidden="true" />
+              {CONTACTO.direccion}
+            </a>
+            <MiniMapaPie en={en} />
           </div>
 
           <div>
@@ -240,10 +268,6 @@ export function SiteFooter() {
                 </button>
               </li>
             </ul>
-            {/* Sin botones a redes (13 nov 2026, auditoría): sacaban al visitante
-                del sitio y dos ni siquiera eran enlaces. El perfil de Facebook
-                sigue en el `sameAs` del JSON-LD (lib/jsonld.ts), que es lo que
-                lee Google. */}
           </div>
         </div>
 

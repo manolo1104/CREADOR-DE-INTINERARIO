@@ -34,7 +34,7 @@ const CIFRAS: [string, string][] = [
   [String(RECORRIDOS), "recorridos"],
 ];
 
-async function proximaSalida(): Promise<SalidaVista | null | "sin-datos"> {
+export async function proximaSalida(): Promise<SalidaVista | null | "sin-datos"> {
   try {
     const salidas = await Promise.race([
       salidasPublicas(),

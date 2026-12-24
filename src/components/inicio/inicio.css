@@ -1,0 +1,24 @@
+/* Hallmark · v2 · inicio de Huasteca Potosina Tours · genre: editorial · theme: brand (tokens de tailwind.config.ts) · redesign: full · shape: catálogo por estilos · hero: Settled sobre video, buscador como acción · signature: el buscador que marca los días con grupo · nav y footer: los del sitio, sin tocar */
+/* critique: un H2 por idea, sin cejas ni cursivas sueltas; los tours a la vista, sin carrusel en escritorio */
+/* waive 58 · el brief del cliente fija 11 secciones y el catálogo de 17 recorridos completo (SEO) */
+/* waive 19 · la raya del nombre completo del recorrido es la del catálogo: el H3 se conserva idéntico (SEO) */
+
+:root {
+  --sombra-barra: 0 12px 40px -8px rgba(14, 23, 16, 0.55);
+  --sombra-panel: 0 24px 60px -12px rgba(14, 23, 16, 0.5);
+}
+.buscador-barra { box-shadow: var(--sombra-barra); }
+.buscador-panel { box-shadow: var(--sombra-panel); }
+
+.buscador-campo:focus,
+.buscador-campo:focus-visible {
+  outline: none;
+  box-shadow: none !important; /* globals.css pone un anillo dorado a todo input de texto; aquí lo marca la celda */
+}
+.buscador-panel { animation: buscador-entra 160ms cubic-bezier(0.23, 1, 0.32, 1); }
+.buscador-hoja[open] { animation: buscador-hoja 220ms cubic-bezier(0.23, 1, 0.32, 1); }
+@keyframes buscador-entra { from { opacity: 0; } to { opacity: 1; } }
+@keyframes buscador-hoja { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .buscador-panel, .buscador-hoja[open] { animation: none; }
+}

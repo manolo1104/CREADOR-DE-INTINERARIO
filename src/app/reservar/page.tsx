@@ -2,7 +2,7 @@ import { Metadata } from "next";
 import { headers } from "next/headers";
 import { unstable_cache } from "next/cache";
 import Link from "next/link";
-import { CalendarCheck, Star } from "lucide-react";
+import { CalendarCheck, CalendarDays, Star } from "lucide-react";
 import { TOURS_DB, type Tour } from "@/lib/tours";
 import { formatMXN } from "@/lib/tourBooking";
 import { getReservasStats, vale, type ReservasStats } from "@/lib/reservasStats";
@@ -185,6 +185,18 @@ export default async function ReservarPage() {
               {t.verlas}
             </span>
           </a>
+
+          {/* El calendario de salidas abiertas (22 dic 2026, Manolo: «desde el
+              motor de reservas se accederá a él de forma fácil con un botón»). */}
+          <div className="mt-4">
+            <Link
+              href={lp("/reservar/calendario")}
+              className="rounded-xl inline-flex min-h-[44px] items-center gap-2 border border-lima/40 bg-lima/10 px-5 font-dm text-sm font-medium text-crema transition-colors hover:border-lima hover:bg-lima/20"
+            >
+              <CalendarDays className="h-4 w-4 text-lima" aria-hidden="true" />
+              {en ? "See departures you can join" : "Ver salidas con grupo para unirte"}
+            </Link>
+          </div>
         </div>
       </section>
 

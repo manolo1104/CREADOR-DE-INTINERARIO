@@ -1,45 +1,51 @@
 import type { Locale } from "@/lib/i18n/config";
+import "@/components/inicio/inicio.css";
 import Link from "next/link";
-import { BannerViaje } from "@/components/viajeCdmx/BannerViaje";
-import { BloqueXantolo } from "@/components/BloqueXantolo";
-import { Metadata } from "next";
 import Image from "next/image";
+import { Metadata } from "next";
+import { BadgeCheck, CalendarCheck, CalendarDays, CreditCard, MessageCircle, Star } from "lucide-react";
 import { DESTINOS_DB } from "@/lib/destinos";
-import { TOURS_DB, partesRecogida, GRUPO_MIN, GRUPO_MAX, TOUR_CATEGORIAS, rankTour, salidaCorta } from "@/lib/tours";
-import { incluyeDesayuno, rangoPorPersona } from "@/lib/catalogoResumen";
-import { PAQUETES_DB, precioVisible, getPaquete } from "@/lib/paquetes";
+import { TOURS_DB, partesRecogida, GRUPO_MAX, TOUR_CATEGORIAS, rankTour, tourDurTexto, textoSalida, etiquetaUnidad } from "@/lib/tours";
+import { incluyeDesayuno } from "@/lib/catalogoResumen";
+import { PAQUETES_DB, precioVisible } from "@/lib/paquetes";
+import { getLocalizedPaquetes } from "@/lib/i18n/paquetes.en";
 import { GOOGLE_RATING, GOOGLE_RESENAS, GOOGLE_PERFIL_URL } from "@/lib/resenas";
-import { GUIAS, nombresGuias, TODOS_NOM09, TODOS_DE_XILITLA } from "@/lib/guias";
-import { BuscadorHero, type GrupoOpciones } from "@/components/BuscadorHero";
-import { ToursGridFiltrable } from "@/components/ToursGridFiltrable";
-import { BloqueConfianza } from "@/components/BloqueConfianza";
-import { PruebaSocial } from "@/components/PruebaSocial";
-import { MapaRegion } from "@/components/MapaRegion";
-import { FaqInicio } from "@/components/FaqInicio";
+import { RESENAS_REALES } from "@/lib/resenasReales";
+import { EQUIPO_INICIO } from "@/lib/guias";
 import { ETIQUETAS, etiquetasDeTour } from "@/lib/etiquetasTour";
-import { TAMANO_H1_HERO } from "@/lib/hero";
-import { StatTile } from "@/components/StatTile";
-import { MagneticButton } from "@/components/MagneticButton";
+import { ESTILOS_INICIO, TOURS_SIN_ESTILO } from "@/lib/estilosInicio";
 import { waLink, WA_MESSAGES } from "@/lib/whatsapp";
-import { HeroVideo } from "@/components/HeroVideo";
-import { CarruselPromos } from "@/components/CarruselPromos";
-import { ClimaHero } from "@/components/ClimaHero";
-import { BandaTemporada } from "@/components/BandaTemporada";
-import { ProximasTemporadas } from "@/components/ProximasTemporadas";
 import { fechaInicioTexto } from "@/lib/temporada";
-import { prisma } from "@/lib/prisma";
-import { asLocale, localePath, buildAlternates, SITE } from "@/lib/i18n/config";
+import { proximasTemporadas, fechasDeTemporada } from "@/lib/temporadasProximas";
+import { localePath, buildAlternates, SITE } from "@/lib/i18n/config";
 import { buildOrganizationJsonLd, buildTourOffer, ORG_REF } from "@/lib/jsonld";
-import { localizeTour } from "@/lib/i18n/localize";
+import { localizeTour, localizeDestino } from "@/lib/i18n/localize";
 import { urlBlog } from "@/lib/blogDestinoMap";
 import { articulosMasLeidos } from "@/lib/blogMasLeidos";
-import { TRASLADOS, tarifaTraslado } from "@/lib/traslados";
+import { getCiudadOrigen } from "@/lib/ciudadesOrigen";
+import { getTraslado, etiquetaTramo } from "@/lib/traslados";
 import { enAuto, enAutobus } from "@/lib/tiemposDeViaje";
-import { HOTEL_PROPIO } from "@/lib/hotelPropio";
-import {
-  MessageCircle, Star, CheckCircle2,
-  Bus, Calendar, BedDouble,
-} from "lucide-react";
+import { HOTEL_PROPIO, horarioRestaurante } from "@/lib/hotelPropio";
+import { ANTICIPO_PCT, DESAYUNOS, DIAS, NOCHES, PUNTO_SALIDA, VIAJE_NOMBRE, VIAJE_RUTA } from "@/lib/viajeCdmx/config";
+import { rangoLargo, rangoLargoEn } from "@/lib/viajeCdmx/precio";
+import { AvatarResena } from "@/components/AvatarResena";
+import { BloqueXantolo } from "@/components/BloqueXantolo";
+import { FaqInicio } from "@/components/FaqInicio";
+import { HeroVideo } from "@/components/HeroVideo";
+import { TrackedLink } from "@/components/TrackedLink";
+import { proximaSalida } from "@/components/viajeCdmx/BannerViaje";
+import { BuscadorInicio, type IdeaBuscable, type TourBuscable } from "@/components/inicio/BuscadorInicio";
+import { Experiencias, type GrupoExperiencias } from "@/components/inicio/Experiencias";
+import { PrecioTraslado } from "@/components/inicio/PrecioTraslado";
+
+/** Los destinos que enlaza el inicio: los mismos ocho de antes (los del mapa). */
+const DESTINOS_INICIO = [
+  "cascada-de-tamul", "puente-de-dios-tamasopo", "cascadas-de-micos", "sotano-de-las-huahuas",
+  "cascada-el-meco", "cascadas-minas-viejas", "las-pozas-jardin-surrealista", "laguna-media-luna",
+];
+
+/** Lo que va después del guion en el nombre completo: los lugares del recorrido. */
+const detalleDe = (nombre: string) => nombre.split(" — ").slice(1).join(", ");
 
 const SITE_URL = SITE;
 
@@ -98,70 +104,69 @@ export async function Pagina({ locale }: { locale: Locale }) {
      a pelearse por la misma consulta. */
   const toursDestacados = toursOrdenados.slice(0, 6);
 
-  /* Las opciones del buscador del hero: las tres familias del catálogo, las
-     etiquetas, y los quince recorridos agrupados por familia. Se arma aquí, en
-     el servidor, para no mandar TOURS_DB entero al cliente solo por los nombres. */
-  const gruposDeBusqueda: GrupoOpciones[] = [
-    {
-      grupo: en ? "By type" : "Por tipo",
-      opciones: [
-        ...TOUR_CATEGORIAS
-          .filter((c) => tours.some((t) => t.categoria === c.id))
-          .map((c) => ({ valor: `cat:${c.id}`, etiqueta: en ? c.labelEn : c.label })),
-        ...ETIQUETAS
-          .filter((e) => tours.some((t) => etiquetasDeTour(t).includes(e.id)))
-          .map((e) => ({ valor: `tag:${e.id}`, etiqueta: en ? e.labelEn : e.label })),
-      ],
-    },
-    ...TOUR_CATEGORIAS.map((c) => ({
-      grupo: en ? c.labelEn : c.label,
-      opciones: toursOrdenados
-        .filter((t) => t.categoria === c.id)
-        /* `salida` viaja con cada recorrido para que el calendario del hero
-           diga la hora de ESE tour al elegir el día. Sin ella escribía la misma
-           para todos, y la Gruta de Xilo sale a las 7 de la NOCHE. */
-        .map((t) => ({ valor: `tour:${t.slug}`, etiqueta: t.nombreCorto, salida: salidaCorta(t, en) })),
-    })).filter((g) => g.opciones.length > 0),
+  /* El catálogo del buscador del hero: lo justo de cada recorrido, armado en el
+     servidor para no mandar TOURS_DB al navegador. */
+  const dinero = (n: number) => `$${n.toLocaleString("es-MX")}`;
+  const toursBuscables: TourBuscable[] = toursOrdenados.map((t) => ({
+    slug: t.slug, nombre: t.nombreCorto, lugares: detalleDe(t.nombre) || t.destinos.join(", "),
+    foto: t.imagen_hero, precio: dinero(t.precio), max: t.groupMax,
+  }));
+  /* Solo ideas que /reservar sabe filtrar (`filtroTours.ts`). */
+  const ideas: IdeaBuscable[] = [
+    ...ETIQUETAS.filter((e) => e.id !== "fotografia" && tours.some((t) => etiquetasDeTour(t).includes(e.id)))
+      .map((e) => ({ valor: `tag:${e.id}`, etiqueta: en ? e.labelEn : e.label })),
+    ...TOUR_CATEGORIAS.filter((c) => c.id === "extremo").map((c) => ({ valor: `cat:${c.id}`, etiqueta: en ? c.labelEn : c.label })),
   ];
 
-  /* El muro de fotos de la prueba social: las primeras de las galerías REALES
-     de los recorridos. Nada de `/imagenes/reviews/`, que son de banco.
+  /* Las 17 experiencias por estilo. Los estilos dicen QUÉ va en cada uno; todo
+     lo demás sale del catálogo. */
+  const porSlug = new Map(tours.map((t) => [t.slug, t]));
+  const nivel = en
+    ? { baja: "Easy", media: "Moderate", alta: "Advanced" }
+    : { baja: "Fácil", media: "Moderado", alta: "Avanzado" };
+  const estilos = ESTILOS_INICIO.map((e, i) => {
+    const suyos = [...e.tours, ...(i === 0 ? TOURS_SIN_ESTILO : [])].flatMap((s) => porSlug.get(s) ?? []);
+    const porPersona = suyos.filter((t) => !t.precioUnidad || t.precioUnidad === "persona").map((t) => t.precio);
+    return { ...e, suyos, desde: Math.min(...(porPersona.length ? porPersona : suyos.map((t) => t.precio))) };
+  });
+  const grupos: GrupoExperiencias[] = estilos.map((e) => ({
+    id: e.id,
+    nombre: e.nombre[locale],
+    linea: e.linea[locale],
+    tours: e.suyos.map((t) => ({
+      slug: t.slug,
+      href: lp(`/tours/${t.slug}`),
+      nombre: t.nombreCorto,
+      detalle: detalleDe(t.nombre),
+      frase: t.tagline,
+      lugares: t.destinos,
+      foto: t.imagen_hero,
+      fotoPos: t.posicionHero,
+      fotoAlt: `${t.nombreCorto}: ${t.destinos[0]}`,
+      datos: `${nivel[t.dificultad]}, ${tourDurTexto(t, " h")}`,
+      salida: textoSalida(t, en).replace(" · ", ", "),
+      precio: dinero(t.precio),
+      unidad: etiquetaUnidad(t, en),
+      filtros: [
+        ...(etiquetasDeTour(t).includes("medio-dia") ? ["medio-dia" as const] : []),
+        ...(t.dificultad === "baja" ? ["facil" as const] : []),
+        ...(textoSalida(t, false).includes("Ciudad Valles") ? ["valles" as const] : []),
+      ],
+    })),
+  }));
 
-     🔴 8 oct 2026, Manolo: la loseta de «Expedición Tamul» salía con el sótano
-     de las Huahuas visto desde el fondo —una foto oscura de un abismo— debajo de
-     una etiqueta que promete una cascada. Para los recorridos de esta lista la
-     loseta usa la PORTADA de su ficha, que es la foto por la que se entra.
-     Es una lista y no la regla general porque las otras siete galerías sí
-     empiezan con una foto que corresponde a su etiqueta. */
-  /* El alt va escrito aquí y no se busca en la galería: `imagen_hero` es solo
-     una ruta, sin texto, y las traducciones de `tours.en.ts` van POR POSICIÓN
-     dentro de `gallery` —meter la portada ahí correría todas las demás. */
-  const PORTADA_EN_EL_MURO: Record<string, { es: string; en: string }> = {
-    "expedicion-tamul": {
-      es: "Cascada de Tamul — la caída al fondo del cañón, sobre el agua turquesa del Tampaón",
-      en: "Tamul Waterfall — the drop at the end of the canyon, above the turquoise Tampaón river",
-    },
-  };
-  const fotosViajeros = toursOrdenados
-    .flatMap((t) => {
-      const portada = PORTADA_EN_EL_MURO[t.slug];
-      if (portada && t.imagen_hero) {
-        /* `posicionHero` viaja con ella: el muro recorta en cuadrado y la
-           portada está encuadrada para un hero panorámico. */
-        return [{
-          src: t.imagen_hero,
-          alt: en ? portada.en : portada.es,
-          tour: t.nombreCorto,
-          slug: t.slug,
-          pos: t.posicionHero,
-        }];
-      }
-      return t.gallery?.[0]
-        ? [{ src: t.gallery[0].src, alt: t.gallery[0].alt, tour: t.nombreCorto, slug: t.slug }]
-        : [];
-    })
-    .slice(0, 9);
-  const desdePersona = rangoPorPersona().min;
+  /* La próxima salida del viaje desde CDMX. Si la base tarda o falla, la
+     tarjeta sale sin fecha: mejor sin dato que con uno viejo. */
+  const p = await proximaSalida();
+  const proxima = p === "sin-datos" ? null : p;
+  const paquetes = getLocalizedPaquetes(locale);
+  const paqueteMin = paquetes.reduce((a, b) => (precioVisible(b) < precioVisible(a) ? b : a));
+
+  /* Erick sigue como guía (Manolo, 23 dic 2026: «él también opera»): lo que
+     dejó el 14 dic fue su puesto en el panel y los correos. */
+  const destinosInicio = DESTINOS_INICIO.flatMap((s) => DESTINOS_DB.find((d) => d.slug === s) ?? []).map((d) => localizeDestino(d, locale));
+  const guias = EQUIPO_INICIO.flatMap((g) => (g.foto ? [{ ...g, foto: g.foto }] : []));
+  const citas = ["jetsay martinez", "Javier Fernández", "Giovana Jimenez"].flatMap((a) => RESENAS_REALES.find((r) => r.autor === a) ?? []);
   const nConTraslado = TOURS_DB.filter((t) => partesRecogida(t, false).incluyeTraslado).length;
   const nConDesayuno = TOURS_DB.filter(incluyeDesayuno).length;
   // Recorridos con política de cancelación propia (hoy el Edén: la Fundación
@@ -170,25 +175,6 @@ export async function Pagina({ locale }: { locale: Locale }) {
   const sinReembolso = tours.filter((t) => t.cancelacion).map((t) => t.nombreCorto);
   const salvoEs = sinReembolso.length ? ` (salvo ${sinReembolso.join(", ")})` : "";
   const salvoEn = sinReembolso.length ? ` (except ${sinReembolso.join(", ")})` : "";
-
-  /* 🔴 Aquí vivían seis píldoras de categoría —Cascadas, Aventura, Cultura,
-     Ecoturismo, Fotografía, Bienestar— que apuntaban a
-     `/experiencias?tipo=cascadas`. Comprobado el 7 oct 2026: `/experiencias` NO
-     lee ningún `searchParams`, así que las seis llevaban al mismo listado sin
-     filtrar. Eran adorno, y su taxonomía no existe en el catálogo. Su trabajo
-     lo hace ahora el filtro de verdad de `ToursGridFiltrable` (las tres
-     familias de `TOUR_CATEGORIAS` más las etiquetas de `etiquetasTour.ts`). */
-
-  const REGION_STATS = [
-    { num: "105m",                   label: en ? "The tallest waterfall" : "La cascada más alta" },
-    /* 🔴 Decía «333 m · Sótano más profundo». Esos 333 m son del Sótano de las
-       Golondrinas, no del de las Huahuas (son sitios distintos;
-       ver la nota de `temporada.ts`). El nuestro es el Sótano de las Huahuas y
-       mide 478 m — la misma cifra que ya corrigieron las fichas el 28 sep. */
-    { num: "478m",                   label: en ? "Our sinkhole, Las Huahuas" : "Sótano de las Huahuas" },
-    { num: `+${DESTINOS_DB.length}`, label: en ? "Unique destinations"   : "Destinos únicos" },
-    { num: en ? "Year-round" : "Todo el año", label: en ? "Open season"  : "Temporada abierta" },
-  ];
 
   const websiteSchema = {
     "@context": "https://schema.org", "@type": "WebSite",
@@ -283,17 +269,6 @@ export async function Pagina({ locale }: { locale: Locale }) {
     })),
   };
 
-  // 🔴 La cifra citable del bloque en inglés («contra Costa Rica se gana con el
-  // precio real») estaba escrita A MANO: decía «$16,500 MXN for two people» y
-  // ningún paquete costaba eso. Ahora sale de PAQUETES_DB.
-  // Va con `p.precio` a propósito: la frase dice «for two people», o sea el
-  // total de la pareja, no `precioVisible`.
-  // 28 sep 2026: buscaba "tu-huasteca", que ya no existe, y salía bien de
-  // casualidad por el `?? PAQUETES_DB[0]`. Ahora se nombra el paquete: Inmersión
-  // Huasteca (3 días / 2 noches, el de entrada). Días, noches y precio salen de
-  // su ficha, así que la frase no se desfasa si cambian.
-  const paqueteIngles = getPaquete("inmersion-huasteca") ?? PAQUETES_DB[0];
-
   /* 🔴 Aquí vivían TRES RESEÑAS INVENTADAS («Carlos M.» de Monterrey, «Ana
      González» de CDMX, «Sofía R.» de Guadalajara), con caras de banco de
      imágenes, debajo de un H2 que decía «161 Reseñas · 4.7 estrellas»: la cifra
@@ -301,42 +276,39 @@ export async function Pagina({ locale }: { locale: Locale }) {
      pinta ahora sale de `lib/resenasReales.ts`, que nace VACÍO: hasta que
      Manolo copie las de su perfil, el inicio no muestra ninguna cita. */
   /* ══════════════════════════════════════════════════════════════════════
-     🔴 REDISEÑO DEL INICIO (29 oct 2026). Qué cambió y por qué, en corto:
-      · Una sola forma de arrancar sección: titular grande a la IZQUIERDA con
-        una palabra en cursiva dorada, y un párrafo corto debajo. Fuera las
-        cejas en mayúsculas (había 70 rótulos así en la portada), la rayita
-        animada bajo cada titular y el brillo dorado que se movía en todos.
-      · Un solo tema después del hero: todo claro (crema y blanco), y el único
-        bloque oscuro es el cierre. Antes la página saltaba de claro a oscuro
-        seis veces y se sentía como seis sitios pegados.
-      · El hero va alineado a la izquierda y sin la palabra que se escribía
-        sola: el H1 dice siempre «La Huasteca Potosina», que es la consulta por
-        la que compite esta página (ver generateMetadata). La línea de
-        confianza se quedó con lo que más pesa: la calificación real y la
-        cancelación.
-      · Fuera lo que repetía: «Reserva directo» (sus cinco puntos ya estaban en
-        «Por qué con nosotros»), la calificación de Google en cuatro sitios
-        (ahora en dos), las píldoras del recomendador y las hojas flotantes.
-      · Esquinas: superficies y fotos en `rounded-2xl`, botones y píldoras
-        redondos del todo. Antes convivían cuadrado, `rounded`, `rounded-xl`
-        y `rounded-2xl` en la misma pantalla.
-     El respaldo de la versión anterior es el commit 96ca2c3 (`git show
-     96ca2c3:src/app/page.tsx`) y los componentes del mismo commit.
+     🔴 REDISEÑO DEL INICIO (23 dic 2026, brief de Manolo). El orden: qué puedes
+     hacer → desde dónde vienes y cuánto cuesta llegar → los 17 recorridos →
+     por qué con nosotros → viajes completos → reseñas → cuándo y dudas →
+     planear → cierre.
+     Salieron del inicio y siguen vivos en su página: el mapa de la región
+     (/sobre-la-huasteca-potosina) y el clima (/info-practica).
+     🔴 SEO: el párrafo que explica qué es y dónde queda la Huasteca Potosina,
+     los enlaces a los destinos y los artículos del blog SE QUEDAN (sección
+     «Planea»). El inicio compite por «huasteca potosina» a secas y ese texto
+     es el único que responde esa búsqueda. No quitarlos por limpieza.
+     La versión anterior: `git show cc07f9a:src/app/PaginaInicio.tsx`.
      ══════════════════════════════════════════════════════════════════════ */
-
-  /* Las clases que comparten los titulares de sección, para que no se vuelvan
-     a separar en seis variantes. */
-  const H2 = "font-cormorant font-light leading-[1.08] text-verde-profundo";
-  const H2_SIZE = { fontSize: "clamp(36px,4.6vw,58px)" };
-  const LEAD = "mt-4 max-w-[60ch] font-dm text-[15px] leading-relaxed text-negro/60 sm:text-base";
-  /* El botón principal: dorado = «reservar» en todo el sitio. */
-  const BOTON_DORADO =
-    "inline-flex min-h-[52px] items-center justify-center gap-2 rounded-xl bg-dorado px-8 font-dm text-[15px] font-medium text-negro " +
-    "transition-[background-color,transform] duration-200 ease-out hover:bg-lima active:scale-[0.98]";
-  const ENLACE = "font-dm text-sm text-verde-selva underline decoration-verde-selva/30 underline-offset-4 transition-colors hover:text-terracota";
+  const tx = (es: string, ingles: string) => (en ? ingles : es);
+  const CAJA = "mx-auto max-w-6xl";
+  const H2 = "max-w-[22ch] font-cormorant font-light lining-nums leading-[1.05] [text-wrap:balance]";
+  const H2_SIZE = { fontSize: "clamp(38px,4.8vw,64px)" };
+  const LEAD = "mt-4 max-w-[56ch] font-dm text-base leading-relaxed text-negro/75 sm:text-lg [text-wrap:pretty]";
+  const FOCO = "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-verde-selva";
+  const FOCO_OSCURO = "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-lima";
+  const BOTON = `inline-flex min-h-[52px] items-center justify-center gap-2.5 rounded-xl px-7 font-dm text-base font-medium transition-colors`;
+  const ENLACE = `font-dm text-base text-verde-selva underline decoration-verde-selva/30 underline-offset-4 transition-colors hover:decoration-verde-selva ${FOCO}`;
+  const rutaTraslado = lp(en ? "/group-transport-and-meals" : "/transporte-y-alimentos-para-grupos");
+  const rutaViaje = en ? "/en/huasteca-potosina-from-mexico-city" : VIAJE_RUTA;
+  const waGeneral = waLink(tx(WA_MESSAGES.general, "Hi! I'd like to plan a trip to the Huasteca Potosina."));
+  const waViaje = waLink(tx(
+    "Hola, quiero cotizar mi viaje completo a la Huasteca (traslado, hotel y tours).\n\n· Vengo de:\n· Fechas:\n· Personas:",
+    "Hi! I'd like a quote for a complete Huasteca trip (transfer, hotel and tours).\n\n· Coming from:\n· Dates:\n· People:",
+  ));
+  const origenes = ["tampico", "san-luis-potosi", "cdmx"].flatMap((s) => getTraslado(s) ?? []);
+  const temporadas = proximasTemporadas(5);
 
   return (
-    <main id="main-content" className="min-h-screen bg-crema">
+    <main id="main-content" className="relative min-h-screen overflow-x-clip bg-crema">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteSchema) }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(agencySchema) }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(destacadosItemListSchema) }} />
@@ -344,559 +316,524 @@ export async function Pagina({ locale }: { locale: Locale }) {
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(paquetesItemListSchema) }} />
       )}
 
-      {/* ── HERO ── */}
+      {/* ── 1 · PORTADA ── `data-hero-inicio` lo lee BarraInferiorMovil. El
+          recorte del video vive en su propia caja, no en la sección: el panel
+          del buscador cuelga hacia afuera y con `overflow` se cortaría. */}
       <section
-        aria-label={en ? "Welcome to the Huasteca Potosina" : "Bienvenida a la Huasteca Potosina"}
-        /* Marcador para `BarraInferiorMovil`: en el celular la barra de abajo
-           sale solo cuando este hero ya pasó, para no tapar su «Reservar tour». */
+        aria-label={tx("Bienvenida a la Huasteca Potosina", "Welcome to the Huasteca Potosina")}
         data-hero-inicio=""
-        /* 🔴 `svh`, no `vh`: en el teléfono `vh` cuenta la barra de direcciones
-           que luego se esconde.
-           🔴 19 nov 2026 (Manolo: «que el navbar no tape parte de las fotos o los
-           videos»): el menú es `fixed` y se pintaba ENCIMA del video, que perdía
-           109 px arriba en el celular y 94 en la computadora. Ahora el hero
-           arranca justo debajo del menú (`hero-bajo-menu`, globals.css) y mide
-           la pantalla MENOS el menú entero (`--menu-alto`): termina en el borde
-           de la primera pantalla, como antes. El relleno de arriba ya no tiene
-           que librar el menú: es el mismo de abajo.
-           El contenido se ancla ABAJO (`justify-end`): el buscador queda pegado al
-           borde inferior de la primera pantalla, que es donde el pulgar llega, y
-           si el contenido fuera más alto que la pantalla la sección crece, no se
-           reparte el sobrante por arriba. */
-        className="hero-bajo-menu relative flex min-h-[calc(100svh_-_var(--menu-alto))] flex-col justify-end overflow-hidden bg-negro px-6 pb-14 pt-14 supports-[overflow:clip]:overflow-clip sm:pb-20 sm:pt-20"
+        className="hero-bajo-menu relative z-20 flex min-h-[calc(100svh_-_var(--menu-alto))] flex-col justify-end bg-negro px-6 pb-8 pt-24 md:min-h-[min(calc(100svh_-_var(--menu-alto)),860px)] md:pb-14"
       >
-        {/* La caja del video mide la primera pantalla menos el menú
-            (19 nov 2026): el corte 9:16 del celular cabe entre el menú y el
-            borde de la pantalla, sin nada tapado.
-            🔴 `min-h-full` (19 nov 2026): nunca más bajita que el hero. Si el
-            contenido lo estira más que eso (iPhone SE, Safari con sus barras,
-            laptop de 768 con las del navegador), la caja crece con él; con
-            solo el `calc`, al bajar asomaba debajo del buscador el borde del
-            video y una franja negra. Con la caja del alto del hero el `sticky`
-            ya no tiene a dónde moverse: el video sube con la página.
-            `overflow-clip` y no `hidden` en el hero: `hidden` crea un
-            contenedor de scroll y apaga el `sticky`. */}
-        <div className="absolute inset-0" aria-hidden="true">
-          <div className="sticky top-0 h-[calc(100svh_-_var(--menu-alto))] min-h-full w-full overflow-hidden">
-            <HeroVideo alt={en ? "Tamul Waterfall in the Huasteca Potosina" : "Cascada de Tamul en la Huasteca Potosina"} />
-          </div>
+        <div className="absolute inset-0 overflow-hidden" aria-hidden="true">
+          <HeroVideo alt={tx("Cascada de Tamul en la Huasteca Potosina", "Tamul Waterfall in the Huasteca Potosina")} />
+          <div className="absolute inset-0 bg-gradient-to-b from-negro/30 via-negro/40 to-negro/90" />
         </div>
-        {/* Más oscuro abajo que arriba: el texto y el buscador viven en la
-            mitad inferior y la cascada respira en la superior. */}
-        <div className="absolute inset-0 bg-gradient-to-b from-negro/45 via-negro/35 to-negro/90" />
 
-        <div className="relative z-10 mx-auto w-full max-w-6xl">
-          {/* El h1 se lee «La Huasteca Potosina» (la región, ver generateMetadata).
-              Antes la segunda palabra se escribía sola y rotaba entre cinco; ahora
-              es fija: lo que Google y quien lee ven es lo mismo. El tamaño vive en
-              TAMANO_H1_HERO. */}
-          <h1
-            className="max-w-4xl font-cormorant font-light leading-[0.95] tracking-tight text-white drop-shadow-2xl"
-            style={{ fontSize: TAMANO_H1_HERO }}
-          >
-            {en ? "The Huasteca" : "La Huasteca"}
-            <br />
-            {/* `pb-[0.08em]`: la cursiva lleva una «P» alta y ninguna letra con cola,
-                pero el `leading` de 0.95 recorta la cursiva por abajo en Safari. */}
-            <em className="inline-block pb-[0.08em] text-dorado">Potosina</em>
+        <div className={`relative w-full ${CAJA}`}>
+          {/* 🔴 El H1 es el de siempre, «La Huasteca Potosina» (Manolo, 23 dic 2026:
+              «el SEO no lo muevas»). La frase del rediseño va debajo, fuera de él. */}
+          <h1 className="font-cormorant font-light leading-[0.95] tracking-[-0.02em] text-white" style={{ fontSize: "clamp(3.1rem,8vw,7rem)" }}>
+            {tx("La Huasteca Potosina", "The Huasteca Potosina")}
           </h1>
-
-          {/* UNA línea de posicionamiento: lo único que los seis competidores
-              no pueden pegar en su sitio. «y también salimos desde Ciudad
-              Valles» lo pidió Manolo el 8 oct: la mitad de los recorridos
-              recoge en Valles. */}
-          <p
-            className="mt-5 max-w-xl font-dm leading-snug text-crema/85 drop-shadow"
-            style={{ fontSize: "clamp(15px,1.8vw,18px)" }}
-          >
-            {/* 27 nov 2026 (Manolo): las dos ciudades de salida van primero. */}
-            {en
-              ? "Tours departing from Ciudad Valles and Xilitla. A local operator: the hotel, the restaurant and the guides are ours."
-              : "Tours con salida desde Ciudad Valles y Xilitla. Somos operadora local: el hotel, el restaurante y los guías son nuestros."}
+          <p className="mt-2 font-cormorant font-light leading-[1.05] text-crema" style={{ fontSize: "clamp(1.75rem,3.4vw,3rem)" }}>
+            {tx("Toda, con gente de aquí", "All of it, with people from here")}
+          </p>
+          <p className="mt-5 max-w-[58ch] font-dm text-base leading-relaxed text-crema/90 sm:text-lg">
+            {tx(
+              "Tours con salida desde Ciudad Valles y Xilitla. Del aeropuerto a la cascada nos encargamos de todo: traslado, hotel, cocina y guías.",
+              "Tours departing from Ciudad Valles and Xilitla. From the airport to the waterfall we handle it all: transfer, hotel, food and guides.",
+            )}
           </p>
 
-          {/* ── EL BUSCADOR ──
-              El visitante declara su intención en los primeros segundos. No
-              consulta disponibilidad (ver BuscadorHero.tsx). */}
-          <div className="mt-8 sm:mt-10">
-            <BuscadorHero
-              grupos={gruposDeBusqueda}
-              minPersonas={GRUPO_MIN}
-              maxPersonas={GRUPO_MAX}
-            />
+          <div className="mt-8">
+            <BuscadorInicio tours={toursBuscables} ideas={ideas} grupoMax={GRUPO_MAX} en={en} />
           </div>
 
-          {/* ── La línea de confianza, con lo que más pesa ──
-              La calificación real de Google y la cancelación con su excepción.
-              «Guías NOM-09» y «precio final» viven dos pantallas abajo, en
-              «Por qué con nosotros», que es donde se argumentan. */}
-          <p className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-1.5 font-dm text-[12px] text-crema/75 drop-shadow sm:text-[13px]">
-            <a
-              href={GOOGLE_PERFIL_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 transition-colors hover:text-crema"
+          <div className="mt-4 flex flex-col gap-x-6 gap-y-2 sm:flex-row sm:items-center">
+            <TrackedLink
+              href={lp("/reservar/calendario")}
+              event="CALENDARIO_SALIDAS_CLICK"
+              data={{ origen: "hero_inicio" }}
+              className={`inline-flex min-h-[52px] items-center justify-center gap-2.5 rounded-xl border border-crema/50 bg-negro/40 px-6 font-dm text-base font-medium text-crema backdrop-blur-sm transition-colors hover:border-crema hover:bg-negro/60 ${FOCO_OSCURO}`}
             >
-              <Star className="h-3.5 w-3.5 fill-dorado text-dorado" aria-hidden="true" />
-              <span className="font-medium text-crema">{GOOGLE_RATING}</span>
-              {en ? `${GOOGLE_RESENAS} Google reviews` : `${GOOGLE_RESENAS} reseñas en Google`}
+              <CalendarDays className="h-5 w-5 text-lima" aria-hidden="true" />
+              {tx("Únete a una salida con grupo", "Join a group already going")}
+            </TrackedLink>
+            <a href={waGeneral} target="_blank" rel="noopener noreferrer"
+              className={`inline-flex min-h-[44px] items-center justify-center gap-2 font-dm text-base text-crema underline decoration-crema/40 underline-offset-4 transition-colors hover:decoration-crema ${FOCO_OSCURO}`}>
+              <MessageCircle className="h-5 w-5" aria-hidden="true" />
+              {tx("Planear por WhatsApp", "Plan on WhatsApp")}
             </a>
-            <span>{en ? `Free cancellation up to 48 h${salvoEn}` : `Cancelas gratis 48 h antes${salvoEs}`}</span>
+          </div>
+        </div>
+      </section>
+
+      {/* Las cuatro pruebas de confianza, con las excepciones dichas. */}
+      <section aria-label={tx("Por qué reservar con nosotros", "Why book with us")} className="bg-verde-profundo px-6">
+        <ul className={`grid grid-cols-1 gap-x-8 py-3 font-dm text-[15px] leading-snug text-crema/85 sm:grid-cols-2 lg:grid-cols-4 lg:py-6 ${CAJA}`}>
+          <li className="flex items-center gap-2.5 py-2">
+            <Star className="h-5 w-5 shrink-0 fill-dorado text-dorado" aria-hidden="true" />
+            <a href={GOOGLE_PERFIL_URL} target="_blank" rel="noopener noreferrer" className={`hover:text-crema hover:underline ${FOCO_OSCURO}`}>
+              {tx(`${GOOGLE_RATING} en Google, ${GOOGLE_RESENAS} reseñas`, `${GOOGLE_RATING} on Google, ${GOOGLE_RESENAS} reviews`)}
+            </a>
+          </li>
+          <li className="flex items-center gap-2.5 py-2"><BadgeCheck className="h-5 w-5 shrink-0 text-lima" aria-hidden="true" />{tx("Guías certificados NOM-09", "NOM-09 certified guides")}</li>
+          <li className="flex items-center gap-2.5 py-2"><CreditCard className="h-5 w-5 shrink-0 text-lima" aria-hidden="true" />{tx("Aparta tu tour con el 30 % y paga en línea", "Hold your tour with 30%, pay online")}</li>
+          <li className="flex items-center gap-2.5 py-2"><CalendarCheck className="h-5 w-5 shrink-0 text-lima" aria-hidden="true" />{tx(`Cancela gratis 48 h antes${salvoEs}`, `Free cancellation up to 48 h${salvoEn}`)}</li>
+        </ul>
+      </section>
+
+      {/* ── 2 · ELIGE TU HUASTECA ── */}
+      <section id="estilos" className="px-6 py-20 sm:py-28">
+        <div className={CAJA}>
+          <div className="md:flex md:items-end md:justify-between md:gap-12">
+            <div>
+              <h2 className={`${H2} text-verde-profundo`} style={H2_SIZE}>{tx("Elige tu Huasteca", "Choose your Huasteca")}</h2>
+              <p className={LEAD}>
+                {tx(
+                  `${TOURS_DB.length} experiencias en cuatro estilos, de medio día o día completo. En ${nConTraslado} de ellas pasamos por ti a tu hospedaje.`,
+                  `${TOURS_DB.length} experiences in four styles, half or full day. On ${nConTraslado} of them we pick you up at your lodging.`,
+                )}
+              </p>
+            </div>
+            {!en && <Link href="/recomendar" className={`mt-4 inline-block shrink-0 md:mt-0 ${ENLACE}`}>¿No sabes cuál? Descubre tu tour ideal</Link>}
+          </div>
+
+          <ul className="mt-10 grid gap-4 sm:grid-cols-2 lg:h-[660px] lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)_minmax(0,1fr)] lg:grid-rows-2">
+            {[
+              ...estilos.map((e) => ({
+                href: `#${e.id}`, nombre: e.nombre[locale], linea: e.linea[locale], foto: e.foto, pos: e.fotoPos, alt: e.fotoAlt[locale],
+                precio: tx(`${e.suyos.length} experiencias, desde ${dinero(e.desde)}`, `${e.suyos.length} experiences, from ${dinero(e.desde)} MXN`),
+              })),
+              {
+                href: "#viajes", nombre: tx("Viajes completos", "Complete trips"),
+                linea: tx("Hotel, desayunos y tours, de 3 a 5 días.", "Hotel, breakfasts and tours, 3 to 5 days."),
+                foto: "/imagenes/hotel-paraiso-encantado/hero.jpg", pos: "50% 50%",
+                alt: tx("El patio y la alberca del Hotel Paraíso Encantado, en Xilitla", "The courtyard and pool at Hotel Paraíso Encantado in Xilitla"),
+                precio: tx(`Desde ${dinero(precioVisible(paqueteMin))} ${paqueteMin.precioLabel}`, `From ${dinero(precioVisible(paqueteMin))} MXN ${paqueteMin.precioLabel}`),
+              },
+            ].map((e, i) => (
+              <li key={e.href} className={i === 0 ? "sm:col-span-2 lg:col-span-1 lg:row-span-2" : ""}>
+                <a href={e.href} className={`group relative flex h-full min-h-[260px] flex-col justify-end overflow-hidden rounded-2xl bg-verde-profundo p-6 text-crema ${i === 0 ? "sm:min-h-[340px]" : ""} ${FOCO}`}>
+                  <Image src={e.foto} alt={e.alt} fill loading="lazy" sizes={i === 0 ? "(min-width:1024px) 460px, 100vw" : "(min-width:1024px) 340px, (min-width:640px) 50vw, 100vw"}
+                    style={{ objectPosition: e.pos }} className="object-cover transition-transform duration-500 ease-smooth-out group-hover:scale-[1.03] motion-reduce:transition-none" />
+                  <span aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-negro/95 via-negro/50 to-transparent" />
+                  <h3 className={`relative font-cormorant font-normal leading-none text-white ${i === 0 ? "text-[44px]" : "text-[32px]"}`}>{e.nombre}</h3>
+                  <p className="relative mt-2 max-w-[36ch] font-dm text-[15px] leading-snug text-crema">{e.linea}</p>
+                  <p className="relative mt-3 font-dm text-[15px] font-medium text-white">{e.precio}</p>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+
+      {/* ── 3 · ¿DESDE DÓNDE VIENES? ── Las tarifas salen de `traslados.ts`, la
+          misma fuente de /transporte-y-alimentos-para-grupos. */}
+      <section id="transporte" className="scroll-mt-20 bg-arena/40 px-6 py-20 sm:py-28">
+        <div className={CAJA}>
+          <h2 className={`${H2} text-verde-profundo`} style={H2_SIZE}>{tx("¿Desde dónde vienes?", "Where are you coming from?")}</h2>
+          <p className={LEAD}>
+            {tx(
+              "Transporte privado de ida y vuelta a Xilitla, en tu domicilio o en el aeropuerto por la misma tarifa. El precio es por vehículo, no por persona: toca el tuyo y lo pides por WhatsApp.",
+              "Private round-trip transport to Xilitla, from your door or the airport at the same rate. Prices are per vehicle, not per person: tap yours to request it on WhatsApp.",
+            )}
+          </p>
+          <ul className="mt-10">
+            {origenes.map((o) => {
+              const ciudad = o.slug === "cdmx" ? tx("Ciudad de México", "Mexico City") : o.ciudad;
+              return (
+                <li key={o.slug} className="grid gap-4 border-t border-negro/15 py-6 md:grid-cols-[minmax(0,1fr)_minmax(0,1.7fr)] md:items-center md:gap-10">
+                  <div>
+                    <h3 className="font-cormorant text-[34px] font-normal leading-none text-verde-profundo">
+                      {!en && getCiudadOrigen(o.slug)
+                        ? <Link href={`/desde/${o.slug}`} className={`decoration-1 underline-offset-4 hover:underline ${FOCO}`}>{ciudad}</Link>
+                        : ciudad}
+                    </h3>
+                    <p className="mt-1.5 font-dm text-base text-negro/75">
+                      {tx(`A unas ${enAuto(o.slug)} de Xilitla`, `About ${enAuto(o.slug, "xilitla", true)} from Xilitla`)}
+                    </p>
+                  </div>
+                  <div className="grid grid-cols-3 gap-2 sm:gap-3">
+                    {o.tarifas.map((f) => {
+                      const tramo = etiquetaTramo(f, locale);
+                      return (
+                        <PrecioTraslado key={f.desde} ciudad={o.slug} tramo={tramo} etiqueta={tramo} precio={dinero(f.precio)}
+                          aria={tx(`${ciudad}, ${tramo}: ${dinero(f.precio)} MXN por vehículo. Pedir por WhatsApp`, `${ciudad}, ${tramo}: ${dinero(f.precio)} MXN per vehicle. Request on WhatsApp`)}
+                          href={waLink(tx(
+                            `Hola, quiero el transporte privado de ${ciudad} a Xilitla, ida y vuelta, para ${tramo} (${dinero(f.precio)} MXN por vehículo). ¿Qué fechas tienen?`,
+                            `Hi! I'd like the private round-trip transfer from ${ciudad} to Xilitla for ${tramo} (${dinero(f.precio)} MXN per vehicle). Which dates do you have?`,
+                          ))} />
+                      );
+                    })}
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+          <p className="border-t border-negro/15 pt-6 font-dm text-base text-negro/75">
+            {tx("Precios en MXN. ¿Son más de 12 o vienes de otra ciudad? ", "Prices in MXN. More than 12 of you, or coming from another city? ")}
+            <Link href={rutaTraslado} className={ENLACE}>{tx("Lo cotizamos: transporte y alimentos para grupos", "We'll quote it: group transport and meals")}</Link>
           </p>
         </div>
       </section>
 
-      {/* ── EL VIAJE CDMX–XILITLA ── Justo debajo del hero (Manolo, 15 oct 2026).
-          Solo en español: el viaje solo se vende así. */}
-      {!en && <BannerViaje origen="inicio" />}
-      {/* Y debajo, el paquete de Xantolo con su patrón de temporada; se va solo cuando deja de venderse. */}
-      {!en && <BloqueXantolo origen="inicio" />}
+      {/* ── 4 · TODAS LAS EXPERIENCIAS ── */}
+      <section id="experiencias" className="scroll-mt-20 px-6 py-20 sm:py-28">
+        <div className={CAJA}>
+          <h2 className={`${H2} text-verde-profundo`} style={H2_SIZE}>
+            {tx("Todos los tours de la Huasteca Potosina", "Every Huasteca Potosina tour")}
+          </h2>
+          <Experiencias grupos={grupos} en={en} hrefGrupos={lp("/grupos")} />
+          <p className="mt-14 flex flex-wrap gap-x-8 gap-y-3 border-t border-negro/15 pt-6">
+            <Link href={lp("/tours")} className={ENLACE}>{tx("Ver el catálogo con itinerarios", "See the catalog with itineraries")}</Link>
+            <Link href={lp("/comparar")} className={ENLACE}>{tx("Comparar tours lado a lado", "Compare tours side by side")}</Link>
+            <Link href={lp("/precios")} className={ENLACE}>{tx("Lista de precios de tours y paquetes", "Price list for tours and packages")}</Link>
+          </p>
+        </div>
+      </section>
 
-      {/* ── PANTALLA 2 · EL PRODUCTO ──────────────────────────────────────
-          Pegado al hero: el primer recorrido con precio estaba en la posición
-          8, a cuatro pantallas de scroll, y salían 3 de los 15. */}
-      <section aria-label={en ? "Discover the region's tours" : "Descubre los destinos de la región"} className="mx-auto max-w-7xl px-6 py-20 sm:py-24">
-        <div className="reveal-up mb-10 flex flex-col gap-8 lg:flex-row lg:items-end lg:justify-between">
-          <div className="max-w-2xl">
-            <h2 className={H2} style={H2_SIZE}>
-              {en ? <>Our <em className="text-dorado">tours</em></> : <>Nuestros <em className="text-dorado">tours</em></>}
-            </h2>
-            <p className={LEAD}>
-              {/* El número sale de TOURS_DB (el mismo Math.min que usa la meta
-                  description), no escrito a mano. Los dos conteos salen del
-                  catálogo (`catalogoResumen.ts`). */}
-              {en
-                ? `${TOURS_DB.length} guided tours from $${desdePersona.toLocaleString("es-MX")} MXN per person: ${nConTraslado} pick you up at your lodging and ${nConDesayuno} include breakfast.`
-                : `${TOURS_DB.length} recorridos guiados desde $${desdePersona.toLocaleString("es-MX")} MXN por persona: ${nConTraslado} pasan por ti a tu hospedaje y ${nConDesayuno} incluyen desayuno.`}
+      {/* ── 5 · NOSOTROS NOS ENCARGAMOS ── */}
+      <section className="bg-verde-profundo px-6 py-20 text-crema sm:py-28">
+        <div className={`grid gap-12 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-20 ${CAJA}`}>
+          <div className="lg:sticky lg:top-32 lg:self-start">
+            <h2 className={H2} style={H2_SIZE}>{tx("Nosotros nos encargamos de todo", "We take care of everything")}</h2>
+            <p className="mt-4 max-w-[44ch] font-dm text-base leading-relaxed text-crema/80 sm:text-lg">
+              {tx("Somos operadora, hotel y restaurante. Desde que llegas hasta que te vas tienes un solo responsable.",
+                "We are the operator, the hotel and the restaurant. From arrival to departure, one team answers for your trip.")}
             </p>
+            <a href={waViaje} target="_blank" rel="noopener noreferrer" className={`mt-8 border border-crema/40 text-crema hover:border-crema hover:bg-crema/10 ${BOTON} ${FOCO_OSCURO}`}>
+              <MessageCircle className="h-5 w-5" aria-hidden="true" />{tx("Cotizar mi viaje completo", "Quote my complete trip")}
+            </a>
           </div>
+          <ol>
+            {[
+              {
+                v: tx("Llegas", "Arrive"), foto: null,
+                t: tx("Te recogemos en tu ciudad o en el aeropuerto. Los tours salen de Xilitla y de Ciudad Valles.", "We pick you up in your city or at the airport. Tours leave from Xilitla and Ciudad Valles."),
+              },
+              {
+                v: tx("Duermes", "Sleep"), foto: "/imagenes/hotel-paraiso-encantado/terraza.jpg",
+                alt: tx("Terraza del Hotel Paraíso Encantado con vista a la sierra de Xilitla", "Terrace at Hotel Paraíso Encantado overlooking the Xilitla mountains"),
+                t: tx(`${HOTEL_PROPIO.nombre}, a ${HOTEL_PROPIO.metrosALasPozas} m del jardín de Las Pozas: ${HOTEL_PROPIO.minutosCaminando} minutos a pie.`, `${HOTEL_PROPIO.nombre}, ${HOTEL_PROPIO.metrosALasPozas} m from Las Pozas garden: a ${HOTEL_PROPIO.minutosCaminando}-minute walk.`),
+              },
+              {
+                v: tx("Comes", "Eat"), foto: "/imagenes/papan-huasteco/chilaquiles-con-arrachera.jpg",
+                alt: tx("Chilaquiles con arrachera y aguacate en El Papán Huasteco", "Chilaquiles with skirt steak and avocado at El Papán Huasteco"),
+                t: tx(`${HOTEL_PROPIO.restaurante}, nuestro restaurante de cocina huasteca, dentro del hotel, con tortillas hechas a mano en comal de barro. Además, ${nConDesayuno} tours incluyen desayuno.`, `${HOTEL_PROPIO.restaurante}, our Huastecan restaurant inside the hotel, with tortillas pressed by hand on a clay comal. ${nConDesayuno} tours also include breakfast.`),
+              },
+              {
+                v: tx("Exploras", "Explore"), foto: "/imagenes/puente-de-dios-tamasopo/gallery-15.jpg",
+                alt: tx("Viajero con chaleco saltando a la poza turquesa de Puente de Dios, Tamasopo", "Traveler in a life vest jumping into the turquoise pool at Puente de Dios, Tamasopo"),
+                t: tx(`Con guía certificado, en grupos de máximo ${GRUPO_MAX} personas o en privado. Las fotos y el video del día van incluidos. Si el río crece, se reagenda sin costo o te devolvemos el dinero.`, `With a certified guide, in groups of ${GRUPO_MAX} at most or in private. Photos and video of the day are included. If the river rises, we reschedule at no cost or refund you.`),
+              },
+            ].map((paso) => (
+              <li key={paso.v} className="grid items-center gap-5 border-t border-crema/20 py-7 sm:grid-cols-[minmax(0,1fr)_220px] sm:gap-10">
+                <div>
+                  <h3 className="font-cormorant text-[44px] font-light leading-none text-crema">{paso.v}</h3>
+                  <p className="mt-3 max-w-[42ch] font-dm text-base leading-relaxed text-crema/80">{paso.t}</p>
+                </div>
+                {paso.foto ? (
+                  <div className="relative aspect-[16/9] overflow-hidden rounded-2xl sm:aspect-[4/3]">
+                    <Image src={paso.foto} alt={paso.alt ?? ""} fill loading="lazy" sizes="(min-width:640px) 220px, 100vw" className="object-cover" />
+                  </div>
+                ) : (
+                  <dl className="font-dm text-base text-crema/85">
+                    {origenes.map((o) => (
+                      <div key={o.slug} className="flex justify-between gap-4 py-1.5"><dt>{o.ciudad}</dt><dd className="tabular-nums text-crema">{enAuto(o.slug, "xilitla", en)}</dd></div>
+                    ))}
+                  </dl>
+                )}
+              </li>
+            ))}
+          </ol>
+        </div>
+      </section>
 
-          {/* Los guías reales, al frente de la sección (Manolo, 29 sep 2026):
-              caras y nombres antes que las tarjetas. */}
-          <div className="flex items-center gap-3.5 lg:pb-1">
-            <div className="flex flex-shrink-0 -space-x-3">
-              {GUIAS.map((g) => (
-                <Image
-                  key={g.nombre}
-                  src={g.fotoCara}
-                  // Con nombre (13 nov 2026, auditoría de textos alternativos).
-                  alt={locale === "en" ? `${g.nombre}, Huasteca Potosina Tours guide` : `${g.nombre}, guía de Huasteca Potosina Tours`}
-                  width={96}
-                  height={96}
-                  className="h-12 w-12 rounded-full object-cover ring-2 ring-crema"
-                />
+      {/* Solo en inglés, como antes: qué incluye y qué no. Sin prometer seguro
+          (brief del 23 dic 2026) y sin repetir las tarifas de traslado de arriba. */}
+      {en && (
+        <section className="bg-white px-6 py-20 sm:py-28">
+          <div className={CAJA}>
+            <h2 className={`${H2} text-verde-profundo`} style={H2_SIZE}>What&apos;s included, and what isn&apos;t</h2>
+            <div className="mt-10 grid gap-12 font-dm text-base leading-relaxed text-negro/80 md:grid-cols-2 lg:gap-20">
+              {[
+                { t: "In every tour", l: [
+                  "Photos and video of your tour, taken by your guide, already in the price.",
+                  "A NOM-09 certified guide, Mexico's federal standard.",
+                  `Safety equipment wherever the activity calls for it, and a ride from your lodging on ${nConTraslado} of the ${TOURS_DB.length} tours.`,
+                  `Groups capped at ${GRUPO_MAX}. We intend to keep it that way.`,
+                ] },
+                { t: "Not included", l: [
+                  "Airport transfers. They are private, round trip and priced per vehicle: see the rates above.",
+                  "Flights, and any meals not listed on your itinerary.",
+                  ...(TOURS_DB.length > nConTraslado ? [`Getting to the meeting point on the ${TOURS_DB.length - nConTraslado === 1 ? "one tour that doesn't" : `${TOURS_DB.length - nConTraslado} tours that don't`} pick you up.`] : []),
+                ] },
+              ].map((c) => (
+                <div key={c.t}>
+                  <h3 className="font-cormorant text-[30px] leading-tight text-verde-profundo">{c.t}</h3>
+                  <ul className="mt-4">{c.l.map((x) => <li key={x} className="border-t border-negro/15 py-3.5">{x}</li>)}</ul>
+                </div>
               ))}
             </div>
-            <p className="max-w-[300px] font-dm text-sm leading-snug text-negro/60">
-              {/* Los nombres salen de `guias.ts`; «certificados NOM-09» y «de
-                  Xilitla» solo si valen para TODOS (Erick, 11 nov: sin el dato). */}
-              {en ? "Guided by " : "Te guían "}
-              <span className="font-medium text-verde-profundo">{nombresGuias(en)}</span>
-              {TODOS_NOM09
-                ? (en ? ", NOM-09 certified guides" : ", guías certificados NOM-09")
-                : (en ? ", our own local guides" : ", guías de la casa")}
-              {TODOS_DE_XILITLA ? (en ? " from Xilitla" : ", de Xilitla") : ""}
-            </p>
-          </div>
-        </div>
-
-        {/* El catálogo COMPLETO, con filtro de verdad. Sin `conLogo`: solo seis de
-            los quince tienen logotipo y en una fila de quince la mitad salía con
-            un rótulo enorme encima y la otra mitad sin nada. */}
-        <ToursGridFiltrable tours={toursOrdenados} hrefCatalogo={lp("/tours")} />
-      </section>
-
-      {/* ── TEMPORADA ── Se esconde sola fuera de temporada. */}
-      <BandaTemporada en={en} hrefTours={lp("/tours")} />
-
-      {/* ── PRÓXIMAS TEMPORADAS ── Puentes, diciembre, Semana Santa… con fechas
-          (Manolo, 12 nov 2026). Las pasadas se esconden solas. */}
-      <ProximasTemporadas en={en} />
-
-      {/* ── PANTALLA 3 · POR QUÉ CON NOSOTROS ── Un solo bloque. */}
-      <BloqueConfianza locale={locale} />
-
-      {/* ── QUÉ INCLUYE Y QUÉ NO (solo EN) ──────────────────────────────
-          El viajero de EE. UU. está entrenado para buscar el costo oculto, y
-          encontrarlo DECLARADO con precio desactiva la desconfianza de golpe.
-          Las tarifas salen de `traslados.ts` a propósito. */}
-      {en && (
-        <section aria-label="What's included and what isn't" className="border-t border-negro/10 bg-white px-6 py-20 sm:py-24">
-          <div className="mx-auto max-w-6xl">
-            <div className="reveal-up mb-12 max-w-2xl">
-              <h2 className={H2} style={H2_SIZE}>
-                What&apos;s included, and <em className="text-dorado">what isn&apos;t</em>
-              </h2>
-              <p className={LEAD}>No surprises: the whole list, with the prices of what we don&apos;t include.</p>
-            </div>
-
-            <div className="grid grid-cols-1 gap-10 md:grid-cols-2 lg:gap-16">
-              <div className="reveal-up">
-                <h3 className="mb-5 border-t border-negro/15 pt-5 font-dm text-[15px] font-medium text-verde-profundo">
-                  In every tour
-                </h3>
-                <ul className="space-y-3.5 font-dm text-sm leading-relaxed text-negro/65">
-                  <li className="flex gap-2.5">
-                    <CheckCircle2 className="mt-0.5 h-4 w-4 flex-shrink-0 text-verde-vivo" aria-hidden="true" />
-                    <span><strong className="text-negro/85">Photos and video</strong> of your tour, taken by your guide, already in the price.</span>
-                  </li>
-                  <li className="flex gap-2.5">
-                    <CheckCircle2 className="mt-0.5 h-4 w-4 flex-shrink-0 text-verde-vivo" aria-hidden="true" />
-                    <span><strong className="text-negro/85">A NOM-09 certified guide</strong>, Mexico&apos;s federal standard. Ours were born in these mountains.</span>
-                  </li>
-                  <li className="flex gap-2.5">
-                    <CheckCircle2 className="mt-0.5 h-4 w-4 flex-shrink-0 text-verde-vivo" aria-hidden="true" />
-                    {/* Al RZR se llega a la base y al buceo por tu cuenta: el conteo
-                        es el mismo de la sección de tours. */}
-                    <span><strong className="text-negro/85">Safety equipment</strong> wherever the activity calls for it, and a ride from your lodging on {nConTraslado} of the {TOURS_DB.length} tours.</span>
-                  </li>
-                  <li className="flex gap-2.5">
-                    <CheckCircle2 className="mt-0.5 h-4 w-4 flex-shrink-0 text-verde-vivo" aria-hidden="true" />
-                    <span><strong className="text-negro/85">Groups capped at {GRUPO_MAX}.</strong> We intend to keep it that way.</span>
-                  </li>
-                </ul>
-              </div>
-
-              <div className="reveal-up reveal-d1">
-                <h3 className="mb-5 border-t border-negro/15 pt-5 font-dm text-[15px] font-medium text-terracota">
-                  Not included, and here&apos;s the price
-                </h3>
-                <p className="mb-4 font-dm text-sm leading-relaxed text-negro/65">
-                  <strong className="text-negro/85">Airport transfers.</strong> Private, round trip, priced per vehicle (not per person) for up to 12 passengers.
-                </p>
-                <ul className="mb-5 space-y-2">
-                  {TRASLADOS.map((ruta) => {
-                    const desde = tarifaTraslado(ruta, 1);
-                    return (
-                      <li key={ruta.slug} className="flex items-baseline justify-between gap-3 border-t border-negro/8 pt-2 font-dm text-sm">
-                        {/* Cada renglón dice que es un traslado privado y que se
-                            cobra por vehículo: un buscador con IA lo citaba como
-                            el precio del TOUR desde la CDMX (16 oct 2026). */}
-                        <span className="text-negro/70">Private transfer, {ruta.ciudad} to Xilitla and back</span>
-                        <span className="font-medium tabular-nums text-verde-profundo">
-                          {desde ? `from $${desde.precio.toLocaleString("en-US")} MXN per vehicle` : "on request"}
-                        </span>
-                      </li>
-                    );
-                  })}
-                </ul>
-                {/* 17 nov 2026: el seguro solo va incluido en rafting y RZR. */}
-                <p className="mb-4 font-dm text-sm leading-relaxed text-negro/65">
-                  <strong className="text-negro/85">Traveler insurance</strong>, except on adventure tours (rafting and RZR), which include it. On the rest it&apos;s optional: MXN $80 per person (just ask when you book).
-                </p>
-                <p className="font-dm text-sm leading-relaxed text-negro/65">
-                  <strong className="text-negro/85">Flights</strong>, any meals not listed on your itinerary{TOURS_DB.length > nConTraslado ? <>, and getting to the meeting point on the {TOURS_DB.length - nConTraslado} tours that don&apos;t pick you up</> : null}. That&apos;s the whole list.
-                </p>
-              </div>
-            </div>
-
-            <ul className="mt-12 flex flex-wrap gap-x-8 gap-y-2 border-t border-negro/10 pt-6 font-dm text-[13px] text-negro/55">
-              {/* Un tour de un día sin hotel se cobra entero (`pctACobrar`): el
-                  30 % a secas mentía justo en el producto más vendido. */}
-              <li>30% deposit holds any tour, the rest on tour day</li>
-              <li>Free cancellation up to 48 h{salvoEn}</li>
-              <li>Apple&nbsp;Pay, Google&nbsp;Pay and card</li>
-              <li>English-speaking guide on request, at no extra cost</li>
-            </ul>
           </div>
         </section>
       )}
 
-      {/* ── PAQUETES TODO INCLUIDO (solo ES) ──
-          Texto a la izquierda y el cartel a la derecha. Fondo claro: antes era
-          el segundo bloque negro de la página. El cartel es el mismo carrusel
-          (`CarruselPromos`), con sus controles en tema claro. */}
-      {!en && (
-        <section aria-label="Paquetes todo incluido: tours + hospedaje" className="border-t border-negro/10 bg-arena/30 px-6 py-20 sm:py-24">
-          <div className="mx-auto grid max-w-6xl gap-12 lg:grid-cols-[minmax(0,1fr)_440px] lg:items-center lg:gap-20">
-            <div className="reveal-up">
-              <h2 className={H2} style={H2_SIZE}>
-                Paquetes <em className="text-dorado">todo incluido</em>
-              </h2>
-              <p className={LEAD}>
-                {/* Todo sale de PAQUETES_DB y de `precioVisible`, NO de `p.precio`:
-                    con `p.precio` diría «de $9,800 a $20,500» mientras las tarjetas
-                    enseñan de $6,250 a $10,250, dos cifras que no cuadran en la
-                    misma página. */}
-                Combinamos nuestros tours con hospedaje en el Hotel Paraíso Encantado Xilitla. Tú solo preocúpate por llegar.
-              </p>
-              <p className="mt-3 max-w-[60ch] font-dm text-[15px] leading-relaxed text-negro/60 sm:text-base">
-                Los {PAQUETES_DB.length} paquetes van de {Math.min(...PAQUETES_DB.map((p) => p.dias))} a {Math.max(...PAQUETES_DB.map((p) => p.dias))} días
-                {" "}y cuestan de ${Math.min(...PAQUETES_DB.map((p) => precioVisible(p))).toLocaleString("es-MX")} a ${Math.max(...PAQUETES_DB.map((p) => precioVisible(p))).toLocaleString("es-MX")} MXN {new Set(PAQUETES_DB.map((p) => p.precioLabel)).size === 1 ? PAQUETES_DB[0].precioLabel : "según el paquete"}.
-                {" "}Apartas con el 30 % y liquidas el resto el día del tour.
-              </p>
-              <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-4">
-                <MagneticButton className="inline-block">
-                  <Link href="/paquetes" className={BOTON_DORADO}>
-                    Ver los {PAQUETES_DB.length} paquetes
-                  </Link>
-                </MagneticButton>
-                {/* /precios es la página que responde la pregunta que trae a la
-                    gente. Sólo en español: no existe /en/precios. */}
-                <Link href="/precios" className={ENLACE}>
-                  Lista de precios 2026 de tours y paquetes
-                </Link>
-              </div>
-            </div>
-
-            {/* Sin prioridad: está pantallas abajo y su `priority` le quitaba
-                ancho de banda al póster del hero. */}
-            <div className="reveal-up reveal-d1">
-              <CarruselPromos cargaDiferida tema="claro" />
-            </div>
-          </div>
-        </section>
-      )}
-
-      {/* ── PANTALLA 5 · PRUEBA SOCIAL ── Solo lo que existe de verdad. */}
-      <PruebaSocial locale={locale} fotos={fotosViajeros} />
-
-      {/* ── PANTALLA 6 · EL MAPA ── */}
-      <MapaRegion locale={locale} />
-
-      {/* ── POR QUÉ LA HUASTECA ──
-          Párrafo citable arriba y la fila de cifras debajo, sin cajas. Antes
-          eran cuatro tarjetas iguales a la derecha de un texto: el tercer
-          «texto a un lado, cosa al otro» seguido en la página. */}
-      <section aria-label={en ? "Why visit the Huasteca Potosina" : "Por qué visitar la Huasteca Potosina"} className="border-t border-negro/10 bg-white px-6 py-20 sm:py-24">
-        <div className="mx-auto max-w-6xl">
-          <div className="reveal-up max-w-2xl">
-            <h2 className={H2} style={H2_SIZE}>
-              {en ? <>Half the flight, <em className="text-dorado">a third of the bill</em></> : <>Una región que <em className="text-dorado">te cambia</em></>}
-            </h2>
-            <div className="mt-5 max-w-[65ch] space-y-4 font-dm text-[15px] leading-relaxed text-negro/60 sm:text-base">
-              {en ? (
-                <>
-                  {/* Misma frase citable que en español (paridad ES/EN): un lector
-                      americano no ha oído el nombre en su vida. Fuente: llmsTxt.ts. */}
-                  <p>The Huasteca Potosina is a natural region in the northeast of the state of San Luis Potosí, Mexico: Ciudad Valles is its hub city and Xilitla, the Pueblo Mágico where we are based, sits about {enAuto("tampico", "xilitla", true)} from Tampico airport (TAM).</p>
-                  {/* Contra Costa Rica no se gana con adjetivos, se gana con el precio
-                      real. Los paquetes son POR PAREJA: ese es el dato que convierte.
-                      Va con `p.precio` a propósito: la frase dice «for two people». */}
-                  <p>{paqueteIngles.dias} days, {paqueteIngles.noches} nights, the tours and the hotel: <strong className="text-verde-profundo">${paqueteIngles.precio.toLocaleString("en-US")} MXN for two people</strong>. The price you see on our booking page is the price you pay. Tampico is a short hop from Texas, and from the airport it&apos;s {enAuto("tampico", "xilitla", true)} to Xilitla, in a private vehicle driven by us.</p>
-                </>
-              ) : (
-                /* La consulta que más impresiones trae al inicio es «huasteca
-                   potosina» a secas, y detrás hay alguien que todavía no sabe DÓNDE
-                   queda ni cómo se llega. Esta frase es la única del inicio que se
-                   puede citar sola. Datos de GEOGRAFIA y COMO_LLEGAR en llmsTxt.ts;
-                   las horas salen de `tiemposDeViaje.ts`, nunca escritas a mano. */
-                <p>La Huasteca Potosina es una región natural del noreste del estado de San Luis Potosí, en México: su ciudad de entrada es Ciudad Valles y su Pueblo Mágico es Xilitla, donde tenemos nuestra base. Se llega en avión a Tampico (TAM), a unas {enAuto("tampico")} de Xilitla, o por carretera desde la Ciudad de México en {enAuto("cdmx")} de auto; en autobús, la salida nocturna desde la Terminal Central del Norte llega a Xilitla a la mañana siguiente.</p>
-              )}
-            </div>
-            {!en && (
-              <p className="mt-6">
-                <Link href="/sobre-la-huasteca-potosina" className={ENLACE}>
-                  Conoce más sobre la región
-                </Link>
-              </p>
-            )}
-          </div>
-
-          <div className="mt-14 grid grid-cols-2 gap-x-6 gap-y-10 lg:grid-cols-4">
-            {REGION_STATS.map((s) => (
-              <StatTile key={s.label} num={s.num} label={s.label} />
+      {/* ── 6 · GENTE DE AQUÍ ── */}
+      <section className="px-6 py-20 sm:py-28">
+        <div className={CAJA}>
+          <h2 className={`${H2} text-verde-profundo`} style={H2_SIZE}>{tx("La gente que te va a llevar", "The people who will take you")}</h2>
+          <p className={LEAD}>
+            {tx("Son gente de la Huasteca que recorre estas rutas todo el año. La cocina también es de aquí. ", "People from the Huasteca who work these routes all year. The kitchen is from here too. ")}
+            <Link href={lp("/nosotros")} className={ENLACE}>{tx("Conócenos", "Meet us")}</Link>
+          </p>
+          <ul className="mt-10 grid gap-x-6 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">
+            {guias.map((g) => (
+              <li key={g.nombre}>
+                <figure>
+                  <div className="relative aspect-[4/5] overflow-hidden rounded-2xl bg-verde-profundo">
+                    <Image src={g.foto} alt={g.fotoAlt?.[locale] ?? g.nombre} fill loading="lazy" sizes="(min-width:1024px) 370px, (min-width:640px) 46vw, 100vw" style={{ objectPosition: g.fotoPos }} className="object-cover" />
+                  </div>
+                  <figcaption className="mt-5">
+                    <h3 className="font-cormorant text-[30px] font-normal leading-none text-verde-profundo">{g.apodo ?? g.nombre}</h3>
+                    <p className="mt-2 font-dm text-[15px] text-negro/70">{[`${g.oficio?.[locale] ?? tx("Guía", "Guide")}${g.desde ? tx(` desde ${g.desde}`, ` since ${g.desde}`) : ""}`, ...(g.certificaciones?.es.some((c) => c.includes("NOM-09")) ? [tx("certificado NOM-09", "NOM-09 certified")] : [])].join(", ")}</p>
+                    {g.frase && <p className="mt-3 max-w-[40ch] font-dm text-base leading-relaxed text-negro/85">“{g.frase[locale]}”</p>}
+                  </figcaption>
+                </figure>
+              </li>
             ))}
-          </div>
+            <li>
+              <figure>
+                <div className="relative aspect-[4/5] overflow-hidden rounded-2xl bg-verde-profundo">
+                  <Image src="/imagenes/papan-huasteco/fogon-de-lena.jpg" alt={tx("Leña encendida en el fogón de El Papán Huasteco", "Firewood burning in the stove at El Papán Huasteco")} fill loading="lazy" sizes="(min-width:1024px) 370px, 100vw" className="object-cover" />
+                </div>
+                <figcaption className="mt-5">
+                  <h3 className="font-cormorant text-[30px] font-normal leading-none text-verde-profundo">{HOTEL_PROPIO.restaurante}</h3>
+                  <p className="mt-2 font-dm text-[15px] text-negro/70">{tx(`Restaurante dentro del hotel, ${horarioRestaurante(false)}`, `Restaurant inside the hotel, ${horarioRestaurante(true)}`)}</p>
+                  <p className="mt-3 max-w-[40ch] font-dm text-base leading-relaxed text-negro/85">{tx("Cocina huasteca hecha en fogón de leña.", "Huastecan cooking on a wood-fired stove.")}</p>
+                </figcaption>
+              </figure>
+            </li>
+          </ul>
         </div>
       </section>
 
-      {/* ── PANTALLA 7 · LAS DUDAS ── */}
-      <FaqInicio locale={locale} />
-
-      {/* ── PANTALLA 8 · LA ÚNICA CAPTURA DE CORREO (solo ES) ────────────
-          Una banda con el texto a la izquierda y el botón a la derecha. Fuera
-          la etiqueta «✦ Tecnología IA» y las tres píldoras de adorno. La guía
-          PDF sigue en /guia (decisión de Manolo, 7 oct). */}
-      {!en && (
-        <>
-          <section aria-label="Planea tu viaje con IA" className="border-t border-negro/10 bg-crema px-6 py-20 sm:py-24">
-            <div className="reveal-up mx-auto grid max-w-6xl gap-8 rounded-2xl border border-negro/10 bg-white px-7 py-10 sm:px-12 sm:py-14 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center lg:gap-16">
-              <div>
-                <h2 className={H2} style={{ fontSize: "clamp(32px,4vw,50px)" }}>
-                  Tu viaje, <em className="text-dorado">diseñado en 2 minutos</em>
-                </h2>
-                <p className={LEAD}>
-                  Dinos de dónde vienes, cuántos días tienes y qué te emociona. Te recomendamos tu tour ideal y, con 3 días o más, un plan completo con hospedaje.
+      {/* ── 7 · VIAJES COMPLETOS ── */}
+      <section id="viajes" className="scroll-mt-20 bg-arena/40 px-6 py-20 sm:py-28">
+        <div className={CAJA}>
+          <h2 className={`${H2} text-verde-profundo`} style={H2_SIZE}>{tx("Viajes completos y paquetes todo incluido", "Complete trips and all-inclusive packages")}</h2>
+          <div className="mt-10 grid gap-10 lg:grid-cols-2 lg:gap-16">
+            <div className="flex flex-col">
+              <div className="relative aspect-[16/10] overflow-hidden rounded-2xl bg-verde-profundo">
+                <Image src="/imagenes/tours/tamul/cascada-de-tamul-arcoiris.jpg" alt={tx("La cascada de Tamul con un arcoíris sobre el río turquesa", "Tamul Waterfall with a rainbow over the turquoise river")} fill loading="lazy" sizes="(min-width:1024px) 540px, 100vw" className="object-cover" />
+              </div>
+              <h3 className="mt-6 font-cormorant text-[36px] font-normal leading-none text-verde-profundo">{tx(VIAJE_NOMBRE, "Gran Huasteca from Mexico City")}</h3>
+              <p className="mt-3 max-w-[52ch] font-dm text-base leading-relaxed text-negro/75">
+                {tx(
+                  `Salida grupal de ${DIAS} días y ${NOCHES} noches: transporte redondo desde ${PUNTO_SALIDA.nombre}, hotel, ${DESAYUNOS} desayunos y 3 tours. Se aparta con el ${ANTICIPO_PCT} %, no reembolsable.`,
+                  `Group departure, ${DIAS} days and ${NOCHES} nights: round-trip transport from Mexico City, hotel, ${DESAYUNOS} breakfasts and 3 tours. A ${ANTICIPO_PCT}% non-refundable deposit holds your spot.`,
+                )}
+              </p>
+              {proxima && (
+                <p className="mt-4 font-dm text-base text-negro">
+                  {tx(`Próxima salida: ${rangoLargo(proxima.fechaSalida, proxima.fechaRegreso)}.`, `Next departure: ${rangoLargoEn(proxima.fechaSalida, proxima.fechaRegreso)}.`)}{" "}
+                  <strong className="font-medium">{dinero(proxima.precioVigente)} MXN</strong> {tx("por persona, en cuarto compartido.", "per person, shared room.")}
                 </p>
-              </div>
-              <div className="flex flex-col items-start gap-3 lg:items-end">
-                <MagneticButton className="inline-block">
-                  <Link href="/recomendar" className={BOTON_DORADO}>
-                    Descubrir mi tour ideal
-                  </Link>
-                </MagneticButton>
-                <p className="font-dm text-xs text-negro/45">Gratis. Te lo enviamos por correo.</p>
-              </div>
+              )}
+              <TrackedLink href={`${rutaViaje}#fechas`} event="VIAJE_BANNER_CLICK" data={{ origen: "inicio", boton: "fechas", salida: proxima?.fechaSalida ?? null }}
+                className={`mt-6 self-start bg-verde-selva text-crema hover:bg-verde-bosque ${BOTON} ${FOCO}`}>
+                {tx("Ver fechas del viaje", "See trip dates")}
+              </TrackedLink>
             </div>
-          </section>
 
-          {/* ── ANTES DE VIAJAR ──
-              El clima a la izquierda, los tres datos prácticos a la derecha en
-              renglones. Antes eran tres tarjetas iguales en fila. */}
-          <section aria-label="Información práctica para tu viaje" className="border-t border-negro/10 bg-white px-6 py-20 sm:py-24">
-            <div className="mx-auto grid max-w-6xl gap-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] lg:gap-20">
-              <div className="reveal-up">
-                <h2 className={H2} style={H2_SIZE}>
-                  Antes de <em className="text-dorado">viajar</em>
-                </h2>
-                <p className={LEAD}>
-                  El clima de los próximos días en Xilitla y lo que conviene saber antes de salir de casa.
-                </p>
-                {/* El pronóstico de siete días vive aquí, donde alguien que planea
-                    el viaje lo busca; en el hero empujaba el buscador fuera del
-                    pliegue. `[&>div]:mx-0`: el widget se centra solo y aquí va
-                    alineado con el texto. */}
-                {/* El widget nació para el hero negro (vidrio oscuro): sobre blanco salía
-                    como una caja gris. Aquí se le da el verde de la marca por debajo. */}
-                <div className="mt-8 [&>div]:mx-0 [&>div]:mb-0 [&>div]:!bg-verde-profundo [&>div]:!border-verde-profundo">
-                  <ClimaHero en={en} />
+            <div>
+              <h3 className="font-cormorant text-[36px] font-normal leading-none text-verde-profundo">{tx("Paquetes con hotel", "Packages with hotel")}</h3>
+              <p className="mt-3 max-w-[52ch] font-dm text-base leading-relaxed text-negro/75">
+                {tx(`Tus noches en ${HOTEL_PROPIO.nombre}, desayunos y tours, en la fecha que elijas.`, `Your nights at ${HOTEL_PROPIO.nombre}, breakfasts and tours, on the date you choose.`)}
+              </p>
+              <ul className="mt-6">
+                {paquetes.map((q) => (
+                  <li key={q.slug} className="border-t border-negro/15">
+                    <Link href={lp(`/paquetes/${q.slug}`)} className={`group grid grid-cols-[72px_minmax(0,1fr)] items-center gap-4 py-4 sm:grid-cols-[72px_minmax(0,1fr)_auto] ${FOCO}`}>
+                      <Image src={q.imagen} alt="" width={144} height={144} sizes="72px" loading="lazy" className="row-span-2 h-[72px] w-[72px] rounded-xl object-cover sm:row-span-1" />
+                      <span className="min-w-0">
+                        <span className="block font-cormorant text-[24px] leading-tight text-verde-profundo decoration-1 underline-offset-4 group-hover:underline">{q.nombre}</span>
+                        <span className="block font-dm text-[15px] text-negro/70">{tx(`${q.dias} días y ${q.noches} noches`, `${q.dias} days, ${q.noches} nights`)}</span>
+                      </span>
+                      <span className="col-start-2 font-dm text-[15px] text-negro/70 sm:col-start-3 sm:text-right">
+                        <strong className="text-lg font-medium text-negro tabular-nums">{dinero(precioVisible(q))}</strong> MXN<span className="sm:block"> {q.precioLabel}</span>
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+              <p className="border-t border-negro/15 pt-5"><Link href={lp("/paquetes")} className={ENLACE}>{tx("Comparar los paquetes", "Compare the packages")}</Link></p>
+            </div>
+          </div>
+        </div>
+      </section>
+      {/* Se pinta solo cuando Xantolo está a la venta. */}
+      {!en && <BloqueXantolo origen="inicio" />}
+
+      {/* ── 8 · RESEÑAS ── Literales, de `resenasReales.ts`. */}
+      <section className="bg-white px-6 py-20 sm:py-28">
+        <div className={CAJA}>
+          <div className="md:flex md:items-end md:justify-between md:gap-12">
+            <h2 className={`${H2} text-verde-profundo`} style={H2_SIZE}>{tx(`${GOOGLE_RATING} en Google, con ${GOOGLE_RESENAS} reseñas`, `${GOOGLE_RATING} on Google, from ${GOOGLE_RESENAS} reviews`)}</h2>
+            <a href={GOOGLE_PERFIL_URL} target="_blank" rel="noopener noreferrer" className={`mt-4 inline-block shrink-0 md:mt-0 ${ENLACE}`}>{tx("Leer todas en Google", "Read them all on Google")}</a>
+          </div>
+          <ul className="mt-12 grid gap-x-14 gap-y-12 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
+            {citas.map((r, i) => (
+              <li key={r.autor} className={i === 0 ? "lg:row-span-2" : "border-t border-negro/15 pt-8 lg:[&:nth-child(2)]:border-t-0 lg:[&:nth-child(2)]:pt-0"}>
+                <blockquote lang="es" className={i === 0 ? "font-cormorant text-[28px] font-normal leading-[1.25] text-verde-profundo sm:text-[34px]" : "font-dm text-base leading-relaxed text-negro/85"}>
+                  “{r.texto}”
+                </blockquote>
+                <div className="mt-5 flex items-center gap-3">
+                  <AvatarResena autor={r.autor} foto={r.foto} className="h-11 w-11" />
+                  <p className="font-dm text-[15px] font-medium text-negro">{r.autor}<span className="block font-normal text-negro/70">{tx(`${r.fecha}, ${r.estrellas} de 5 estrellas`, `${r.fecha}, ${r.estrellas} out of 5 stars`)}</span></p>
                 </div>
-              </div>
-              <ul className="reveal-up reveal-d1">
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+
+      {/* ── 9 · CUÁNDO VENIR Y PREGUNTAS ── */}
+      <section className="px-6 py-20 sm:py-28">
+        <div className={`grid gap-16 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-20 ${CAJA}`}>
+          <div data-seccion="proximas-temporadas">
+            <h2 className="font-cormorant font-light leading-[1.05] text-verde-profundo" style={{ fontSize: "clamp(34px,3.6vw,48px)" }}>{tx("Cuándo venir", "When to come")}</h2>
+            <p className="mt-4 max-w-[44ch] font-dm text-base leading-relaxed text-negro/75">
+              {tx(
+                `Todo el año. Del ${fechaInicioTexto("es")} a mayo el agua baja clara; de julio a octubre las cascadas van a todo caudal. Estas fechas se llenan primero:`,
+                `All year. From ${fechaInicioTexto("en")} through May the water runs clear; July to October the falls are at full flow. These dates fill up first:`,
+              )}
+            </p>
+            <ul className="mt-6">
+              {temporadas.map((q) => (
+                <li key={q.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-6 gap-y-1 border-t border-negro/15 py-3.5 font-dm text-base">
+                  <h3 className="text-negro">{q.guia ? <Link href={q.guia[locale]} className={ENLACE}>{q.nombre[locale]}</Link> : q.nombre[locale]}</h3>
+                  <span className="shrink-0 text-right text-negro/75">{fechasDeTemporada(q, locale).replace(/ – /g, tx(" al ", " to "))}</span>
+                  <p className="col-span-2 max-w-[52ch] text-[15px] leading-snug text-negro/70">{q.nota[locale]}</p>
+                </li>
+              ))}
+            </ul>
+            <a href={waLink(tx("Hola, quiero apartar fecha para la Huasteca Potosina.\n\n· Fechas:\n· Personas:\n· Tours que me interesan:", "Hi! I'd like to hold a date for the Huasteca Potosina.\n\n· Dates:\n· People:\n· Tours I'm interested in:"))}
+              target="_blank" rel="noopener noreferrer" className={`mt-6 border border-verde-selva/50 text-verde-selva hover:border-verde-selva hover:bg-verde-selva/10 ${BOTON} ${FOCO}`}>
+              <MessageCircle className="h-5 w-5" aria-hidden="true" />{tx("Apartar fecha", "Hold a date")}
+            </a>
+          </div>
+          <FaqInicio locale={locale} />
+        </div>
+      </section>
+
+      {/* ── 10 · PLANEA TU VIAJE ── 🔴 La parte que sostiene el SEO de la región
+          (ver la nota de arriba). Corta a la vista, completa en enlaces. */}
+      <section className="border-t border-negro/15 px-6 py-20 sm:py-28">
+        <div className={CAJA}>
+          <h2 className={`${H2} text-verde-profundo`} style={H2_SIZE}>{tx("Qué es la Huasteca Potosina y cómo llegar", "What the Huasteca Potosina is, and how to get here")}</h2>
+          <div className="mt-8 grid gap-14 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:gap-20">
+            <div>
+              {en ? (
+                <div className="max-w-[62ch] space-y-4 font-dm text-base leading-relaxed text-negro/80 sm:text-lg">
+                  <p>The Huasteca Potosina is a natural region in the northeast of the state of San Luis Potosí, Mexico: Ciudad Valles is its hub city and Xilitla, the Pueblo Mágico where we are based, sits about {enAuto("tampico", "xilitla", true)} from Tampico airport (TAM).</p>
+                  <p>{paqueteMin.dias} days, {paqueteMin.noches} nights, the tours and the hotel: ${paqueteMin.precio.toLocaleString("en-US")} MXN for two people. English-speaking guides are available on request, at no extra cost.</p>
+                </div>
+              ) : (
+                <p className="max-w-[62ch] font-dm text-base leading-relaxed text-negro/80 sm:text-lg">
+                  La Huasteca Potosina es una región natural del noreste del estado de San Luis Potosí, en México: su ciudad de entrada es Ciudad Valles y su Pueblo Mágico es Xilitla, donde tenemos nuestra base. Se llega en avión a Tampico (TAM), a unas {enAuto("tampico")} de Xilitla, o por carretera desde la Ciudad de México en {enAuto("cdmx")} de auto; en autobús, la salida nocturna desde la Terminal Central del Norte llega a Xilitla a la mañana siguiente.
+                </p>
+              )}
+              {/* Los textos del mapa y de las cifras de la región, que ya estaban en el inicio. */}
+              <p className="mt-4 max-w-[62ch] font-dm text-base leading-relaxed text-negro/80 sm:text-lg">
+                {tx(
+                  "Salimos de Xilitla: Tamul y el Sótano de las Huahuas quedan al norte, Tamasopo y Puente de Dios al poniente, y Las Pozas a cinco minutos caminando del hotel. La cascada de Tamul, la más alta, cae 105 m; el Sótano de las Huahuas baja 478 m.",
+                  "We leave from Xilitla: Tamul and Las Huahuas sinkhole are to the north, Tamasopo and Puente de Dios to the west, and Las Pozas is a five-minute walk from the hotel. Tamul, the tallest waterfall, drops 105 m; Las Huahuas goes down 478 m.",
+                )}
+              </p>
+              <h3 className="mt-10 font-cormorant text-[26px] leading-tight text-verde-profundo">{tx("A dónde vamos", "Where we go")}</h3>
+              <ul className="mt-4 flex flex-wrap gap-2">
+                {destinosInicio.map((d) => (
+                  <li key={d.slug}>
+                    <Link href={lp(`/destinos/${d.slug}`)} className={`inline-flex min-h-[44px] items-center rounded-full border border-negro/20 px-4 font-dm text-[15px] text-negro/80 transition-colors hover:border-verde-selva hover:text-verde-selva ${FOCO}`}>{d.nombre}</Link>
+                  </li>
+                ))}
+              </ul>
+              <p className="mt-5"><Link href={lp("/destinos")} className={ENLACE}>{tx(`Ver los ${DESTINOS_DB.length} destinos`, `See all ${DESTINOS_DB.length} destinations`)}</Link></p>
+            </div>
+            <div>
+              <ul>
                 {[
-                  { Icon: Bus,       title: "Cómo llegar",    text: `Ciudad Valles es la puerta de entrada: ${enAuto("cdmx", "valles")} en auto desde CDMX, o ${enAutobus("cdmx", "valles")} en autobús ADO.`, href: "/info-practica#como-llegar" },
-                  // La misma regla de temporada.ts (7 oct 2026), con la fecha de su constante.
-                  { Icon: Calendar,  title: "Mejor época",    text: `Todo el año. Del ${fechaInicioTexto("es")} a mayo el agua baja clara; de julio a octubre, cascadas a todo caudal y agua con sedimento.`, href: "/info-practica#cuando-viajar" },
-                  /* Los datos salen de `hotelPropio.ts`, que es donde viven los que
-                     son ciertos, y el enlace va al bloque de la guía que ya tiene
-                     fotos, WhatsApp y Google Maps. */
-                  { Icon: BedDouble, title: "Dónde quedarse", text: `En Xilitla, a ${HOTEL_PROPIO.metrosALasPozas} m de Las Pozas: ${HOTEL_PROPIO.minutosCaminando} minutos a pie. El hotel es nuestro y tiene su propio restaurante de cocina huasteca.`, href: "/info-practica#hotel-paraiso" },
-                ].map((card) => (
-                  <li key={card.title} className="flex gap-5 border-t border-negro/10 py-7 first:border-t-0 first:pt-0 lg:first:pt-2">
-                    <card.Icon className="mt-1 h-6 w-6 flex-shrink-0 text-verde-selva" strokeWidth={1.75} aria-hidden="true" />
-                    <div>
-                      <h3 className="font-cormorant text-2xl text-verde-profundo">{card.title}</h3>
-                      <p className="mt-2 font-dm text-[15px] leading-relaxed text-negro/60">{card.text}</p>
-                      <Link href={card.href} className={`mt-3 inline-block ${ENLACE}`}>Ver más</Link>
-                    </div>
+                  { t: tx("Cómo llegar", "Getting here"), href: `${lp("/info-practica")}#como-llegar`, x: tx(
+                    `Ciudad Valles es la puerta de entrada: ${enAuto("cdmx", "valles")} en auto desde CDMX, o ${enAutobus("cdmx", "valles")} en autobús ADO.`,
+                    `Ciudad Valles is the gateway: ${enAuto("cdmx", "valles", true)} by car from Mexico City, or ${enAutobus("cdmx", "valles", true)} by ADO bus.`) },
+                  { t: tx("Mejor época", "Best time to visit"), href: `${lp("/info-practica")}#cuando-viajar`, x: tx(
+                    `Todo el año. Del ${fechaInicioTexto("es")} a mayo el agua baja clara; de julio a octubre, cascadas a todo caudal y agua con sedimento.`,
+                    `All year. From ${fechaInicioTexto("en")} through May the water runs clear; July to October, waterfalls at full flow and water with sediment.`) },
+                  { t: tx("Dónde quedarse", "Where to stay"), href: `${lp("/info-practica")}#hotel-paraiso`, x: tx(
+                    `En Xilitla, a ${HOTEL_PROPIO.metrosALasPozas} m de Las Pozas. El hotel es nuestro y tiene su propio restaurante de cocina huasteca.`,
+                    `In Xilitla, ${HOTEL_PROPIO.metrosALasPozas} m from Las Pozas. The hotel is ours and has its own Huastecan restaurant.`) },
+                ].map((q) => (
+                  <li key={q.t} className="border-t border-negro/15 py-5 first:border-t-0 first:pt-0">
+                    <h3 className="font-cormorant text-[26px] leading-tight text-verde-profundo"><Link href={q.href} className={`decoration-1 underline-offset-4 hover:underline ${FOCO}`}>{q.t}</Link></h3>
+                    <p className="mt-1.5 font-dm text-base leading-relaxed text-negro/75">{q.x}</p>
+                  </li>
+                ))}
+              </ul>
+              <ul className="space-y-3 border-t border-negro/15 pt-5">
+                {[
+                  [lp("/sobre-la-huasteca-potosina"), tx("Mapa y guía de la región", "Map and guide to the region")],
+                  [lp("/que-hacer-en-la-huasteca-potosina"), tx("Qué hacer en la Huasteca Potosina", "Things to do in the Huasteca Potosina")],
+                  [en ? "/en/huasteca-potosina-waterfalls" : "/cascadas-de-la-huasteca-potosina", tx("Las cascadas, una por una", "The waterfalls, one by one")],
+                  [en ? "/en/where-to-stay-in-huasteca-potosina" : "/donde-hospedarse-en-la-huasteca-potosina", tx("Dónde hospedarse", "Where to stay, compared")],
+                ].map(([href, texto]) => <li key={href}><Link href={href} className={ENLACE}>{texto}</Link></li>)}
+              </ul>
+            </div>
+          </div>
+
+          {/* Los más leídos del blog: solo en español, como antes. */}
+          {masLeidos.length > 0 && (
+            <div className="mt-16">
+              <div className="flex flex-wrap items-baseline justify-between gap-4">
+                <h3 className="font-cormorant text-[32px] font-normal leading-tight text-verde-profundo">Lo más leído del blog</h3>
+                <Link href="/blog" prefetch={false} className={ENLACE}>Ver todos los artículos</Link>
+              </div>
+              <ul className="mt-6 grid gap-x-6 gap-y-8 sm:grid-cols-2 lg:grid-cols-5">
+                {masLeidos.map((b) => (
+                  <li key={b.slug}>
+                    <Link href={urlBlog(b.slug)} prefetch={false} className={`group grid grid-cols-[96px_minmax(0,1fr)] items-start gap-4 sm:block ${FOCO}`}>
+                      {/* URLs remotas fuera de `images.remotePatterns`, igual que en /blog. */}
+                      {b.coverImageUrl && (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img src={b.coverImageUrl} alt={b.coverImageAlt || b.title} width={320} height={240} loading="lazy" className="aspect-[4/3] w-full rounded-xl object-cover" />
+                      )}
+                      <h4 className="font-dm text-base font-medium leading-snug text-negro decoration-1 underline-offset-4 group-hover:underline sm:mt-3">{b.title}</h4>
+                    </Link>
                   </li>
                 ))}
               </ul>
             </div>
-          </section>
-        </>
-      )}
+          )}
+        </div>
+      </section>
 
-      {/* ── LO MÁS LEÍDO DEL BLOG (solo ES) ──
-          Manolo, 29 oct 2026: «una sección de blogs que se muestren los más
-          visitados». El primero manda, con su portada; los otros cuatro en
-          renglones. Va ANTES del cierre a propósito: el blog es una puerta de
-          salida, y el último bloque de la página sigue siendo el de reservar.
-          Las portadas van con <img> y no con next/image: son URLs remotas que
-          no están en `images.remotePatterns`, igual que en /blog. */}
-      {!en && masLeidos.length > 0 && (() => {
-        const [primero, ...otros] = masLeidos;
-        return (
-          <section aria-label="Lo más leído del blog" className="border-t border-negro/10 bg-crema px-6 py-20 sm:py-24">
-            <div className="mx-auto max-w-6xl">
-              <div className="reveal-up mb-10 flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
-                <div className="max-w-2xl">
-                  <h2 className={H2} style={H2_SIZE}>
-                    Lo más leído <em className="text-dorado">del blog</em>
-                  </h2>
-                  <p className={LEAD}>
-                    Las guías que más gente abre antes de venir: cuándo ir, cuánto cuesta y cómo llegar.
-                  </p>
-                </div>
-                <Link href="/blog" prefetch={false} className={`shrink-0 ${ENLACE}`}>
-                  Ver todos los artículos
-                </Link>
-              </div>
-
-              <div className="grid gap-10 lg:grid-cols-[1.2fr_1fr] lg:gap-14">
-                {/* El más leído, con portada */}
-                <Link href={urlBlog(primero.slug)} prefetch={false} className="group block">
-                  {primero.coverImageUrl && (
-                    <div className="relative mb-5 aspect-[16/10] overflow-hidden rounded-2xl bg-negro/5">
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img
-                        src={primero.coverImageUrl}
-                        alt={primero.coverImageAlt || primero.title}
-                        loading="lazy"
-                        className="h-full w-full object-cover transition-transform duration-500 ease-smooth-out group-hover:scale-[1.03]"
-                      />
-                    </div>
-                  )}
-                  <h3 className="font-cormorant text-3xl font-light leading-[1.1] text-verde-profundo transition-colors group-hover:text-verde-selva sm:text-4xl">
-                    {primero.title}
-                  </h3>
-                  <p className="mt-3 line-clamp-2 max-w-[60ch] font-dm text-[15px] leading-relaxed text-negro/60">
-                    {primero.excerpt}
-                  </p>
-                  <p className="mt-3 font-dm text-[13px] text-negro/45">{primero.readingTime} min de lectura</p>
-                </Link>
-
-                {/* Los que siguen, en renglones */}
-                <ol className="flex flex-col">
-                  {otros.map((p) => (
-                    <li key={p.slug} className="border-t border-negro/15 first:border-t-0 lg:first:border-t">
-                      <Link href={urlBlog(p.slug)} prefetch={false} className="group flex gap-4 py-5 lg:py-6">
-                        {p.coverImageUrl && (
-                          <div className="relative h-20 w-28 shrink-0 overflow-hidden rounded-xl bg-negro/5">
-                            {/* eslint-disable-next-line @next/next/no-img-element */}
-                            <img
-                              src={p.coverImageUrl}
-                              alt=""
-                              loading="lazy"
-                              className="h-full w-full object-cover transition-transform duration-500 ease-smooth-out group-hover:scale-[1.04]"
-                            />
-                          </div>
-                        )}
-                        <div className="min-w-0">
-                          <h3 className="font-cormorant text-xl font-normal leading-snug text-verde-profundo transition-colors group-hover:text-verde-selva sm:text-2xl">
-                            {p.title}
-                          </h3>
-                          <p className="mt-1.5 font-dm text-[13px] text-negro/45">{p.readingTime} min de lectura</p>
-                        </div>
-                      </Link>
-                    </li>
-                  ))}
-                </ol>
-              </div>
-            </div>
-          </section>
-        );
-      })()}
-
-      {/* ── CIERRE ── El único bloque oscuro después del hero: quien llegó
-          hasta abajo es el más interesado, y aquí tiene qué pulsar. */}
-      <section aria-label={en ? "Book your trip" : "Reserva tu viaje"} className="bg-verde-profundo px-6 py-24 sm:py-32">
-        <div className="mx-auto max-w-3xl text-center">
-          <h2
-            className="reveal-up font-cormorant font-light leading-[1.05] text-crema"
-            style={{ fontSize: "clamp(38px,5.5vw,68px)" }}
-          >
-            {en ? <>Come before we&apos;re the reason <em className="text-dorado">it changed</em></> : <>Tu viaje a la Huasteca <em className="text-dorado">empieza aquí</em></>}
+      {/* ── 11 · CIERRE ── */}
+      <section className="bg-verde-profundo px-6 py-24 sm:py-32">
+        <div className={CAJA}>
+          <h2 className="max-w-[18ch] font-cormorant font-light leading-[1.02] text-crema [text-wrap:balance]" style={{ fontSize: "clamp(42px,6.4vw,88px)" }}>
+            {tx("Tu viaje a la Huasteca empieza aquí", "Your Huasteca trip starts here")}
           </h2>
-          {/* La urgencia en inglés va INVERTIDA a propósito: para el viajero
-              americano informado «el próximo Tulum» es el destino arruinado. La
-              escasez honesta es la temporada seca (temporada.ts). */}
-          <p className="reveal-up reveal-d1 mx-auto mt-6 max-w-xl font-dm text-[15px] leading-relaxed text-crema/65">
-            {en
-              ? `We'd like to keep the rivers the way they are, so our groups stop at ${GRUPO_MAX} and we work with the communities we grew up in. From ${fechaInicioTexto("en")} through May the water runs clear. A 30% deposit holds any trip, with the balance due on tour day. Free cancellation up to 48 h before${salvoEn}.`
-              : `Elige tus recorridos y súmale las noches que necesites: apartas con el 30 % y liquidas el resto el día del tour. Cancelas gratis hasta 48 h antes${salvoEs}.`}
-          </p>
-          <div className="reveal-up reveal-d2 mt-9 flex flex-col items-center justify-center gap-3 sm:flex-row">
-            <MagneticButton className="inline-block">
-              <Link href={lp("/reservar")} className={BOTON_DORADO}>
-                {en ? "Book now" : "Reservar ahora"}
-              </Link>
-            </MagneticButton>
-            <a
-              href={waLink(en ? "Hi! I'd like to ask about your Huasteca Potosina tours." : WA_MESSAGES.general)}
-              target="_blank" rel="noopener noreferrer"
-              className="inline-flex min-h-[52px] items-center justify-center gap-2.5 rounded-xl border border-crema/30 px-8 font-dm text-[15px] font-medium text-crema transition-[background-color,border-color,transform] duration-200 ease-out [@media(hover:hover)]:hover:border-crema [@media(hover:hover)]:hover:bg-crema/10 active:scale-[0.98]"
-            >
-              <MessageCircle className="h-4 w-4" aria-hidden="true" />
-              {en ? "Ask on WhatsApp" : "Preguntar por WhatsApp"}
+          <div className="mt-10 flex flex-col gap-3 sm:flex-row">
+            <Link href={lp("/reservar")} className={`bg-dorado text-negro hover:bg-lima ${BOTON} ${FOCO_OSCURO}`}>{tx("Reservar ahora", "Book now")}</Link>
+            <a href={waGeneral} target="_blank" rel="noopener noreferrer" className={`border border-crema/40 text-crema hover:border-crema hover:bg-crema/10 ${BOTON} ${FOCO_OSCURO}`}>
+              <MessageCircle className="h-5 w-5" aria-hidden="true" />{tx("Preguntar por WhatsApp", "Ask on WhatsApp")}
             </a>
           </div>
         </div>
       </section>
 
-      {/* El pie de página vive en el shell (SiteFooter), para que lo tengan las
-          43 páginas y no solo la home. */}
+      {/* El pie de página vive en el shell (SiteFooter). */}
     </main>
   );
 }

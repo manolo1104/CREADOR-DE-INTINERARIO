@@ -161,8 +161,19 @@ export function ReservaFichaTour({
       if (f && /^\d{4}-\d{2}-\d{2}$/.test(f) && f >= minBookingDate()) setFecha(f);
       const n = Number(a);
       if (Number.isInteger(n) && n >= minAdultos && n <= groupMax) setAdultos(n);
+      // Los niños y bebés del buscador del inicio (23 dic 2026). Solo donde el
+      // recorrido los cobra aparte y si el grupo entero cabe.
+      const nin = Number(q.get("ninos") ?? 0);
+      const beb = Number(q.get("bebes") ?? 0);
+      if (!porGrupo && !soloMayores && Number.isInteger(nin) && Number.isInteger(beb) && nin >= 0 && beb >= 0
+        && Number.isInteger(n) && n >= minAdultos && n + nin + beb <= groupMax) {
+        setNinosSmall(nin);
+        setBebes(beb);
+      }
       q.delete("fecha");
       q.delete("adultos");
+      q.delete("ninos");
+      q.delete("bebes");
       const resto = q.toString();
       window.history.replaceState(null, "", window.location.pathname + (resto ? `?${resto}` : "") + window.location.hash);
     } catch {

@@ -35,11 +35,12 @@ export const CONTACTO = {
   ciudadBase: "Xilitla, San Luis Potosí",
   ubicacionCorta: "San Luis Potosí, México",
   /**
-   * PENDIENTE DE CONFIRMAR: domicilio tomado del Perfil de Empresa de Google.
-   * No se renderiza hasta que Manolo confirme que es el domicilio de la
-   * operadora de tours y no solo el del Hotel Paraíso Encantado.
+   * El domicilio de Tours: el de su Perfil de Negocio verificado en Google, el
+   * mismo del JSON-LD (lib/jsonld.ts). Manolo pidió publicarlo en el pie el
+   * 23 dic 2026.
    */
-  direccion: null as string | null,
+  direccion: "Camino a las Pozas 10, La Conchita, 79900 Xilitla, San Luis Potosí" as string | null,
+  /** 🔴 Abre la ficha del HOTEL, no la de Tours: para Tours, `GOOGLE_MAPS_TOURS_URL`. */
   mapsUrl: "https://maps.app.goo.gl/SWGyihBFTiykTFFM6",
 
   /** PENDIENTE: razón social y RFC. El aviso de privacidad dice "En trámite". */

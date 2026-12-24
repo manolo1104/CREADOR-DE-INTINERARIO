@@ -362,6 +362,48 @@ export async function disponibilidadDelDia(
   return dias;
 }
 
+/**
+ * Las salidas a las que el público se puede UNIR entre dos fechas (calendario
+ * de salidas abiertas, 22 dic 2026, Manolo: «las salidas que deben aparecer
+ * por día son de las reservas que hay»): recorrido + fecha con al menos una
+ * reserva real y lugar libre.
+ *
+ * `van` cuenta solo reservas (lo que de verdad ya sale); `quedan` resta además
+ * los apartados que siguen corriendo, igual que el cobro, para no prometer un
+ * lugar que alguien está pagando en este momento. Se dejan fuera los días
+ * cerrados, el Edén (privada del día) y los recorridos sin cupo por fecha (RZR).
+ * Dos consultas de reservas y una de fechas cerradas para todo el rango.
+ */
+export async function ocupacionAbierta(
+  desde: string,
+  hasta: string,
+): Promise<{ slug: string; fecha: string; van: number; quedan: number }[]> {
+  const [reales, conApartados, cerradas] = await Promise.all([
+    reservasEntre(desde, hasta, { sinApartados: true }),
+    apartadosVigentes(),
+    todasLasFechasCerradas(),
+  ]);
+  const van = ocupacionDe(reales);
+  const ocupadas = ocupacionDe([
+    ...reales,
+    ...conApartados.flatMap((a) => a.lineas.map((l): ReservaParaCupo => ({
+      tourSlug: l.slug, tourDate: l.fecha, adults: l.personas, children: 0, status: "apartado", lineItems: null,
+    }))),
+  ]);
+  const abiertas: { slug: string; fecha: string; van: number; quedan: number }[] = [];
+  for (const t of TOURS_DB) {
+    const cupo = cupoDeTour(t);
+    if (cupo === null || esPrivadaDelDia(t)) continue;
+    const cerradasDelTour = new Set(cerradas.get(t.slug) ?? []);
+    for (const [fecha, personas] of Array.from(van.get(t.slug)?.entries() ?? [])) {
+      if (fecha < desde || fecha > hasta || personas <= 0 || cerradasDelTour.has(fecha)) continue;
+      const quedan = cupo - (ocupadas.get(t.slug)?.get(fecha) ?? personas);
+      if (quedan > 0) abiertas.push({ slug: t.slug, fecha, van: personas, quedan });
+    }
+  }
+  return abiertas.sort((a, b) => a.fecha.localeCompare(b.fecha) || b.van - a.van);
+}
+
 export interface PedidoDeCupo { slug: string; fecha: string; personas: number }
 
 export interface SinCupo extends PedidoDeCupo {

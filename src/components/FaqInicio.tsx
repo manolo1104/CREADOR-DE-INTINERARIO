@@ -74,30 +74,23 @@ export function FaqInicio({ locale }: { locale: Locale }) {
   };
 
   return (
-    <section
-      aria-label={t("Preguntas frecuentes", "Frequently asked questions")}
-      className="border-t border-negro/10 bg-crema px-6 py-20 sm:py-24"
-    >
+    /* 23 dic 2026: sin sección propia. Vive junto a «Cuándo venir» en el inicio. */
+    <div>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqSchema) }} />
-
-      <div className="mx-auto max-w-3xl">
-        {/* Titular a la izquierda, sin ceja ni rayita (rediseño del 29 oct 2026):
-            todas las secciones del inicio arrancaban igual y se leía como plantilla. */}
-        <div className="reveal-up mb-10 max-w-2xl">
-          <h2
-            className="font-cormorant font-light leading-[1.08] text-verde-profundo"
-            style={{ fontSize: "clamp(36px,4.6vw,58px)" }}
-          >
-            {en ? <>The usual <em className="text-dorado">questions</em></> : <>Las dudas <em className="text-dorado">de siempre</em></>}
-          </h2>
-        </div>
+      <div>
+        <h2
+          className="mb-8 font-cormorant font-light leading-[1.08] text-verde-profundo"
+          style={{ fontSize: "clamp(34px,3.6vw,48px)" }}
+        >
+          {t("Preguntas frecuentes", "Frequently asked questions")}
+        </h2>
 
         <div className="divide-y divide-negro/10 border-y border-negro/10">
           {elegidas.map((f) => (
             /* `group` + `group-open:` hace girar la flecha sin una línea de JS. */
             <details key={f.q} className="group">
               <summary className="flex cursor-pointer list-none items-start gap-4 py-5 transition-colors hover:text-verde-selva [&::-webkit-details-marker]:hidden">
-                <h3 className="flex-1 font-dm text-[15px] font-medium leading-snug text-verde-profundo">
+                <h3 className="flex-1 font-dm text-base font-medium leading-snug text-verde-profundo">
                   {f.q}
                 </h3>
                 <ChevronDown
@@ -105,12 +98,12 @@ export function FaqInicio({ locale }: { locale: Locale }) {
                   aria-hidden="true"
                 />
               </summary>
-              <p className="pb-6 pr-9 font-dm text-sm leading-relaxed text-negro/60">{f.a}</p>
+              <p className="pb-6 pr-9 font-dm text-[15px] leading-relaxed text-negro/75">{f.a}</p>
             </details>
           ))}
         </div>
 
-        <p className="mt-8 font-dm text-sm text-negro/50">
+        <p className="mt-8 font-dm text-[15px] text-negro/70">
           {t("¿Te queda otra duda? ", "Still something else? ")}
           <Link
             href={lp("/preguntas-frecuentes")}
@@ -124,6 +117,6 @@ export function FaqInicio({ locale }: { locale: Locale }) {
           </Link>
         </p>
       </div>
-    </section>
+    </div>
   );
 }

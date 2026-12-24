@@ -207,6 +207,34 @@ export const INSTRUCTORES_RAPPEL: GuiaFicha[] = [
   },
 ];
 
+/**
+ * 23 dic 2026 (Manolo): Farid, así, sin apellido. De Xilitla, guía desde 2023
+ * y con la NOM-09. La frase es redacción nuestra, pedida por él. Faltan sus
+ * idiomas y en qué tours va: por eso sale en el inicio y todavía no en `GUIAS`
+ * (/nosotros y las fichas pintan esos datos).
+ */
+const FARID = {
+  nombre: "Farid",
+  foto: "/guias/farid.jpg",
+  fotoPos: "50% 40%",
+  fotoAlt: {
+    es: "Farid, guía de Tours Huasteca Potosina, con chaleco frente a una cascada de la Huasteca",
+    en: "Farid, Tours Huasteca Potosina guide, in a life vest in front of a Huasteca waterfall",
+  },
+  desde: 2023,
+  origen: "Xilitla, S.L.P.",
+  certificaciones: { es: ["Guía NOM-09 SECTUR"], en: ["NOM-09 SECTUR guide"] },
+  frase: {
+    es: "Yo pongo la energía y la música; el río pone lo demás. Tú nomás ven con ganas de mojarte.",
+    en: "I bring the energy and the music; the river does the rest. Just come ready to get wet.",
+  },
+};
+
+/** Todo el equipo que sale en el inicio, en orden. Lo que falta no se pinta. */
+export const EQUIPO_INICIO: (Pick<GuiaFicha, "nombre" | "apodo" | "foto" | "fotoPos" | "fotoAlt"> & Partial<GuiaFicha>)[] = [
+  ...GUIAS, ...INSTRUCTORES_RAPPEL, FARID,
+];
+
 /** Los guías que salen en la ficha de un tour. */
 export function guiasDeTour(slug: string): GuiaFicha[] {
   return [...GUIAS, ...INSTRUCTORES_RAPPEL].filter((g) => g.tours.includes(slug));
