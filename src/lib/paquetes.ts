@@ -469,7 +469,8 @@ const PAQUETES_RAW: Paquete[] = [
     // Precio del cartel de promoción (Manolo, 23 sep 2026). Con 2 noches queda
     // a $201 de lo que cuesta suelto, así que la tarjeta NO enseña ahorro:
     // `ahorroPaquete` sólo lo anuncia a partir de $500.
-    precio: 8699,
+    // +$200 por pareja el 25 dic 2026: Expedición Tamul subió $100 por persona (Manolo).
+    precio: 8899,
     precioLabel: "por pareja",
     // El texto original pedía "🔥 El paquete más reservado por parejas". No se
     // puso: el paquete se estrena hoy y nadie lo ha reservado todavía. El día
@@ -515,7 +516,7 @@ const PAQUETES_RAW: Paquete[] = [
     ],
     valor: [
       { item: "2 noches hotel (2 pax)", precio: "$3,000" },
-      { item: "Expedición Tamul (2 pax)", precio: "$3,100" },
+      { item: "Expedición Tamul (2 pax)", precio: "$3,300" },
       { item: "Ruta Surrealista (2 pax)", precio: "$2,800" },
     ],
   },
@@ -527,7 +528,8 @@ const PAQUETES_RAW: Paquete[] = [
     duracion: "4 días / 3 noches",
     dias: 4,
     noches: 3,
-    precio: 12290,
+    // +$200 por pareja el 25 dic 2026 (Tamul +$100 por persona).
+    precio: 12490,
     precioLabel: "por pareja",
     // 🔴 Antes decía "Más popular" con CERO paquetes vendidos en 57 reservas.
     // La etiqueta describe lo que el paquete ES, no una popularidad inventada.
@@ -574,7 +576,7 @@ const PAQUETES_RAW: Paquete[] = [
     ],
     valor: [
       { item: "3 noches hotel (2 pax)", precio: "$4,500" },
-      { item: "Expedición Tamul (2 pax)", precio: "$3,100" },
+      { item: "Expedición Tamul (2 pax)", precio: "$3,300" },
       { item: "Cascadas del Meco (2 pax)", precio: "$3,400" },
       { item: "Ruta Surrealista (2 pax)", precio: "$2,800" },
     ],
@@ -646,7 +648,8 @@ const PAQUETES_RAW: Paquete[] = [
     duracion: "5 días / 4 noches",
     dias: 5,
     noches: 4,
-    precio: 16500,
+    // +$200 por pareja el 25 dic 2026 (Tamul +$100 por persona).
+    precio: 16700,
     precioLabel: "por pareja",
     badge: "Lo ves todo",
     imagen: "/imagenes/cascadas-minas-viejas/hero-new.jpg",
@@ -693,7 +696,7 @@ const PAQUETES_RAW: Paquete[] = [
     ],
     valor: [
       { item: "4 noches hotel (2 pax)", precio: "$6,000" },
-      { item: "Expedición Tamul (2 pax)", precio: "$3,100" },
+      { item: "Expedición Tamul (2 pax)", precio: "$3,300" },
       { item: "Cascadas del Meco (2 pax)", precio: "$3,400" },
       { item: "Paraíso Escalonado (2 pax)", precio: "$3,200" },
       { item: "Ruta Surrealista (2 pax)", precio: "$2,800" },

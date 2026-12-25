@@ -49,40 +49,40 @@ describe("la opción elegida de la Ruta Acuática", () => {
   });
 
   it("los casos en pesos del plan (web y Stripe: totalRecorrido)", () => {
-    expect(totalRecorrido(tour(ACU), 2)).toBe(3200);                                // Siete Cascadas o sin elegir
-    expect(totalRecorrido(tour(ACU), 2, 0, 0, 0, "siete-cascadas")).toBe(3200);
-    expect(totalRecorrido(tour(ACU), 2, 0, 0, 0, "tamasopo")).toBe(3660);           // 1,830 × 2
-    expect(totalRecorrido(tour(ACU), 6, 0, 0, 0, "tamasopo")).toBe(10380);           // 1,730 × 6
-    expect(totalRecorrido(tour(ACU), 2, 1, 0, 0, "tamasopo")).toBe(4941);           // 1,830 × 2 + 70 % de 1,830 (3 personas: sin descuento desde el 7 dic 2026)
+    expect(totalRecorrido(tour(ACU), 2)).toBe(3400);                                // Siete Cascadas o sin elegir
+    expect(totalRecorrido(tour(ACU), 2, 0, 0, 0, "siete-cascadas")).toBe(3400);
+    expect(totalRecorrido(tour(ACU), 2, 0, 0, 0, "tamasopo")).toBe(3860);           // 1,930 × 2
+    expect(totalRecorrido(tour(ACU), 6, 0, 0, 0, "tamasopo")).toBe(10980);           // 1,830 × 6
+    expect(totalRecorrido(tour(ACU), 2, 1, 0, 0, "tamasopo")).toBe(5211);           // 1,930 × 2 + 70 % de 1,930 (3 personas: sin descuento desde el 7 dic 2026)
   });
 
   it("el servidor cobra lo mismo que se pinta, y un valor inventado no suma", () => {
     const base = { tourSlug: ACU, adults: 2, childrenMid: 0, childrenSmall: 0, tourDate: dia(20) };
-    expect(computeTourCharge({ ...base, eleccion: "tamasopo" })!.total).toBe(3660);
-    expect(computeTourCharge({ ...base, eleccion: "Cascadas de Tamasopo" })!.total).toBe(3660);
-    expect(computeTourCharge({ ...base, eleccion: "siete-cascadas" })!.total).toBe(3200);
-    expect(computeTourCharge({ ...base, eleccion: "lo-que-sea" })!.total).toBe(3200);
+    expect(computeTourCharge({ ...base, eleccion: "tamasopo" })!.total).toBe(3860);
+    expect(computeTourCharge({ ...base, eleccion: "Cascadas de Tamasopo" })!.total).toBe(3860);
+    expect(computeTourCharge({ ...base, eleccion: "siete-cascadas" })!.total).toBe(3400);
+    expect(computeTourCharge({ ...base, eleccion: "lo-que-sea" })!.total).toBe(3400);
   });
 
   it("🔴 el carrito (id «tamasopo», el que guarda también en inglés) llega a la reserva con su nombre y su extra", () => {
     const t = tarifarRecorridos([{ tourSlug: ACU, tourDate: dia(20), adults: 2, childrenMid: 0, childrenSmall: 0, eleccion: "tamasopo" }]);
     if (!t.ok) throw new Error(t.error);
-    expect(t.lineItems[0].subtotal).toBe(3660);
+    expect(t.lineItems[0].subtotal).toBe(3860);
     expect(t.lineItems[0].eleccion).toBe("Cascadas de Tamasopo");
     // Y lo que pinta el renglón del carrito antes de pagar es lo mismo.
     const item = { tourId: tour(ACU).id, tourSlug: ACU, tourName: "", tourImage: "", tourDate: dia(20),
-      adults: 2, childrenMid: 0, childrenSmall: 0, eleccion: "tamasopo", total: 3200 };
-    expect(retarifarItem(item).total).toBe(3660);
+      adults: 2, childrenMid: 0, childrenSmall: 0, eleccion: "tamasopo", total: 3400 };
+    expect(retarifarItem(item).total).toBe(3860);
   });
 
   it("en el panel: la cotización y la copia de las cotizaciones armadas suman igual", () => {
-    expect(calcTourLine(linea({}))).toBe(3200);
-    expect(calcTourLine(linea({ eleccion: "Hacienda Los Gómez + Siete Cascadas" }))).toBe(3200);
-    expect(calcTourLine(linea({ eleccion: "Cascadas de Tamasopo" }))).toBe(3660);
-    expect(calcTourLine(linea({ adults: 6, eleccion: "Cascadas de Tamasopo" }))).toBe(10380);
-    expect(calcTourLine(linea({ childrenMid: 1, eleccion: "Cascadas de Tamasopo" }))).toBe(4941);
-    expect(subtotalPanel(linea({ eleccion: "Cascadas de Tamasopo" }))).toBe(3660);
-    expect(subtotalPanel(linea({}))).toBe(3200);
+    expect(calcTourLine(linea({}))).toBe(3400);
+    expect(calcTourLine(linea({ eleccion: "Hacienda Los Gómez + Siete Cascadas" }))).toBe(3400);
+    expect(calcTourLine(linea({ eleccion: "Cascadas de Tamasopo" }))).toBe(3860);
+    expect(calcTourLine(linea({ adults: 6, eleccion: "Cascadas de Tamasopo" }))).toBe(10980);
+    expect(calcTourLine(linea({ childrenMid: 1, eleccion: "Cascadas de Tamasopo" }))).toBe(5211);
+    expect(subtotalPanel(linea({ eleccion: "Cascadas de Tamasopo" }))).toBe(3860);
+    expect(subtotalPanel(linea({}))).toBe(3400);
   });
 
   it("al agregar la Acuática en el panel entra marcada Siete Cascadas (sin extra); otro tour, nada", () => {

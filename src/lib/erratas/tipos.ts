@@ -4,6 +4,7 @@
  * `to` admite marcas que se resuelven con el catálogo al pintar la página, para
  * que un precio corregido no vuelva a envejecer escrito a mano:
  *   {{tour:<slug>}}        → «$1,550 MXN» (precio del recorrido en `TOURS_DB`)
+ *   {{paquete:<slug>}}    → «$8,899 MXN» (total de la pareja en `PAQUETES_DB`)
  *   {{entrada:<destino>}}  → la entrada del destino (`precio_entrada` de `DESTINOS_DB`)
  *   {{vallesXilitla}}      → «hora y media» (`MINUTOS_VALLES_XILITLA`, el número de Manolo)
  *   {{auto:<ciudad>}}      → horas en auto a Xilitla desde esa ciudad (`tiemposDeViaje.ts`)

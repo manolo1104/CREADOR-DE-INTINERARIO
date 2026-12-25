@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-28T02:46:37.030Z",
+  "generatedAt": "2026-12-25T21:56:33.565Z",
   "_nota": "Generado por src/scripts/export-bot-data.ts — NO editar a mano. Cambia la fuente (src/lib/*) y vuelve a correr el script.",
   "empresa": {
     "nombre": "Tours Huasteca Potosina",
@@ -13,7 +13,7 @@
     "zona": "Huasteca Potosina, San Luis Potosí, México (Xilitla, Aquismón, Ciudad Valles, Tamasopo, El Naranjo, Rioverde)",
     "salida": "No hay un punto de salida único ni hace falta hospedarse en nuestro hotel (hotel, hostal, cabaña o Airbnb, da igual). La mayoría de los recorridos pasa por ti a tu hospedaje en Xilitla o Ciudad Valles entre 8:00 y 9:00 AM. Rappel en el Sótano del Cepillo (7:00–8:00 AM), Rappel en el Sótano de las Huahuas (7:00–8:00 AM) y Rappel en el Sótano de las Golondrinas (7:00–8:00 AM) tienen otro horario. Recogen solo en tu hospedaje de Xilitla, con horario propio: Travesía del Café (8:00–9:00 AM), Gruta de Xilo (7:40 PM), Amanecer de Nubes (4:00–4:30 AM), Olla de la Luz (7:00–8:00 AM), El Edén en el Jardín (horario según el día) y Sótano de las Golondrinas (4:00 AM al amanecer o 3:00–4:00 PM al atardecer); desde Ciudad Valles, esos tienen costo adicional que te cotizamos por WhatsApp. Recorrido en RZR por Xilitla (9:00 AM–5:00 PM): nos vemos en nuestra base en Xilitla; el transporte hasta Xilitla no va incluido. Recorrido en RZR por Xilitla: el cliente elige la hora de inicio, entre 9:00 AM y 5:00 PM.",
     "cancelacion": "Cancela gratis hasta 48 h antes.",
-    "ninos": "Niños de 4 a 7 años pagan el 70 %; de 3 años o menos van gratis (ocupan lugar); de 8 en adelante pagan como adulto. Sin descuento de niños en los rappeles, el RZR, la Travesía del Café, El Edén en el Jardín ni la Gruta de Xilo: ahí todos pagan el precio completo. Rappel en la Cascada de Tamul, Rappel en el Sótano del Cepillo, Rappel en el Sótano de las Huahuas, Rappel en el Sótano de las Golondrinas, Rafting en el Río Tampaón, Gruta de Xilo, Amanecer de Nubes, Olla de la Luz: a partir de 8 años. Sótano de las Golondrinas: a partir de 3 años.",
+    "ninos": "Niños de 4 a 7 años pagan el 70 %; de 3 años o menos van gratis (ocupan lugar); de 8 en adelante pagan como adulto. Sin descuento de niños en los rappeles, el RZR, la Travesía del Café, El Edén en el Jardín ni la Gruta de Xilo: ahí todos pagan el precio completo. Recorrido en RZR por Xilitla, Rappel en la Cascada de Tamul, Rappel en el Sótano del Cepillo, Rappel en el Sótano de las Huahuas, Rappel en el Sótano de las Golondrinas, Travesía del Café: a partir de 12 años. Rafting en el Río Tampaón: a partir de 11 años. Gruta de Xilo, Amanecer de Nubes, Olla de la Luz: a partir de 8 años. Sótano de las Golondrinas: a partir de 3 años.",
     "rating": 4.7,
     "resenas": 169,
     "confianza": {
@@ -102,10 +102,10 @@
       "requisitos": [
         "El conductor debe ser mayor de edad. Si prefieres no manejar, puedes ir de copiloto",
         "No se necesita experiencia: hay briefing de manejo y un guía instructor abre la ruta",
-        "Los niños van según el vehículo (el RZR 500 lleva 2 adultos y 1 niño; el Defender Familiar, 6 adultos y 2 niños). Avísanos las edades al reservar",
+        "Edad mínima 12 años para subir, también de copiloto o atrás. Avísanos las edades al reservar",
         "El conductor presenta su licencia de conducir y todos firman una responsiva"
       ],
-      "edadMinima": null,
+      "edadMinima": 12,
       "edadNota": null,
       "faqs": [
         {
@@ -118,7 +118,7 @@
         },
         {
           "q": "¿Pueden ir niños?",
-          "a": "Sí, según el vehículo. El RZR 500 lleva 2 adultos y 1 niño, y el Defender Familiar lleva 6 adultos y 2 niños. Avísanos las edades al reservar para asignarte la unidad adecuada."
+          "a": "Sí, desde 12 años: es la edad mínima para subir al RZR, también de copiloto o atrás. Cada unidad tiene sus lugares (el RZR 500 lleva 2 adultos y 1 menor; el Defender Familiar, 6 adultos y 2 menores). Avísanos las edades al reservar para asignarte la unidad adecuada."
         },
         {
           "q": "¿Está incluido el transporte y la comida?",
@@ -391,7 +391,7 @@
         "Las fotos y el video con GoPro 13 y el video con dron van incluidos, sin costo extra",
         "Se reserva desde 1 persona: si vas solo, se suman $700 al precio"
       ],
-      "edadMinima": 8,
+      "edadMinima": 12,
       "edadNota": "Si viajas con menores, cuéntanos su edad y complexión al reservar: confirmamos contigo que el descenso sea apto.",
       "faqs": [
         {
@@ -520,12 +520,12 @@
         "Nosotros ponemos el equipo de seguridad"
       ],
       "requisitos": [
-        "Edad mínima 8 años y peso máximo 100 kg por persona: dinos el peso de cada quien al reservar",
+        "Edad mínima 12 años y peso máximo 100 kg por persona: dinos el peso de cada quien al reservar",
         "No se necesita experiencia previa: antes de bajar hay briefing de seguridad con el instructor",
         "Es un día completo en la sierra de Aquismón: el descenso es de más de 120 metros",
         "Se reserva desde 1 persona: si vas solo, se suman $700 al precio"
       ],
-      "edadMinima": 8,
+      "edadMinima": 12,
       "edadNota": null,
       "faqs": [
         {
@@ -534,7 +534,7 @@
         },
         {
           "q": "¿Hay límite de edad o de peso?",
-          "a": "Sí: mayores de 8 años y hasta 100 kg por persona. Dinos la edad y el peso de cada quien al reservar."
+          "a": "Sí: desde 12 años y hasta 100 kg por persona. Dinos la edad y el peso de cada quien al reservar."
         },
         {
           "q": "¿Qué incluye?",
@@ -654,13 +654,13 @@
         "Nosotros ponemos el equipo de seguridad"
       ],
       "requisitos": [
-        "Edad mínima 8 años y peso máximo 100 kg por persona: dinos el peso de cada quien al reservar",
+        "Edad mínima 12 años y peso máximo 100 kg por persona: dinos el peso de cada quien al reservar",
         "No se necesita experiencia previa: antes de bajar hay briefing de seguridad con el instructor",
         "Es un día largo en la sierra: conviene buena condición física",
         "El sótano es Monumento Natural: se respetan las reglas de la comunidad (sin drones, sin basura y en silencio cerca de las aves)",
         "Se reserva desde 1 persona: si vas solo, se suman $700 al precio"
       ],
-      "edadMinima": 8,
+      "edadMinima": 12,
       "edadNota": null,
       "faqs": [
         {
@@ -669,7 +669,7 @@
         },
         {
           "q": "¿Hay límite de edad o de peso?",
-          "a": "Sí: mayores de 8 años y hasta 100 kg por persona. Dinos la edad y el peso de cada quien al reservar."
+          "a": "Sí: desde 12 años y hasta 100 kg por persona. Dinos la edad y el peso de cada quien al reservar."
         },
         {
           "q": "¿Qué incluye?",
@@ -788,14 +788,14 @@
         "Nosotros ponemos el equipo de seguridad"
       ],
       "requisitos": [
-        "Edad mínima 8 años y peso máximo 100 kg por persona: dinos el peso de cada quien al reservar",
+        "Edad mínima 12 años y peso máximo 100 kg por persona: dinos el peso de cada quien al reservar",
         "No se necesita experiencia previa: antes de bajar hay briefing de seguridad con el instructor",
         "Es un día largo y el descenso es de 376 metros en caída libre: conviene buena condición física",
         "Se baja solo cuando las aves ya salieron y la comunidad lo permite; en temporada de anidación se cierra, así que al reservar confirmamos que tu fecha esté abierta",
         "El sótano es Monumento Natural: sin drones, sin basura y en silencio cerca de las aves",
         "Se reserva desde 1 persona: si vas solo, se suman $700 al precio"
       ],
-      "edadMinima": 8,
+      "edadMinima": 12,
       "edadNota": null,
       "faqs": [
         {
@@ -804,7 +804,7 @@
         },
         {
           "q": "¿Hay límite de edad o de peso?",
-          "a": "Sí: mayores de 8 años y hasta 100 kg por persona. Dinos la edad y el peso de cada quien al reservar."
+          "a": "Sí: desde 12 años y hasta 100 kg por persona. Dinos la edad y el peso de cada quien al reservar."
         },
         {
           "q": "¿Qué incluye?",
@@ -956,7 +956,7 @@
         "La salida se confirma según el nivel del río; en temporada de lluvias (julio–septiembre) puede reprogramarse",
         "Todos firman una responsiva antes de subir a la balsa"
       ],
-      "edadMinima": 8,
+      "edadMinima": 11,
       "edadNota": "Si viajas con menores, cuéntanos sus edades al reservar: en rápidos Clase III confirmamos contigo que la salida sea apta.",
       "faqs": [
         {
@@ -999,14 +999,14 @@
       "dificultad": "media",
       "duracionHrs": 12,
       "duracionTexto": "12–13 h",
-      "precio": 1550,
-      "precioLista": 1550,
+      "precio": 1650,
+      "precioLista": 1650,
       "promo": null,
       "precioUnidad": "persona",
       "tarifaGrupo": null,
       "escalaPersona": [
         {
-          "desde": 3,
+          "desde": 4,
           "menos": 50
         },
         {
@@ -1016,6 +1016,14 @@
         {
           "desde": 8,
           "menos": 150
+        },
+        {
+          "desde": 10,
+          "menos": 200
+        },
+        {
+          "desde": 12,
+          "menos": 250
         }
       ],
       "cancelacion": null,
@@ -1023,7 +1031,7 @@
       "groupMax": 12,
       "soloAdultos": false,
       "privateAvailable": true,
-      "privateExtraPorPersona": 250,
+      "privateExtraPorPersona": null,
       "privadoTarifa": null,
       "tagline": "Tres maravillas en un día: Tamul en canoa, el cenote de la Cueva del Agua y las Huahuas al atardecer",
       "pitch": "Navega en canoa por el Cañón del Tampaón hasta la Cascada de Tamul —la más alta de San Luis Potosí—, nada y échate clavados en el cenote de la Cueva del Agua al regreso, y cierra el día asomado al abismo del Sótano de las Huahuas al atardecer, cuando miles de aves vuelven y se lanzan en picada al fondo.",
@@ -1168,12 +1176,24 @@
       "tarifaGrupo": null,
       "escalaPersona": [
         {
-          "desde": 3,
+          "desde": 4,
           "menos": 50
         },
         {
           "desde": 6,
           "menos": 100
+        },
+        {
+          "desde": 8,
+          "menos": 150
+        },
+        {
+          "desde": 10,
+          "menos": 200
+        },
+        {
+          "desde": 12,
+          "menos": 250
         }
       ],
       "cancelacion": null,
@@ -1181,7 +1201,7 @@
       "groupMax": 12,
       "soloAdultos": false,
       "privateAvailable": true,
-      "privateExtraPorPersona": 250,
+      "privateExtraPorPersona": null,
       "privadoTarifa": null,
       "tagline": "Arte, agua y misterio en un recorrido de contrastes únicos",
       "pitch": "El jardín escultórico más enigmático del mundo, las aguas cristalinas del Nacimiento de Huichihuayán, la penumbra viva de la Cueva de las Quilas y el Castillo de la Salud de Don Beto Ramón, el otro surrealismo de la Huasteca. Cultura y naturaleza que se funden en un solo día extraordinario.",
@@ -1472,7 +1492,7 @@
       "tarifaGrupo": null,
       "escalaPersona": [
         {
-          "desde": 3,
+          "desde": 4,
           "menos": 50
         },
         {
@@ -1482,6 +1502,14 @@
         {
           "desde": 8,
           "menos": 150
+        },
+        {
+          "desde": 10,
+          "menos": 200
+        },
+        {
+          "desde": 12,
+          "menos": 250
         }
       ],
       "cancelacion": null,
@@ -1489,7 +1517,7 @@
       "groupMax": 12,
       "soloAdultos": false,
       "privateAvailable": true,
-      "privateExtraPorPersona": 250,
+      "privateExtraPorPersona": null,
       "privadoTarifa": null,
       "tagline": "Tres caídas de agua, tres emociones distintas",
       "pitch": "Recorre las pozas turquesa de la Cascada del Meco, asciende al mirador panorámico para una perspectiva que te dejará sin aliento y cierra el día ante la imponente Cascada del Salto. El recorrido más fotogénico y accesible de toda la región.",
@@ -1622,16 +1650,24 @@
       "tarifaGrupo": null,
       "escalaPersona": [
         {
-          "desde": 3,
-          "menos": 100
+          "desde": 4,
+          "menos": 50
         },
         {
           "desde": 6,
-          "menos": 150
+          "menos": 100
         },
         {
           "desde": 8,
+          "menos": 150
+        },
+        {
+          "desde": 10,
           "menos": 200
+        },
+        {
+          "desde": 12,
+          "menos": 250
         }
       ],
       "cancelacion": null,
@@ -1639,7 +1675,7 @@
       "groupMax": 12,
       "soloAdultos": false,
       "privateAvailable": true,
-      "privateExtraPorPersona": 250,
+      "privateExtraPorPersona": null,
       "privadoTarifa": null,
       "tagline": "Dos joyas naturales, un día perfecto para desconectar",
       "pitch": "Minas Viejas despliega sus terrazas de travertino color jade que parecen pintadas a mano; las Cascadas de Micos encadenan pozas turquesa entre la selva tropical. El tour ideal para quienes buscan belleza auténtica, aguas cristalinas y momentos de paz lejos del ruido.",
@@ -1758,14 +1794,14 @@
       "dificultad": "media",
       "duracionHrs": 12,
       "duracionTexto": "11–12 h",
-      "precio": 1600,
-      "precioLista": 1600,
+      "precio": 1700,
+      "precioLista": 1700,
       "promo": null,
       "precioUnidad": "persona",
       "tarifaGrupo": null,
       "escalaPersona": [
         {
-          "desde": 3,
+          "desde": 4,
           "menos": 50
         },
         {
@@ -1775,6 +1811,14 @@
         {
           "desde": 8,
           "menos": 150
+        },
+        {
+          "desde": 10,
+          "menos": 200
+        },
+        {
+          "desde": 12,
+          "menos": 250
         }
       ],
       "cancelacion": null,
@@ -1782,7 +1826,7 @@
       "groupMax": 12,
       "soloAdultos": false,
       "privateAvailable": true,
-      "privateExtraPorPersona": 250,
+      "privateExtraPorPersona": null,
       "privadoTarifa": null,
       "tagline": "El recorrido más refrescante y completo de la región",
       "pitch": "Atraviesa la cueva natural del Puente de Dios con el río fluyendo a tus pies. Después eliges: Hacienda Los Gómez con las Siete Cascadas —están en el mismo lugar y se ven las dos—, o las pozas cristalinas de las Cascadas de Tamasopo (+$230 por persona). En un día da para uno de los dos, no para ambos.",
@@ -1918,7 +1962,7 @@
       "privateExtraPorPersona": null,
       "privadoTarifa": null,
       "tagline": "El sabor de Xilitla, desde la mata hasta la taza",
-      "pitch": "Súbete a un RZR y sube a los cafetales de Xilitla. Caminas entre las matas con quien las cosecha, ves cómo se despulpa, se seca y se tuesta el grano, y cierras con una cata de café recién tostado. Una experiencia de sabor y tradición, apta para toda la familia. $900 MXN por persona.",
+      "pitch": "Súbete a un RZR y sube a los cafetales de Xilitla. Caminas entre las matas con quien las cosecha, ves cómo se despulpa, se seca y se tuesta el grano, y cierras con una cata de café recién tostado. Una experiencia de sabor y tradición, desde los 12 años. $900 MXN por persona.",
       "url": "https://www.huasteca-potosina.com/tours/travesia-del-cafe",
       "foto": "https://www.huasteca-potosina.com/imagenes/tours/travesia-del-cafe/hero.jpg",
       "destinos": [
@@ -2006,10 +2050,10 @@
         "Efectivo si quieres llevarte café de la finca"
       ],
       "requisitos": [
-        "Recorrido tranquilo, sin exigencia física: apto para toda la familia",
+        "Recorrido tranquilo, sin exigencia física; se sube a la finca en RZR, así que es desde 12 años",
         "Sale con un mínimo de 2 personas"
       ],
-      "edadMinima": null,
+      "edadMinima": 12,
       "edadNota": null,
       "faqs": [],
       "rutas": null,
@@ -2624,9 +2668,9 @@
       "duracion": "3 días / 2 noches",
       "dias": 3,
       "noches": 2,
-      "precio": 8699,
+      "precio": 8899,
       "precioLabel": "por pareja",
-      "precioTotalPareja": 8699,
+      "precioTotalPareja": 8899,
       "promo": null,
       "url": "https://www.huasteca-potosina.com/reservar-paquete/inmersion-huasteca",
       "badge": "Nuevo",
@@ -2695,7 +2739,7 @@
         },
         {
           "item": "Expedición Tamul (2 pax)",
-          "precio": "$3,100"
+          "precio": "$3,300"
         },
         {
           "item": "Ruta Surrealista (2 pax)",
@@ -2711,9 +2755,9 @@
       "duracion": "4 días / 3 noches",
       "dias": 4,
       "noches": 3,
-      "precio": 12290,
+      "precio": 12490,
       "precioLabel": "por pareja",
-      "precioTotalPareja": 12290,
+      "precioTotalPareja": 12490,
       "promo": null,
       "url": "https://www.huasteca-potosina.com/reservar-paquete/gran-huasteca",
       "badge": "Los 3 imperdibles",
@@ -2791,7 +2835,7 @@
         },
         {
           "item": "Expedición Tamul (2 pax)",
-          "precio": "$3,100"
+          "precio": "$3,300"
         },
         {
           "item": "Cascadas del Meco (2 pax)",
@@ -2913,9 +2957,9 @@
       "duracion": "5 días / 4 noches",
       "dias": 5,
       "noches": 4,
-      "precio": 16500,
+      "precio": 16700,
       "precioLabel": "por pareja",
-      "precioTotalPareja": 16500,
+      "precioTotalPareja": 16700,
       "promo": null,
       "url": "https://www.huasteca-potosina.com/reservar-paquete/odisea-huasteca",
       "badge": "Lo ves todo",
@@ -3002,7 +3046,7 @@
         },
         {
           "item": "Expedición Tamul (2 pax)",
-          "precio": "$3,100"
+          "precio": "$3,300"
         },
         {
           "item": "Cascadas del Meco (2 pax)",
@@ -5070,7 +5114,7 @@
     },
     "mejorTemporada": "Se puede venir todo el año. Del 30 de octubre a mayo el agua baja clara; el turquesa más intenso es de marzo a mayo, y es cuando más gente hay. Junio es de transición: llegan las primeras lluvias. De julio a octubre las cascadas van a todo caudal y el agua puede bajar con sedimento; el rafting depende del nivel del río ese día y, si el río crece, se reprograma sin costo. Del 30 de octubre a diciembre es «la mejor temporada para venir» (aflojan las lluvias, el agua se aclara y todavía no llegan las multitudes de primavera), pero el turquesa más intenso es de marzo a mayo: no lo prometas para esas fechas.",
     "salida": "No hay un punto de salida único ni hace falta hospedarse en nuestro hotel (hotel, hostal, cabaña o Airbnb, da igual). La mayoría de los recorridos pasa por ti a tu hospedaje en Xilitla o Ciudad Valles entre 8:00 y 9:00 AM. Rappel en el Sótano del Cepillo (7:00–8:00 AM), Rappel en el Sótano de las Huahuas (7:00–8:00 AM) y Rappel en el Sótano de las Golondrinas (7:00–8:00 AM) tienen otro horario. Recogen solo en tu hospedaje de Xilitla, con horario propio: Travesía del Café (8:00–9:00 AM), Gruta de Xilo (7:40 PM), Amanecer de Nubes (4:00–4:30 AM), Olla de la Luz (7:00–8:00 AM), El Edén en el Jardín (horario según el día) y Sótano de las Golondrinas (4:00 AM al amanecer o 3:00–4:00 PM al atardecer); desde Ciudad Valles, esos tienen costo adicional que te cotizamos por WhatsApp. Recorrido en RZR por Xilitla (9:00 AM–5:00 PM): nos vemos en nuestra base en Xilitla; el transporte hasta Xilitla no va incluido. Recorrido en RZR por Xilitla: el cliente elige la hora de inicio, entre 9:00 AM y 5:00 PM.",
-    "ninos": "Niños de 4 a 7 años pagan el 70 %; de 3 años o menos van gratis (ocupan lugar); de 8 en adelante pagan como adulto. Sin descuento de niños en los rappeles, el RZR, la Travesía del Café, El Edén en el Jardín ni la Gruta de Xilo: ahí todos pagan el precio completo. Rappel en la Cascada de Tamul, Rappel en el Sótano del Cepillo, Rappel en el Sótano de las Huahuas, Rappel en el Sótano de las Golondrinas, Rafting en el Río Tampaón, Gruta de Xilo, Amanecer de Nubes, Olla de la Luz: a partir de 8 años. Sótano de las Golondrinas: a partir de 3 años.",
+    "ninos": "Niños de 4 a 7 años pagan el 70 %; de 3 años o menos van gratis (ocupan lugar); de 8 en adelante pagan como adulto. Sin descuento de niños en los rappeles, el RZR, la Travesía del Café, El Edén en el Jardín ni la Gruta de Xilo: ahí todos pagan el precio completo. Recorrido en RZR por Xilitla, Rappel en la Cascada de Tamul, Rappel en el Sótano del Cepillo, Rappel en el Sótano de las Huahuas, Rappel en el Sótano de las Golondrinas, Travesía del Café: a partir de 12 años. Rafting en el Río Tampaón: a partir de 11 años. Gruta de Xilo, Amanecer de Nubes, Olla de la Luz: a partir de 8 años. Sótano de las Golondrinas: a partir de 3 años.",
     "cancelacion": "Cancela gratis hasta 48 h antes.",
     "cancelacionCompleta": [
       "Operamos con lluvia ligera: la Huasteca es selva y las cascadas lucen más espectaculares con agua.",
@@ -5245,7 +5289,7 @@
     {
       "tema": "ninos-y-edades",
       "titulo": "Niños y edades",
-      "texto": "En los tours que se cobran por persona: niños de 4 a 7 años pagan el 70 % del precio de adulto; de 3 años o menos van GRATIS (ocupan lugar en la camioneta, pero no cuentan para el mínimo de personas); de 8 años en adelante pagan como adulto. Sin descuento de niños en los rappeles, el RZR, la Travesía del Café, El Edén en el Jardín ni la Gruta de Xilo: ahí todos pagan el precio completo. En las herramientas: los de 8 en adelante van en `adultos`, los de 4 a 7 en `ninosSmall` y los de 0 a 3 en `bebes`. Cada tour tiene su edad mínima en su ficha (`edadMinima` y `edadNota`): rafting, rappel, Gruta de Xilo, Amanecer de Nubes y Olla de la Luz son desde 8 años, así que ahí no hay precio de niño. En el RZR los niños van según el vehículo (cada unidad dice cuántos adultos y niños lleva). Pregunta las edades junto con el número de personas, antes de proponer. Una excepción a la edad mínima no la decides tú: la confirma el equipo.",
+      "texto": "En los tours que se cobran por persona: niños de 4 a 7 años pagan el 70 % del precio de adulto; de 3 años o menos van GRATIS (ocupan lugar en la camioneta, pero no cuentan para el mínimo de personas); de 8 años en adelante pagan como adulto. Sin descuento de niños en los rappeles, el RZR, la Travesía del Café, El Edén en el Jardín ni la Gruta de Xilo: ahí todos pagan el precio completo. En las herramientas: los de 8 en adelante van en `adultos`, los de 4 a 7 en `ninosSmall` y los de 0 a 3 en `bebes`. Cada tour tiene su edad mínima en su ficha (`edadMinima` y `edadNota`): el rafting es desde 11 años; los rappeles, el RZR y la Travesía del Café (sube en RZR) son desde 12 años; la Gruta de Xilo, el Amanecer de Nubes y la Olla de la Luz, desde 8. En todos esos no hay precio de niño ni van bebés. En el RZR, desde 12 años; cada unidad dice cuántos adultos y menores lleva. Pregunta las edades junto con el número de personas, antes de proponer. Una excepción a la edad mínima no la decides tú: la confirma el equipo.",
       "claves": [
         "niños",
         "niño",
@@ -5497,7 +5541,7 @@
     {
       "tema": "rappel",
       "titulo": "Rappel en la Cascada de Tamul",
-      "texto": "Incluye el traslado desde Ciudad Valles: pasamos por el cliente a su hospedaje en Ciudad Valles y vamos al embarcadero del Río Tampaón. Si se hospeda en otra zona, el punto de encuentro lo confirma el equipo. Se reserva y sale desde 1 persona (UNA sola persona paga el precio normal + $700). Sin descuento de niños. Incluye desayuno (no comida). Termina alrededor de las 2:00 PM. Incluye fotos y video con GoPro 13 y video con dron del descenso, y nado en las pozas antes de bajar. No se necesita experiencia previa. Desde el 27 nov 2026 también hay RAPPEL EN SÓTANOS, cada uno es un recorrido propio: `rappel-sotano-del-cepillo`, `rappel-sotano-de-las-huahuas` y `rappel-sotano-de-las-golondrinas` (usa obtener_tour para precio e incluye; no escribas cifras de memoria). Se reservan desde 1 persona (si va UNA sola, paga el precio normal + $700; desde 2, precio normal), mayores de 8 años y hasta 100 kg, sin descuento de niños; incluyen traslado desde Xilitla o Ciudad Valles, desayuno, equipo y briefing; el instructor tiene la constancia DC-3 (NOM-009-STPS-2011). El de Golondrinas NO es la visita para ver las aves (`tour-sotano-de-las-golondrinas`). El rappel en otros lugares (por ejemplo la Cascada de los Comales) no está en el catálogo.",
+      "texto": "Incluye el traslado desde Ciudad Valles: pasamos por el cliente a su hospedaje en Ciudad Valles y vamos al embarcadero del Río Tampaón. Si se hospeda en otra zona, el punto de encuentro lo confirma el equipo. Se reserva y sale desde 1 persona (UNA sola persona paga el precio normal + $700). Sin descuento de niños. Incluye desayuno (no comida). Termina alrededor de las 2:00 PM. Incluye fotos y video con GoPro 13 y video con dron del descenso, y nado en las pozas antes de bajar. No se necesita experiencia previa. Desde el 27 nov 2026 también hay RAPPEL EN SÓTANOS, cada uno es un recorrido propio: `rappel-sotano-del-cepillo`, `rappel-sotano-de-las-huahuas` y `rappel-sotano-de-las-golondrinas` (usa obtener_tour para precio e incluye; no escribas cifras de memoria). Se reservan desde 1 persona (si va UNA sola, paga el precio normal + $700; desde 2, precio normal), desde 12 años y hasta 100 kg, sin descuento de niños; incluyen traslado desde Xilitla o Ciudad Valles, desayuno, equipo y briefing; el instructor tiene la constancia DC-3 (NOM-009-STPS-2011). El de Golondrinas NO es la visita para ver las aves (`tour-sotano-de-las-golondrinas`). El rappel en otros lugares (por ejemplo la Cascada de los Comales) no está en el catálogo.",
       "claves": [
         "rappel",
         "descenso",
@@ -6743,7 +6787,7 @@
         "Voy con niños, ¿qué lugares recomiendas?",
         "¿Qué tour es bueno para niños?"
       ],
-      "respuesta": "Dime las edades y te propongo tours con agua clara y tranquila. Ojo: el rafting, el rappel, la Gruta de Xilo, el Amanecer de Nubes y la Olla de la Luz son desde 8 años."
+      "respuesta": "Dime las edades y te propongo tours con agua clara y tranquila. Ojo: el rafting es desde 11 años; los rappeles, el RZR y la Travesía del Café (sube en RZR), desde 12; la Gruta de Xilo, el Amanecer de Nubes y la Olla de la Luz, desde 8."
     },
     {
       "id": "seguro",

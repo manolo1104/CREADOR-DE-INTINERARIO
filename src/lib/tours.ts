@@ -1840,7 +1840,8 @@ const TOURS_RAW: Tour[] = [
     // La revisión de conversión (sep 2026): los tours de 8 h desde Valles solo
     // llevan a la cascada; la tarjeta tiene que decir POR QUÉ este vale más.
     tagline:          "Tres maravillas en un día: Tamul en canoa, el cenote de la Cueva del Agua y las Huahuas al atardecer",
-    precio:           1550,
+    // +$100 por persona el 25 dic 2026 (Manolo); antes $1,550.
+    precio:           1650,
     // Política por persona del 7 dic 2026 (`precios/reglas.ts`): de 1 a 3 base;
     // −$50 por persona en 4, 6, 8, 10 y 12 (tope −$250). Dos personas que abren
     // la salida pagan el cargo de salida privada; el privado se cotiza aparte.
@@ -2477,7 +2478,8 @@ const TOURS_RAW: Tour[] = [
     nombreCorto:      "Ruta Acuática",
     articulo:         "la",
     tagline:          "El recorrido más refrescante y completo de la región",
-    precio:           1600,
+    // +$100 por persona el 25 dic 2026 (Manolo); antes $1,600.
+    precio:           1700,
     // Política por persona del 7 dic 2026 (`precios/reglas.ts`): de 1 a 3 base;
     // −$50 por persona en 4, 6, 8, 10 y 12 (tope −$250). Dos personas que abren
     // la salida pagan el cargo de salida privada; el privado se cotiza aparte.

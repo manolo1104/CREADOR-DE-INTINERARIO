@@ -300,7 +300,7 @@ export const ERRATAS_GRUPO_C: ErratasPorArticulo = {
     },
     {
       from: "los planes de <strong>3 días / 2 noches</strong> tienen tres niveles: Plan Ahorra a <strong>$5,999 MXN</strong>, Plan Básico a <strong>$7,499 MXN</strong> y Plan Todo Incluido a <strong>$8,599 MXN</strong>.",
-      to: "el paquete de <strong>3 días / 2 noches</strong> con hotel en Xilitla, Inmersión Huasteca, cuesta <strong>$8,699 MXN por pareja</strong>.",
+      to: "el paquete de <strong>3 días / 2 noches</strong> con hotel en Xilitla, Inmersión Huasteca, cuesta <strong>{{paquete:inmersion-huasteca}} por pareja</strong>.",
       porque:
         "Plan Ahorra, Plan Básico y Plan Todo Incluido no existen en el catálogo (paquetes.ts); el de 3 días / 2 noches es Inmersión Huasteca, $8,699 MXN por pareja.",
     },
@@ -391,7 +391,7 @@ export const ERRATAS_GRUPO_C: ErratasPorArticulo = {
     },
     {
       from: "El Plan Todo Incluido a <strong>$8,599 MXN</strong> puede resultar más económico si ya incluye tours y desayunos.",
-      to: "El paquete Inmersión Huasteca, a <strong>$8,699 MXN por pareja</strong>, puede resultar más económico: ya incluye hotel, tours y desayunos.",
+      to: "El paquete Inmersión Huasteca, a <strong>{{paquete:inmersion-huasteca}} por pareja</strong>, puede resultar más económico: ya incluye hotel, tours y desayunos.",
       porque: "El Plan Todo Incluido no existe en el catálogo (paquetes.ts); el de 3 días / 2 noches es Inmersión Huasteca, $8,699 MXN por pareja, con hotel, tours y desayuno los días de tour.",
     },
     {
@@ -401,7 +401,7 @@ export const ERRATAS_GRUPO_C: ErratasPorArticulo = {
     },
     {
       from: "Los tours guiados de un día cuestan entre <strong>$1,300 MXN</strong> (Ruta Surrealista) y <strong>$1,850 MXN</strong> (Rafting en el Río Tampaón) por persona. Los paquetes de 3 días/2 noches van de <strong>$5,999 MXN</strong> (Plan Ahorra) a <strong>$8,599 MXN</strong> (Plan Todo Incluido).",
-      to: "Los tours guiados que se cobran por persona cuestan entre <strong>{{tour:travesia-del-cafe}}</strong> (Travesía del Café o Gruta de Xilo) y <strong>{{tour:rafting-rio-tampaon}}</strong> (Rafting en el Río Tampaón). El paquete de 3 días/2 noches con hotel en Xilitla, Inmersión Huasteca, cuesta <strong>$8,699 MXN por pareja</strong>.",
+      to: "Los tours guiados que se cobran por persona cuestan entre <strong>{{tour:travesia-del-cafe}}</strong> (Travesía del Café o Gruta de Xilo) y <strong>{{tour:rafting-rio-tampaon}}</strong> (Rafting en el Río Tampaón). El paquete de 3 días/2 noches con hotel en Xilitla, Inmersión Huasteca, cuesta <strong>{{paquete:inmersion-huasteca}} por pareja</strong>.",
       porque:
         "Precios del catálogo (tours.ts: desde $900 la Travesía del Café y la Gruta de Xilo hasta $1,950 el rafting) y el paquete real de 3 días / 2 noches (paquetes.ts: Inmersión Huasteca, $8,699 por pareja); los «planes» Ahorra y Todo Incluido no existen.",
     },

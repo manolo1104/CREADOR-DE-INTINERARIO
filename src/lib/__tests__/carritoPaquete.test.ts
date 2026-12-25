@@ -9,7 +9,7 @@ import { cotizarPedido, pedidoInicial } from "@/lib/paqueteCarrito";
 
 // 13 nov 2026: los paquetes pasan al checkout del carrito (mismo Stripe, mismo
 // anticipo que los tours: 30 % o todo). Ejemplo de Manolo: Gran Huasteca para
-// 2, $12,290 → anticipo $3,687, resto $8,603 al llegar.
+// 2, $12,490 → anticipo $3,747, resto $8,743 al llegar.
 
 const MANANA = (() => { const d = new Date(Date.now() + 3 * 864e5); return d.toISOString().slice(0, 10); })();
 const gran = PAQUETES_DB.find((p) => p.slug === "gran-huasteca")!;

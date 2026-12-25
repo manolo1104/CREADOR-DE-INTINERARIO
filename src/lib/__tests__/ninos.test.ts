@@ -27,14 +27,14 @@ describe("regla de niños: ≤3 gratis, 4–7 al 70 %, 8+ adulto", () => {
   });
 
   it("el bebé no mueve el escalón por tamaño de grupo", () => {
-    // 2 adultos + bebé: siguen siendo 2 que pagan → $1,550 por cabeza.
-    expect(totalRecorrido(tamul(), 2, 0, 0, 0, null, 1)).toBe(3100);
-    expect(totalRecorrido(tamul(), 2, 0, 0)).toBe(3100);
+    // 2 adultos + bebé: siguen siendo 2 que pagan → $1,650 por cabeza.
+    expect(totalRecorrido(tamul(), 2, 0, 0, 0, null, 1)).toBe(3300);
+    expect(totalRecorrido(tamul(), 2, 0, 0)).toBe(3300);
   });
 
-  it("de 8 en adelante paga como adulto: un niño de 9 = $1,550 (antes 70 % = $1,085)", () => {
-    expect(totalRecorrido(tamul(), 2, 0, 0)).toBe(3100);   // 2 adultos
-    expect(totalRecorrido(tamul(), 1, 0, 0) + 1550).toBe(3100); // el de 9 entra como adulto
+  it("de 8 en adelante paga como adulto: un niño de 9 = $1,650 (antes 70 % = $1,155)", () => {
+    expect(totalRecorrido(tamul(), 2, 0, 0)).toBe(3300);   // 2 adultos
+    expect(totalRecorrido(tamul(), 1, 0, 0) + 1650).toBe(3300); // el de 9 entra como adulto
   });
 
   it("los bebés ocupan lugar: cuentan para el cupo de la salida", () => {
@@ -59,13 +59,13 @@ describe("regla de niños: ≤3 gratis, 4–7 al 70 %, 8+ adulto", () => {
   });
 
   it("los registros viejos con el tramo de 6 a 10 se siguen leyendo al 70 %", () => {
-    expect(totalRecorrido(tamul(), 2, 1, 0)).toBe(1550 * 2 + 1085); // 3 personas: precio base (escala del 7 dic 2026)
+    expect(totalRecorrido(tamul(), 2, 1, 0)).toBe(1650 * 2 + 1155); // 3 personas: precio base (escala del 7 dic 2026)
   });
 
   it("utilidades: quién paga, quién ocupa lugar y cómo se dice", () => {
     expect(personasQuePagan(2, 1)).toBe(3);
     expect(lugaresQueOcupan(2, 1, 1)).toBe(4);
-    expect(precioNino(1550)).toBe(1085);
+    expect(precioNino(1650)).toBe(1155);
     expect(precioNino(1000)).toBe(700);
     expect(textoNinos(1, 2)).toBe("1 niño de 4 a 7, 2 bebés (gratis)");
     expect(REGLA_NINOS.es).toMatch(/4 a 7 años pagan el 70 %.*3 años o menos van gratis.*8 en adelante/);
@@ -121,6 +121,6 @@ describe("rappeles: una sola persona paga $700 extra", () => {
     expect(subtotalPanel(l as Parameters<typeof subtotalPanel>[0])).toBe(3900);
   });
   it("los demás tours no cobran cargo por ir solo", () => {
-    expect(totalRecorrido(tamul(), 1)).toBe(1550);
+    expect(totalRecorrido(tamul(), 1)).toBe(1650);
   });
 });
