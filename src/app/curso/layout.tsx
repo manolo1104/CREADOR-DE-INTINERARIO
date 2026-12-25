@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Sora } from "next/font/google";
+import localFont from "next/font/local";
 
 // Todo lo que se mueve en el funnel vive aquí. Sólo lo carga /curso.
 import "./movimiento.css";
@@ -10,9 +10,12 @@ import "./movimiento.css";
  * solo baja en /curso. JetBrains Mono se quedó en el raíz porque el panel
  * también la usa (ver app/layout.tsx).
  */
-const sora = Sora({
-  subsets: ["latin"],
-  weight: ["500", "600", "700"],
+const sora = localFont({
+  src: [
+    { path: "../../fonts/sora.woff2", weight: "500", style: "normal" },
+    { path: "../../fonts/sora.woff2", weight: "600", style: "normal" },
+    { path: "../../fonts/sora.woff2", weight: "700", style: "normal" },
+  ],
   display: "swap",
 });
 

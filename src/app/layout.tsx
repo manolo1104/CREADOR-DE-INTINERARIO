@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Cormorant_Garamond, DM_Sans, JetBrains_Mono } from "next/font/google";
+import localFont from "next/font/local";
 import "./globals.css";
 import { Providers } from "./providers";
 import { ItinerarioProvider } from "@/context/ItinerarioContext";
@@ -15,16 +15,31 @@ import { metadataRaiz } from "@/lib/metadataRaiz";
 // y los más de cien <em> e `italic` que viven dentro de `font-cormorant`
 // saldrían en itálica falsa (la normal inclinada) sin una regla de CSS que los
 // mande a ella.
-const cormorant = Cormorant_Garamond({
-  subsets: ["latin"],
-  weight: ["300", "400", "600"],
-  style: ["normal", "italic"],
+//
+// 🔴 25 dic 2026: las tipografías viven en `src/fonts` (los mismos archivos que
+// servía Google, licencia OFL). Con `next/font/google` el build de Railway las
+// pedía a Google y dos despliegues seguidos fallaron por la respuesta. Se
+// declara un renglón por peso, como hacía Google, para que se vea igual.
+const cormorant = localFont({
+  src: [
+    { path: "../fonts/cormorant.woff2", weight: "300", style: "normal" },
+    { path: "../fonts/cormorant.woff2", weight: "400", style: "normal" },
+    { path: "../fonts/cormorant.woff2", weight: "600", style: "normal" },
+    { path: "../fonts/cormorant-italic.woff2", weight: "300", style: "italic" },
+    { path: "../fonts/cormorant-italic.woff2", weight: "400", style: "italic" },
+    { path: "../fonts/cormorant-italic.woff2", weight: "600", style: "italic" },
+  ],
+  adjustFontFallback: "Times New Roman",
   variable: "--font-cormorant",
 });
 
-const dmSans = DM_Sans({
-  subsets: ["latin"],
-  weight: ["200", "300", "400", "500"],
+const dmSans = localFont({
+  src: [
+    { path: "../fonts/dm-sans.woff2", weight: "200", style: "normal" },
+    { path: "../fonts/dm-sans.woff2", weight: "300", style: "normal" },
+    { path: "../fonts/dm-sans.woff2", weight: "400", style: "normal" },
+    { path: "../fonts/dm-sans.woff2", weight: "500", style: "normal" },
+  ],
   variable: "--font-dm-sans",
 });
 
@@ -36,9 +51,12 @@ const dmSans = DM_Sans({
 // en <html>, `var(--font-mono)` queda vacía y el folio ni siquiera cae a
 // monoespaciada. Va con `preload: false`: ninguna página la precarga y el
 // navegador la baja solo donde hay texto que la usa (/admin y /curso).
-const mono = JetBrains_Mono({
-  subsets: ["latin"],
-  weight: ["400", "500", "700"],
+const mono = localFont({
+  src: [
+    { path: "../fonts/jetbrains-mono.woff2", weight: "400", style: "normal" },
+    { path: "../fonts/jetbrains-mono.woff2", weight: "500", style: "normal" },
+    { path: "../fonts/jetbrains-mono.woff2", weight: "700", style: "normal" },
+  ],
   display: "swap",
   variable: "--font-mono",
   preload: false,
