@@ -138,6 +138,15 @@ export function CheckoutCarritoV2({ c }: { c: CarritoCheckout }) {
   const personasMax = useMemo(() => Math.max(0, ...items.map((i) => personasDeItem(i))), [items]);
 
   /** ① → ②: el carrito tiene que estar completo (fechas, elecciones, mínimos). */
+  // La regla general del clima en una línea; un recorrido con regla propia
+  // (Golondrinas, Edén) enseña la suya completa. El detalle sigue en las dudas.
+  const respuestaLluvia = respuestas.find((r) => r.id === "lluvia")?.respuesta ?? null;
+  const lluviaCorta = respuestaLluvia === tc.lluviaGenerica
+    ? (locale === "en"
+      ? "We run in light rain. If the river isn't safe, we switch your activity or date, or refund you."
+      : "Con lluvia ligera sí salimos. Si el río no está seguro, te cambiamos de actividad o de fecha, o te reembolsamos.")
+    : respuestaLluvia;
+
   function terminarExperiencia() {
     const problemas = validarCarrito(items, locale);
     setFallos(problemas);
@@ -249,6 +258,7 @@ export function CheckoutCarritoV2({ c }: { c: CarritoCheckout }) {
                 resto={formatMXN(saldo)}
                 pct={pctHoy}
                 cancelacion={cancelacion}
+                lluvia={lluviaCorta}
               />
             )}
             <AgregarRecorrido c={c} />

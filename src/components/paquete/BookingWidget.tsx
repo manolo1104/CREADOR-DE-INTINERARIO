@@ -4,6 +4,9 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowRight, Minus, Plus, ShieldCheck } from "lucide-react";
 import { TourCalendar } from "@/components/booking/TourCalendar";
+import { getPaquete } from "@/lib/paquetes";
+import { estanciaDePaquete } from "@/lib/hotelCalendario";
+import { useHabitacionesOcupadas } from "@/lib/useHabitacionesOcupadas";
 import { cotizarPedido, guardarPedido, pedidoInicial, type PedidoPaquete } from "@/lib/paqueteCarrito";
 import { MAX_PERSONAS_PAQUETE } from "@/lib/paquetePricing";
 import { trackTourEvent } from "@/lib/tourTracker";
@@ -83,6 +86,24 @@ export function BookingWidget({
     try { window.sessionStorage.setItem("hp_reservando", "1"); } catch { /* sin almacenamiento */ }
     trackTourEvent("BOOKING_WIDGET_START", { slug });
   };
+  /**
+   * Las habitaciones ya tomadas esas noches se apagan AQUÍ (26 dic 2026), no
+   * hasta el carrito: ahí se soltaba la elegida y la persona se quedaba
+   * atorada en «Continuar». Si la elegida está tomada, pasa a la primera
+   * libre y se dice cuál quedó.
+   */
+  const paq = getPaquete(slug);
+  const estancia = pedido.fecha && paq && paq.noches > 0 && !paq.evento ? estanciaDePaquete(pedido.fecha, paq.noches, pedido.nocheExtra) : null;
+  const ocupadas = useHabitacionesOcupadas(estancia?.checkin ?? "", estancia?.noches ?? 0);
+  const [cambioHab, setCambioHab] = useState<{ antes: string; ahora: string } | null>(null);
+  useEffect(() => {
+    if (habitaciones.length < 2 || !ocupadas.has(pedido.habitacionId)) return;
+    const libre = habitaciones.find((h) => !ocupadas.has(h.id));
+    if (!libre) return;
+    setCambioHab({ antes: habitaciones.find((h) => h.id === pedido.habitacionId)?.nombre ?? "", ahora: libre.nombre });
+    setPedido((x) => ({ ...x, habitacionId: libre.id }));
+  }, [ocupadas, pedido.habitacionId, habitaciones]);
+
   const cambiar = (p: Partial<PedidoPaquete>) => { empezar(); setPedido((x) => ({ ...x, ...p })); };
 
   // La tabla de precios y la barra del celular mandan aquí («Cotizar 4 adultos»).
@@ -236,13 +257,18 @@ export function BookingWidget({
           <span className="mb-2 block font-dm text-[11px] uppercase tracking-[2px] text-crema/50">{t.cotHabitacion}</span>
           <select
             value={pedido.habitacionId}
-            onChange={(e) => { cambiar({ habitacionId: e.target.value }); trackTourEvent("ROOM_SELECTION", { slug, habitacion: e.target.value }); }}
+            onChange={(e) => { setCambioHab(null); cambiar({ habitacionId: e.target.value }); trackTourEvent("ROOM_SELECTION", { slug, habitacion: e.target.value }); }}
             className="min-h-[48px] w-full rounded-xl border border-white/20 bg-negro/60 px-3 font-dm text-[16px] text-crema"
           >
             {habitaciones.map((h) => (
-              <option key={h.id} value={h.id}>{h.nombre} · {h.vista}</option>
+              <option key={h.id} value={h.id} disabled={ocupadas.has(h.id)}>{h.nombre} · {ocupadas.has(h.id) ? (en ? "taken on your dates" : "ocupada en tus fechas") : h.vista}</option>
             ))}
           </select>
+          {cambioHab && (
+            <span role="status" className="mt-2 block font-dm text-[12px] text-dorado">
+              {en ? `${cambioHab.antes} is taken on those nights. We switched you to ${cambioHab.ahora}; you can pick another.` : `${cambioHab.antes} está ocupada esas noches. Te pusimos ${cambioHab.ahora}; puedes elegir otra.`}
+            </span>
+          )}
         </label>
       )}
 

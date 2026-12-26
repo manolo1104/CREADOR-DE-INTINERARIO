@@ -169,7 +169,7 @@ export function CheckoutPaquete({ slug }: { slug: string }) {
   const dinero = (n: number) => `$${n.toLocaleString(en ? "en-US" : "es-MX")}`;
 
   // Cualquier cambio invalida el cobro ya creado.
-  const cambiar = (c: Partial<PedidoPaquete>) => { setPedido((x) => ({ ...x, ...c })); setCobro(null); if (paso === 3) setPaso(1); };
+  const cambiar = (c: Partial<PedidoPaquete>) => { setError(""); setPedido((x) => ({ ...x, ...c })); setCobro(null); if (paso === 3) setPaso(1); };
 
   if (!paquete || !p) {
     return (
@@ -184,15 +184,27 @@ export function CheckoutPaquete({ slug }: { slug: string }) {
   const eleccion = paquete.eleccionTour;
   const faltaEleccion = !!eleccion && pedido.elegidos.length !== (eleccion.cuantos ?? 1);
   const faltaHabitacion = habitaciones.length > 1 && !pedido.habitacionId;
+  const marcaHabitacion = !!error && paso === 1 && !!pedido.fecha && faltaHabitacion;
   // Lo que suma la noche extra, dicho ANTES de marcarla.
   const conNoche = cotizarPedido({ ...pedido, nocheExtra: true }, vistaMontana(habitacion?.id), false);
   const sinNoche = cotizarPedido({ ...pedido, nocheExtra: false }, vistaMontana(habitacion?.id), false);
   const precioNoche = conNoche && sinNoche ? conNoche.completo.total - sinNoche.completo.total : 0;
 
+  /**
+   * Dice qué falta Y lleva la pantalla a donde falta (26 dic 2026). Clarity,
+   * 13 dic: el aviso de la habitación salía arriba del paso, fuera de la vista,
+   * y quien compró un paquete de $12,290 tocó «Continuar» 34 veces.
+   */
+  function avisarEn(id: string, mensaje: string) {
+    setError(mensaje);
+    const suave = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    document.getElementById(id)?.scrollIntoView({ behavior: suave ? "smooth" : "auto", block: "start" });
+  }
+
   function terminarExperiencia() {
-    if (!pedido.fecha) { setError(en ? "Pick the start date of your trip." : "Elige la fecha de inicio de tu viaje."); document.getElementById("paso-1")?.scrollIntoView({ behavior: "smooth", block: "start" }); return; }
-    if (faltaHabitacion) { setError(en ? "Pick your room." : "Elige tu habitación."); return; }
-    if (faltaEleccion) { setError(en ? "Pick your tours from the list." : "Elige tus recorridos de la lista."); return; }
+    if (!pedido.fecha) { avisarEn("paso-1", en ? "Pick the start date of your trip." : "Elige la fecha de inicio de tu viaje."); return; }
+    if (faltaHabitacion) { avisarEn("paq-habitacion", en ? "Pick your room to continue." : "Elige tu habitación para continuar."); return; }
+    if (faltaEleccion) { avisarEn("paq-eleccion", en ? "Pick your tours from the list." : "Elige tus recorridos de la lista."); return; }
     if (!cuenta) { setError(en ? `For more than ${MAX_PERSONAS_PAQUETE} people, message us on WhatsApp.` : `Para más de ${MAX_PERSONAS_PAQUETE} personas escríbenos por WhatsApp.`); return; }
     setError("");
     setPaso(2);
@@ -381,8 +393,9 @@ export function CheckoutPaquete({ slug }: { slug: string }) {
                 <p className="mt-2 font-dm text-[12px] text-negro/50">{en ? "The price is for two people sharing a room; extra people are added automatically." : "El precio es por pareja; las personas extra se suman solas."}</p>
               </div>
               {habitaciones.length > 0 && (
-                <div className="border-t border-negro/[0.07] pt-5">
+                <div id="paq-habitacion" className={`scroll-mt-24 border-t border-negro/[0.07] pt-5 ${marcaHabitacion ? "-mx-3 rounded-xl border border-terracota bg-terracota/5 px-3 pb-3" : ""}`}>
                   <p className={`flex items-center gap-2 mb-3 ${ETIQUETA_GRUPO}`}><BedDouble className="w-3.5 h-3.5" aria-hidden="true" />{en ? "Your room" : "Tu habitación"}</p>
+                  {marcaHabitacion && !seOcupo && <p role="alert" className="mb-3 font-dm text-[13px] font-medium text-terracota">{error}</p>}
                   {seOcupo && !pedido.habitacionId && (
                     <p className="mb-3 rounded-xl border border-terracota/40 bg-terracota/8 px-3.5 py-2.5 font-dm text-[12px] text-terracota">
                       {en ? `${seOcupo} is taken on those nights. Pick another room or another date.` : `${seOcupo} está ocupada esas noches. Elige otra habitación u otra fecha.`}
@@ -418,7 +431,8 @@ export function CheckoutPaquete({ slug }: { slug: string }) {
                 </div>
               )}
               {eleccion && (
-                <div className="border-t border-negro/[0.07] pt-5">
+                <div id="paq-eleccion" className="scroll-mt-24 border-t border-negro/[0.07] pt-5">
+                  {error && paso === 1 && !faltaHabitacion && faltaEleccion && <p role="alert" className="mb-3 font-dm text-[13px] font-medium text-terracota">{error}</p>}
                   <p className={`mb-3 ${ETIQUETA_GRUPO}`}>{en ? `Pick ${eleccion.cuantos ?? 1}` : `Elige ${eleccion.cuantos ?? 1}`}</p>
                   <div className="flex flex-wrap gap-2">
                     {eleccion.opciones.map((o) => {
@@ -447,7 +461,8 @@ export function CheckoutPaquete({ slug }: { slug: string }) {
                 </span>
               </label>
             </div>
-            <button type="button" onClick={terminarExperiencia} className={`mt-6 ${BOTON_PRINCIPAL}`}>
+            {error && paso === 1 && <p className="mt-5 flex items-center gap-2 font-dm text-[13px] text-terracota"><AlertCircle className="h-4 w-4 flex-shrink-0" aria-hidden="true" />{error}</p>}
+            <button type="button" onClick={terminarExperiencia} className={`${error && paso === 1 ? "mt-3" : "mt-6"} ${BOTON_PRINCIPAL}`}>
               {tc.continuar}
               <ArrowRight className="w-4 h-4 transition-transform duration-150 group-hover:translate-x-0.5" aria-hidden="true" />
             </button>

@@ -1,6 +1,6 @@
 "use client";
 
-import { MapPin, Wallet, ShieldCheck } from "lucide-react";
+import { CloudRain, MapPin, Wallet, ShieldCheck } from "lucide-react";
 import type { Locale } from "@/lib/i18n/config";
 
 /**
@@ -33,7 +33,7 @@ const TEXTOS: Record<Locale, {
   },
 };
 
-export function DatosClave({ locale, salidas, hoy, resto, pct, cancelacion }: {
+export function DatosClave({ locale, salidas, hoy, resto, pct, cancelacion, lluvia }: {
   locale: Locale;
   /** Una frase por recorrido (o una sola si todos salen igual). */
   salidas: string[];
@@ -41,6 +41,8 @@ export function DatosClave({ locale, salidas, hoy, resto, pct, cancelacion }: {
   resto: string;
   pct: number;
   cancelacion: string | null;
+  /** La respuesta de «¿Y si llueve?» (26 dic 2026: de las más abiertas en el paso ①). */
+  lluvia?: string | null;
 }) {
   const tx = TEXTOS[locale];
   const fila = "flex items-start gap-2.5 font-dm text-[12.5px] leading-snug text-negro/75";
@@ -65,6 +67,12 @@ export function DatosClave({ locale, salidas, hoy, resto, pct, cancelacion }: {
           {/* La frase nace como respuesta a «¿Puedo cancelar?» («Gratis hasta…»):
               suelta necesita su verbo. */}
           <p>{cancelacion.replace(/^Gratis/, "Cancelas gratis").replace(/^Free/, "Free cancellation")}</p>
+        </div>
+      )}
+      {lluvia && (
+        <div className={fila}>
+          <CloudRain className={icono} aria-hidden="true" />
+          <p>{lluvia}</p>
         </div>
       )}
     </section>

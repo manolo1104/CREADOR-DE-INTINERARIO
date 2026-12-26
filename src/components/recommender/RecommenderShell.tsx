@@ -283,14 +283,14 @@ function TourResultCard({
             )}
           </div>
           <Link
-            href={isPrimary ? bookHref : fichaHref}
+            href={bookHref}
             className={`rounded-xl flex-shrink-0 flex items-center gap-2 px-6 py-3.5 text-[11px] tracking-[2px] uppercase font-dm font-medium transition-all ${
               isPrimary
                 ? "bg-verde-selva hover:bg-verde-vivo text-white"
                 : "border border-verde-selva/50 hover:bg-verde-selva/8 text-verde-selva"
             }`}
           >
-            {isPrimary ? (esVehiculo ? "Ver rutas y reservar" : "Reservar ahora") : "Ver tour completo"}
+            {isPrimary ? (esVehiculo ? "Ver rutas y reservar" : "Ver fechas y apartar") : "Ver fechas"}
             <ArrowRight className="w-3.5 h-3.5" />
           </Link>
         </div>
@@ -396,10 +396,10 @@ function PaqueteResultCard({
             )}
           </div>
           <Link
-            href={`/paquetes/${paquete.slug}`}
+            href={`/paquetes/${paquete.slug}#cotizador`}
             className="rounded-xl flex-shrink-0 flex items-center gap-2 px-6 py-3.5 text-[11px] tracking-[2px] uppercase font-dm font-medium bg-dorado hover:bg-verde-selva text-negro hover:text-white transition-all"
           >
-            Ver día por día
+            Ver fechas y precio
             <ArrowRight className="w-3.5 h-3.5" />
           </Link>
         </div>

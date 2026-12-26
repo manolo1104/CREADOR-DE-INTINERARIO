@@ -31,7 +31,7 @@ const ES = {
   heroH1: "Descubre la Huasteca Potosina a través de experiencias",
   heroH1Em: "extraordinarias.",
   heroSub: "Explora cascadas, ríos, paisajes y rincones extraordinarios. Nosotros nos encargamos de organizar tu próxima aventura.",
-  heroCta: "Explorar paquetes",
+  heroCta: "Ver paquetes y precios",
   heroCta2: "Diseñar mi viaje",
   heroConfianza: (rating: string, n: number) => `${rating} en Google · ${n} reseñas`,
   heroGuias: "Guías certificados por SECTUR",
