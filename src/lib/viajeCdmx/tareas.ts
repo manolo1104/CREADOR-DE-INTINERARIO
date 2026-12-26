@@ -19,7 +19,7 @@ import { barrerApartados } from "./apartar";
 import { confirmarPasaje } from "./confirmar";
 import { libres, ocupacionDeVarias } from "./cupo";
 import { fechaLarga, rangoCorto, saldoVence, seVende } from "./precio";
-import { correoBajoMinimo, correoInvitacionFechas, correoListaEspera, correoLiquidacion, correoSeguimiento } from "./correos";
+import { correoBajoMinimo, correoInvitacionFechas, correoListaEspera, correoLiquidacion, correoRecordatorioSalida, correoSeguimiento } from "./correos";
 import { ESPERA_OTRAS_FECHAS, ESTADOS_SECUENCIA, SECUENCIA_ACTIVA, SECUENCIA_DIAS } from "./config";
 import { aVista } from "./salidas";
 import { VIAJE_NOMBRE } from "./config";
@@ -304,12 +304,55 @@ export async function invitacionUnica(ahora: Date = new Date()): Promise<{ envia
   return { enviados: r.enviados };
 }
 
+/**
+ * El recordatorio de la salida de enero (26 dic 2026), UNA sola vez, a toda la
+ * lista. Se salta a quien recibió otro correo del viaje en los últimos 2 días,
+ * a quien ya apartó y a quien se dio de baja. Va ANTES de la secuencia y deja a
+ * la persona en el último paso: este correo sustituye al que le faltaba.
+ */
+const SALIDA_RECORDATORIO = "2027-01-28";
+const CLAVE_RECORDATORIO = `viaje-cdmx:recordatorio:${SALIDA_RECORDATORIO}`;
+export async function recordatorioUnico(ahora: Date = new Date()): Promise<{ enviados: number; fallos?: number; saltados?: number; ya?: boolean }> {
+  if (await prisma.config.findUnique({ where: { key: CLAVE_RECORDATORIO } })) return { enviados: 0, ya: true };
+  const s = await prisma.salidaGrupal.findFirst({ where: { estado: "publicada", fechaSalida: SALIDA_RECORDATORIO } });
+  if (!s || !seVende(s, ahora)) return { enviados: 0 };
+  const occ = await ocupacionDeVarias([s.id], ahora);
+  const vista = aVista(s, occ.get(s.id)!, ahora);
+  if (vista.disponibles <= 0) return { enviados: 0 };
+  // `create` y no `upsert`: si dos corridas coinciden, la segunda truena aquí y no manda nada.
+  await prisma.config.create({ data: { key: CLAVE_RECORDATORIO, value: "en curso" } });
+
+  const lista = await prisma.listaEspera.findMany({ where: { estado: { in: ["esperando", ...ESTADOS_SECUENCIA] } }, orderBy: { createdAt: "asc" } });
+  const porCorreo = new Map<string, typeof lista>();
+  for (const e of lista) {
+    const k = e.email.trim().toLowerCase();
+    porCorreo.set(k, [...(porCorreo.get(k) ?? []), e]);
+  }
+  const hace2 = new Date(ahora.getTime() - 2 * 86_400_000);
+  let enviados = 0, fallos = 0, saltados = 0;
+  for (const [correo, filas] of Array.from(porCorreo.entries())) {
+    try {
+      if (filas.some((f) => f.avisadoEl && f.avisadoEl > hace2)) { saltados++; continue; }
+      const yaAparto = await prisma.tourBooking.count({ where: { salidaId: { not: null }, customerEmail: { equals: correo, mode: "insensitive" }, status: { notIn: ["cancelled", "borrador"] } } });
+      if (yaAparto || !(await correoRecordatorioSalida(filas[0], vista))) { saltados++; continue; }
+      enviados++;
+      await prisma.listaEspera.updateMany({ where: { id: { in: filas.map((f) => f.id) } }, data: { estado: ESTADOS_SECUENCIA[ESTADOS_SECUENCIA.length - 1], avisadoEl: ahora } });
+    } catch (e) {
+      fallos++;
+      logger.error("viaje_cdmx_recordatorio_fallo", { reason: e instanceof Error ? e.message : String(e) });
+    }
+  }
+  await prisma.config.update({ where: { key: CLAVE_RECORDATORIO }, data: { value: JSON.stringify({ el: ahora.toISOString(), enviados, fallos, saltados }) } });
+  return { enviados, fallos, saltados };
+}
+
 export async function correrTareas(ahora: Date = new Date()) {
   return {
     apartados: await paso("barrer", () => barrerApartados(ahora, 200)),
     conciliacion: await paso("conciliar", () => conciliarDesdeLaBase(ahora)),
     liquidaciones: await paso("liquidaciones", () => liquidaciones()),
     invitacion: await paso("invitacion_unica", () => invitacionUnica(ahora)),
+    recordatorio: await paso("recordatorio_unico", () => recordatorioUnico(ahora)),
     listaEspera: await paso("lista_espera", () => avisarListaDeEspera({}, ahora)),
     secuencia: await paso("secuencia", () => secuenciaListaDeEspera(ahora)),
     bajoMinimo: await paso("bajo_minimo", () => avisosBajoMinimo(ahora)),

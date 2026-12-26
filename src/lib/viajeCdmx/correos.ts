@@ -339,6 +339,60 @@ export async function correoSeguimiento(paso: 1 | 2 | 3, e: Pick<ListaEspera, "n
 }
 
 /**
+ * El recordatorio de UNA salida (26 dic 2026, lo pidió Manolo para la de enero).
+ * El tercer seguimiento decía «es el último correo que te mandamos sobre estas
+ * salidas»: por eso este lo reconoce y explica por qué se escribe otra vez.
+ */
+export function recordatorioSalida(nombre: string, email: string, s: SalidaVista): { subject: string; htmlContent: string; textContent: string } | null {
+  if (!["preventa", "disponible", "ultimos"].includes(s.estado) || s.disponibles <= 0) return null;
+  const fechas = rangoLargo(s.fechaSalida, s.fechaRegreso);
+  const cierre = diaMX(s.fechaCorte);
+  const quedan = `${s.disponibles === 1 ? "Queda" : "Quedan"} ${s.disponibles} de ${s.capacidad} lugares`;
+  const liga = `${URL_VIAJE}?fecha=${s.fechaSalida}&utm_source=lista-espera&utm_medium=email&utm_campaign=gran-huasteca-cdmx-recordatorio#fechas`;
+  const anticipo = pesos(Math.round(s.precioVigente * ANTICIPO_PCT / 100));
+  const pila = nombrePila(nombre);
+  const cuerpo = [
+    titulo(`${pila ? `${pila}, el` : "El"} viaje sale el ${fechaLarga(s.fechaSalida)}.`),
+    parrafo(`Si ya te habíamos escrito, perdona la insistencia: te recordamos esta salida porque <strong>se puede apartar hasta el ${cierre}</strong>.`),
+    barra("El viaje"),
+    tabla([
+      filaDato("Fechas", fechas, true),
+      filaDato("Cita", `${HORA_CITA}, Ángel de la Independencia`),
+      filaDato("Lugares", quedan),
+      filaDato("Por persona, en cuarto compartido", pesos(s.precioVigente)),
+      filaDato("Apartas con", anticipo),
+    ].join("")),
+    barra("Qué incluye"),
+    parrafo([
+      "Transporte redondo desde la CDMX",
+      `${NOCHES_TEXTO} en el Hotel Paraíso Encantado, en Xilitla`,
+      `${DESAYUNOS} desayunos`,
+      "Las Pozas y la Ruta Surrealista, Tamul y las Cascadas del Meco, con guía y entradas",
+    ].map((x) => `✓ ${escapeHtml(x)}`).join("<br>"), "18px 0 0 0"),
+    nota(`La salida se hace con un mínimo de ${s.minimo} viajeros. Si no se junta el grupo, eliges otra fecha o te devolvemos el 100 %.`),
+    boton(liga, "Apartar mi lugar", "dorado"),
+    boton(wa(mensajeWhatsApp()), "Preguntar por WhatsApp", "whatsapp"),
+  ].join("");
+  return {
+    subject: `Recordatorio: ${fechas} · ${VIAJE_NOMBRE}`,
+    htmlContent: shellCorreo({
+      locale: "es", preheader: `${quedan}. Se puede apartar hasta el ${cierre}.`, eyebrow: VIAJE_NOMBRE,
+      h1a: "Nos vemos", h1b: "en enero", entradilla: `${DURACION_TEXTO}, todo incluido`, cuerpo, paraBaja: email,
+      origen: "Te llega porque te anotaste en la lista de espera del viaje.",
+    }),
+    textContent: `${VIAJE_NOMBRE}, ${fechas}. ${quedan}. ${pesos(s.precioVigente)} por persona; apartas con ${anticipo} hasta el ${cierre}. Si no se junta el grupo, eliges otra fecha o te devolvemos el 100 %. ${liga}`,
+  };
+}
+
+export async function correoRecordatorioSalida(e: Pick<ListaEspera, "nombre" | "email">, s: SalidaVista): Promise<boolean> {
+  if (await estaDeBaja(e.email)) return false;
+  const c = recordatorioSalida(e.nombre, e.email, s);
+  if (!c) return false;
+  await sendBrevoEmail({ to: [{ email: e.email, ...(e.nombre ? { name: e.nombre } : {}) }], ...c });
+  return true;
+}
+
+/**
  * La información del viaje, al momento, para quien dejó su correo en el popup
  * (17 oct 2026): las fechas abiertas con sus lugares, el precio por cuarto, lo
  * que incluye y el botón a la página. Es publicidad que pidió: lleva baja.
